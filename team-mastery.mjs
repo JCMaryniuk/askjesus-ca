@@ -32,6 +32,21 @@ export const MONSTER_SKILLS = entries.map(([id,monster,name,boss,zoneIndex,effec
 export const MASTERY_SKILLS = [STARTER, ...MONSTER_SKILLS];
 export const MASTERY_CAP = 10;
 export const DOVE_MAX_CREDITS = 250;
+
+// Relative strengths keep each species recognizable in every biome.
+export const MONSTER_PROFILES = {
+  AshhornStag:{health:1,attack:1.16,guard:0,style:'High charge damage'},
+  BriarClawBear:{health:1.18,attack:1.09,guard:1,style:'Heavy hits and high health'},
+  BrightCap:{health:.86,attack:.91,guard:0,style:'Spores threaten the whole party'},
+  CrystalBackTortoise:{health:1.20,attack:.82,guard:4,style:'Armoured shell and rising guard'},
+  DreadwingVulture:{health:.82,attack:1.24,guard:0,style:'Heavy dives with low guard'},
+  HollowWretch:{health:.94,attack:1.17,guard:0,style:'Hard-hitting hunger lunge'},
+  Rockshade:{health:1.15,attack:1,guard:4,style:'Heavy guard and boulder attacks'},
+  Shadowthorn:{health:.98,attack:1.08,guard:1,style:'Thorns threaten the whole party'},
+  StonehideRhino:{health:1.22,attack:1.02,guard:3,style:'High health and guard'},
+  Thornback:{health:1.08,attack:1.12,guard:1,style:'Heavy charge and tusk attacks'},
+  VineboundGuardian:{health:1.12,attack:.96,guard:2,style:'Roots threaten the whole party'}
+};
 const credit = (value, cap) => Number.isSafeInteger(value) ? Math.max(0, Math.min(cap,value)) : 0;
 
 export function masteryProgress(raw) {

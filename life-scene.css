@@ -221,3 +221,13 @@ body.controllerMode .lifePicture .button:focus {
 @media (prefers-reduced-motion: reduce) {
   .lifePicture .lifeMeter i { transition: none; }
 }
+/* The pictured resource itself is the pointer/controller target. */
+.lifePicture[data-mode="activity"] .lifePictureArt { object-position:50% 50%; }
+.lifePicture .lifeTarget { transform:none; min-height:0; min-width:0; padding:0; border:2px solid transparent; border-radius:18%; background:none; box-shadow:none; appearance:none; cursor:pointer; touch-action:manipulation; }
+.lifePicture .lifeTarget:hover { border-color:#ffe5a477; background:#ffe5a408; }
+.lifePicture .lifeTarget:focus-visible,body.controllerMode .lifePicture .lifeTarget:focus { outline:3px solid #ffe7a1; outline-offset:2px; background:#ffe5a408; }
+.lifePicture .lifeTarget[aria-disabled="true"] { cursor:default; box-shadow:none; }
+.lifePicture .lifeTarget[data-urgent="true"] { border-color:#dcffa9; box-shadow:0 0 20px #b3ff8d66; background:#c8ffb108; }
+.lifeResourceInstruction { color:#ffe6a2; }
+.lifePicture[data-mode="activity"] .lifePictureArt { object-position:var(--resource-focus) 50%; }
+.lifePictureHeader,.lifePicture .lifeDock { z-index:3; }.lifePicture .lifeTarget { z-index:1; }

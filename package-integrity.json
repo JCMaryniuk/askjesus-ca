@@ -1,25 +1,25 @@
 {
-  "version": "Sarko-Team-Mastery-2026-11-21-r2",
+  "version": "Sarko-First-Light-2026-11-21-r3",
   "files": [
     {
       "file": "index.html",
-      "bytes": 1344,
-      "sha256": "8f12ee0e18a900969cd9a8665d27436a5cf45406c90f88c48281f8dac425be6a"
+      "bytes": 1348,
+      "sha256": "ce4e4d0926f67954271ed81277f7b44a3ff6ae9fcb97fce83b1601a8ed76daa1"
     },
     {
       "file": "style.css",
-      "bytes": 21984,
-      "sha256": "761c9d5d2eb81c0e11f2ef278c3e3d0aa7ca653905f0514bb2bb8d45a9e98668"
+      "bytes": 21979,
+      "sha256": "ce9d69bdd6e341d7995c1d0d5415a544c11f313f55cf92fa96335994cfe80be9"
     },
     {
       "file": "campaign.css",
-      "bytes": 22257,
-      "sha256": "8632a56bae44da83a36af77d488b02dbb0825a9d24f320ab030167ccf6ecd408"
+      "bytes": 22254,
+      "sha256": "66c75ab8be63a8c8297e73c1b637cc1c882b281d215514832c363a8853228d69"
     },
     {
       "file": "town.css",
-      "bytes": 7484,
-      "sha256": "c6a3a29b897c0819ce41043a9d7d9e935f5573b552df2391054df316d457474c"
+      "bytes": 7479,
+      "sha256": "dff5c21cdb3ea40c0fe30dc97809ae4e67dc3121bb66dee815994e82633a4e46"
     },
     {
       "file": "mobile-app.css",
@@ -28,8 +28,8 @@
     },
     {
       "file": "handoff-ui.css",
-      "bytes": 28528,
-      "sha256": "c7861016ec72abc36ca054893c12514aa39ead1ecabc3c71261e1b360af7219b"
+      "bytes": 39087,
+      "sha256": "acf83d68d957195755d624ebec42bfadf92a3619379106c189c26516af105682"
     },
     {
       "file": "handoff-rules.mjs",
@@ -53,23 +53,23 @@
     },
     {
       "file": "life-scene.mjs",
-      "bytes": 7531,
-      "sha256": "2e60f9eb2429d99d76a6f8c09b53938a699327a6068b837062041f03fe794002"
+      "bytes": 9149,
+      "sha256": "ba796df34296ad3150933b07e814b871a387eea148b318b8fc45f5cd854a5c48"
     },
     {
       "file": "life-scene.css",
-      "bytes": 5769,
-      "sha256": "45036327171cff5b1d67e5169b0a967cd52950330fb446f64e1f9f2399b71491"
+      "bytes": 6834,
+      "sha256": "ef6c21c2e23cc3dfeb8a47bad974b2803662689c85277a38dcee338c7cc22bb5"
     },
     {
       "file": "team-mastery.mjs",
-      "bytes": 5421,
-      "sha256": "483c455e12b3e965153d7c47b7434466f35317e849798baa4243c9a6c35345d5"
+      "bytes": 6470,
+      "sha256": "5efa369cc85d47cf80074021004ee00b05a109a295b9d6764c802584ae623b69"
     },
     {
       "file": "team-mastery.css",
-      "bytes": 2239,
-      "sha256": "d596b0de39a8be771bfcdddef66764539f985800e3b57e417b392404c786013e"
+      "bytes": 2404,
+      "sha256": "6c9413efcd66f97ec2579f7ea79c0cf52b97f1729f90668c8539e8f9c4f95d48"
     },
     {
       "file": "mastery-story.mjs",
@@ -83,8 +83,8 @@
     },
     {
       "file": "game.js",
-      "bytes": 302687,
-      "sha256": "816c6ecf0bad9e4cd0c99bdca53308e25db64e0faed018d4cec72fbe670ba624"
+      "bytes": 321861,
+      "sha256": "ee9e2cf9c106dd75a304ba35219ad428f46f6710bf1be07439c138f7d8248326"
     },
     {
       "file": "soundtrack.mjs",
@@ -113,8 +113,8 @@
     },
     {
       "file": "cloud-config.json",
-      "bytes": 118,
-      "sha256": "55737cecc9efba52423f56a1641fa0e880dbc0130bbba05c39f011b2d007beb4"
+      "bytes": 117,
+      "sha256": "9749ee9e63a116358d6ae65b7f35fc08d35f44937221a28a79a67a2c3021ff6d"
     },
     {
       "file": "coop-client.js",
@@ -158,8 +158,8 @@
     },
     {
       "file": "rpg3d-view.js",
-      "bytes": 4943,
-      "sha256": "9f435b206dc3a83ba22757c4335a730f5e94fd89608560a77e599e25c41f43c3"
+      "bytes": 5165,
+      "sha256": "044db9f0b783264e1f1b99e4af151be93a090b85647e6bff81d7d9ccd582538b"
     },
     {
       "file": "rpg3d-service.js",
@@ -188,8 +188,8 @@
     },
     {
       "file": "data.json",
-      "bytes": 13789,
-      "sha256": "5ca8f6e0975625a004a89a5af6b8a9c3a1ff4e92dcc4ea63d78b1ea911e0fe4d"
+      "bytes": 13335,
+      "sha256": "5a5dbcaed1f60815bc8a53f5f13704c1c0e6b8310f8b50d51029d3c4fc7a14fd"
     },
     {
       "file": "icon-180.png",
@@ -653,8 +653,8 @@
     },
     {
       "file": "assets/BriarClawBear-3D.glb.report.json",
-      "bytes": 233,
-      "sha256": "986453ddcd7b1bcf97d3b8acf3a5216360cda841eecfa3ae8aa59d696edb716f"
+      "bytes": 226,
+      "sha256": "670ec306a94a34be89a69f83ae0c7b403e1ebef13c420f7e61ae3309d1d6b83f"
     },
     {
       "file": "assets/BriarClawBear-native-preview.glb",
@@ -3243,8 +3243,8 @@
     },
     {
       "file": "assets/fruits/import-report.json",
-      "bytes": 1997,
-      "sha256": "0f2a952cd9263c357e3a7b0fd78241ca548c8fc074ef7e500f593150ab10b773"
+      "bytes": 1933,
+      "sha256": "c9ddf12bc132adf14ae64afd2f4bc98c72ae9e1d99e99ca54e52a699ee3e990f"
     },
     {
       "file": "assets/fruits/Joy.glb",
@@ -3423,8 +3423,8 @@
     },
     {
       "file": "assets/heroes/Amaya.glb.report.json",
-      "bytes": 357,
-      "sha256": "6237d39c7ba5cf2f6a1a417d6e19ec3f3383b35d4873629d5cc22c056ed192b9"
+      "bytes": 349,
+      "sha256": "6a6deaa44830df4c4da81b0cb1deb172656ab1e6f033e281fff6188578719ea5"
     },
     {
       "file": "assets/heroes/Diago.glb",
@@ -3433,8 +3433,8 @@
     },
     {
       "file": "assets/heroes/Diago.glb.report.json",
-      "bytes": 357,
-      "sha256": "6cda6b3c47cc6b46cc345c3499090a59f6d5bab08dc9c0ef4f97d1fb0ef8de41"
+      "bytes": 349,
+      "sha256": "27393acfd32bf2f17d476743c00b1c36fccad7b71a55b8381fc4c60ec68c56c2"
     },
     {
       "file": "assets/heroes/Hailey.glb",
@@ -3443,8 +3443,8 @@
     },
     {
       "file": "assets/heroes/Hailey.glb.report.json",
-      "bytes": 359,
-      "sha256": "07ef1217e1a6778b540ed06473bdf979eff0f913ce532432c8e81808f0760397"
+      "bytes": 351,
+      "sha256": "f8f9c7ba06a5201db793a1ee2050817527e274ae1093ae663f74b009557bdc3d"
     },
     {
       "file": "assets/heroes/Isaac.glb",
@@ -3453,8 +3453,8 @@
     },
     {
       "file": "assets/heroes/Isaac.glb.report.json",
-      "bytes": 357,
-      "sha256": "80fe6641408e2d1247581ee4bf72dd511c9ed2c984839d67171d2e471f2178d7"
+      "bytes": 349,
+      "sha256": "d9d76651d6b5f51efc751d9981641fb8aa264adb5744f090989e4390e5d57cda"
     },
     {
       "file": "assets/heroes/Levi.glb",
@@ -3463,8 +3463,8 @@
     },
     {
       "file": "assets/heroes/Levi.glb.report.json",
-      "bytes": 355,
-      "sha256": "fbb022df1830d36981d67c3d1d4b7b1888a5d7e4b501f7cea1d128c67d647995"
+      "bytes": 347,
+      "sha256": "5253e985e5a63756f0b27733e6825486fd96ef8163e3892c16fd55705e21fad8"
     },
     {
       "file": "assets/heroes/Naomi.glb",
@@ -3473,8 +3473,8 @@
     },
     {
       "file": "assets/heroes/Naomi.glb.report.json",
-      "bytes": 357,
-      "sha256": "ad921f98c8a1c578657a0200106f439e6ef709450ec6dee7c702bdffda204f94"
+      "bytes": 349,
+      "sha256": "9dd3c5b79250c9d34c98bd180075db882899143aaae022403bd9124fc919e7d1"
     },
     {
       "file": "assets/heroes/Sarko.glb",
@@ -3483,8 +3483,8 @@
     },
     {
       "file": "assets/heroes/Sarko.glb.report.json",
-      "bytes": 357,
-      "sha256": "f5f6a94d25902b7b7a6070f1306d3c89f493bf1ad6e7f5b7ef23b53fb75daaea"
+      "bytes": 349,
+      "sha256": "97d3e1b41880f5bfb474706e479f652ec529b2bb99a442a33245adbe9d911deb"
     },
     {
       "file": "assets/heroes/Waiz.glb",
@@ -3493,8 +3493,8 @@
     },
     {
       "file": "assets/heroes/Waiz.glb.report.json",
-      "bytes": 355,
-      "sha256": "99ce416dff6c403a1b530dbf0891b792bbe3d552e6702224ed042935444f20ba"
+      "bytes": 347,
+      "sha256": "db7b935e2dbe05ba96b32aae6943a85d474d5c33c05ecb9d195dbceeae0dbf7c"
     },
     {
       "file": "assets/illustrations/AshhornStag.jpg",
@@ -3652,6 +3652,26 @@
       "sha256": "572354e42c333c5dd32dde021dcc0cbad9fbaca1253a134abfe536ae60a9158d"
     },
     {
+      "file": "assets/illustrations/life-cooking-activity-v5.jpg",
+      "bytes": 568343,
+      "sha256": "2377f13cdc488719e51d46f04aa67bbeb900667cccdf7b3cadd295967488e9c9"
+    },
+    {
+      "file": "assets/illustrations/life-fishing-activity-v5.jpg",
+      "bytes": 614127,
+      "sha256": "90ad85f1dfb99eb515cb5b0a4051cef3802700e455ed01b5ab9bab91a8d5f723"
+    },
+    {
+      "file": "assets/illustrations/life-forging-activity-v5.jpg",
+      "bytes": 475736,
+      "sha256": "e54146bef38512c223ebbdc2f20a5e8194acb8bd2de03a84df58a93f7837ac00"
+    },
+    {
+      "file": "assets/illustrations/life-mining-activity-v5.jpg",
+      "bytes": 632379,
+      "sha256": "2aef3bb59ac770f4dadf087169f000f04ed2fe3e489f09a260dbccddde901b26"
+    },
+    {
       "file": "assets/illustrations/life-mining-v1.jpg",
       "bytes": 396127,
       "sha256": "22cc13a62e5478b196a039e86ecd11621a67411ef7e3300394ce66393dfd49d4"
@@ -3660,6 +3680,16 @@
       "file": "assets/illustrations/life-skills.jpg",
       "bytes": 821460,
       "sha256": "4920b541dd384180bd8bda58c7cbb75df274e3ce7fcfe6d3d793c692f0a06535"
+    },
+    {
+      "file": "assets/illustrations/life-wisdom-activity-v5.jpg",
+      "bytes": 563114,
+      "sha256": "1c8b51b1a44ed41b02a1c5d9bfb4e90bfb6dbc682d1e54ae75472e9bf68baffd"
+    },
+    {
+      "file": "assets/illustrations/life-woodcutting-activity-v5.jpg",
+      "bytes": 692297,
+      "sha256": "36de3cf96b27dc3e1183db2f3caa21652b3e9cfbf67b7455d81f173e63fd7d1f"
     },
     {
       "file": "assets/illustrations/Malachar.jpg",
@@ -3778,8 +3808,8 @@
     },
     {
       "file": "assets/Levi-fixed-preview.glb.report.json",
-      "bytes": 230,
-      "sha256": "fb3c82dbc61380a4b6cb5e85272877380111342b4aeeee6ca3a9ad7639c87a28"
+      "bytes": 223,
+      "sha256": "d309f2c2e31b2c16968c7ad580938191b1097a0e79a1ff6a367572f50820614a"
     },
     {
       "file": "assets/Levi-native-preview.glb",
@@ -3878,8 +3908,8 @@
     },
     {
       "file": "assets/monsters/AshhornStag.glb.report.json",
-      "bytes": 372,
-      "sha256": "2e70ead14296e2d9ceedd0c339003f61f74df99ac910130f35c5909eea130808"
+      "bytes": 364,
+      "sha256": "fe79bb62cac778f8a71094101a25e6a4d0b8f35715aacdb88b23365d3b86310b"
     },
     {
       "file": "assets/monsters/BriarClawBear.glb",
@@ -3888,8 +3918,8 @@
     },
     {
       "file": "assets/monsters/BriarClawBear.glb.report.json",
-      "bytes": 376,
-      "sha256": "db65332c009d2f5ef33d5a5f34feb9018ff510dc4e5aabc7c9190668db412889"
+      "bytes": 368,
+      "sha256": "c832e75189adde348ccf8fe3a34ffd3844a222928d297ae61be0d7dd191a64f7"
     },
     {
       "file": "assets/monsters/BrightCap.glb",
@@ -3898,8 +3928,8 @@
     },
     {
       "file": "assets/monsters/BrightCap.glb.report.json",
-      "bytes": 368,
-      "sha256": "5eb09f1b43f05776537219a34d8bf727d12194c4b1b7851bf019f311acbf4d9b"
+      "bytes": 360,
+      "sha256": "18d5a912501acd82a14a0dfb18f218280dd1a1f2a16749e18e71f8618c00df0e"
     },
     {
       "file": "assets/monsters/CorruptedWolf.glb",
@@ -3908,8 +3938,8 @@
     },
     {
       "file": "assets/monsters/CorruptedWolf.glb.report.json",
-      "bytes": 376,
-      "sha256": "02eab1f54c64b3a953a2fd721395ab62c188a007d4e8ceaca0e3f6aa9050d816"
+      "bytes": 368,
+      "sha256": "feab8c5451f6bd26d7e4b2ae73c7750e958c8437abd57c54a298a61300f52a53"
     },
     {
       "file": "assets/monsters/CrystalBackTortoise.glb",
@@ -3918,8 +3948,8 @@
     },
     {
       "file": "assets/monsters/CrystalBackTortoise.glb.report.json",
-      "bytes": 388,
-      "sha256": "7877a6122e8e82d8e576a8925bf595fb174463b170b2951a6d30aaadbbc88eea"
+      "bytes": 380,
+      "sha256": "8a89a2925ecf18932583d71119c0c4b0759ba21407bef1eec7ea68b5042d8273"
     },
     {
       "file": "assets/monsters/DreadwingVulture-animated.glb",
@@ -3933,8 +3963,8 @@
     },
     {
       "file": "assets/monsters/DreadwingVulture.glb.report.json",
-      "bytes": 381,
-      "sha256": "5bb57833850e5c9374473d272230c6efb07a17e389f52e437bdd8080f2390d9d"
+      "bytes": 373,
+      "sha256": "fc0cef62d7dc9081a8918a1be74b71c51b948776774075c25345e2df510c767d"
     },
     {
       "file": "assets/monsters/HollowWretch.glb",
@@ -3943,8 +3973,8 @@
     },
     {
       "file": "assets/monsters/HollowWretch.glb.report.json",
-      "bytes": 374,
-      "sha256": "0ea4c16a3c932bb92d04b56b86b4df593e94fe08884fde4df2c9e73bf7708551"
+      "bytes": 366,
+      "sha256": "29f3edd317ee8f7ead5af691cf2ddbd9d1ddfceb17b2e197dd41ef00783bf3be"
     },
     {
       "file": "assets/monsters/Rockshade.glb",
@@ -3953,8 +3983,8 @@
     },
     {
       "file": "assets/monsters/Rockshade.glb.report.json",
-      "bytes": 369,
-      "sha256": "60cebcb0d316c6776eb330c8fa1cb0ef8e93fbf9e8496562c91c850262e9f2fc"
+      "bytes": 361,
+      "sha256": "d947403b93e340385e132f829ef92909fc34909eeabf5068367c653afecf19a9"
     },
     {
       "file": "assets/monsters/Shadowthorn.glb",
@@ -3963,8 +3993,8 @@
     },
     {
       "file": "assets/monsters/Shadowthorn.glb.report.json",
-      "bytes": 373,
-      "sha256": "7b0b10e21974fa6f85157c2104a43392abe172a02ecc6beeb531a7c0a8d2f628"
+      "bytes": 365,
+      "sha256": "1bb059cc7d50a16ab1a45a01bcc0748cb6d38d630c72ca3079c59dfd303eb436"
     },
     {
       "file": "assets/monsters/StonehideRhino.glb",
@@ -3973,8 +4003,8 @@
     },
     {
       "file": "assets/monsters/StonehideRhino.glb.report.json",
-      "bytes": 378,
-      "sha256": "db1ddba7b119ad2209b8343c4d1c016211b297e457492421e3ff65f097593046"
+      "bytes": 370,
+      "sha256": "db600c15a7c9d1a14ac500c96efd95fc4466aebd78bb152e81c56b3ee3c612b8"
     },
     {
       "file": "assets/monsters/Thornback.glb",
@@ -3983,8 +4013,8 @@
     },
     {
       "file": "assets/monsters/Thornback.glb.report.json",
-      "bytes": 369,
-      "sha256": "9e4b6b3d1765d61cf2fe0cb4aace7fcdb3b1f373ac3352141e7732b2c8b9446e"
+      "bytes": 361,
+      "sha256": "af3f7370f83550d2eaea3160fada4cd18d2aa463a79d36664fd7f6755af589dc"
     },
     {
       "file": "assets/monsters/VineboundGuardian.glb",
@@ -3993,8 +4023,8 @@
     },
     {
       "file": "assets/monsters/VineboundGuardian.glb.report.json",
-      "bytes": 384,
-      "sha256": "6c3d0c6ccbf6cfe6e844fcca65970eab296cca567e88a9d836f731c9c29e434c"
+      "bytes": 376,
+      "sha256": "b02d302da376fa0a99b28740613acf401a5a3ada8f3445fffbdd129f2439abbf"
     },
     {
       "file": "assets/motions/Amaya-reactions.json",
@@ -5263,8 +5293,8 @@
     },
     {
       "file": "assets/services/import-report.json",
-      "bytes": 1134,
-      "sha256": "138e1563e7b3783e2cabf1fce7ba53874f1e64945272863fff081dda01bbb15c"
+      "bytes": 1105,
+      "sha256": "6a55f3f29140f6c45ec56a36eb61beafe87aaee557ca1c82b2d14c2e6d4e2f0e"
     },
     {
       "file": "assets/services/shop.glb",
@@ -6068,8 +6098,8 @@
     },
     {
       "file": "assets/worlds/import-report.json",
-      "bytes": 3293,
-      "sha256": "58b5c92211cf88c1e32485c4d2d9fc07e51a056caca628271d5600acf8d650a5"
+      "bytes": 3194,
+      "sha256": "44be3d7db58c21d22ef53622da0d77e3487f74d39fb22b73c87cf9a23f7b7451"
     },
     {
       "file": "assets/worlds/light-2.glb",
@@ -6103,8 +6133,8 @@
     },
     {
       "file": "assets/worlds/stage2-import-report.json",
-      "bytes": 3720,
-      "sha256": "55496e8c6b6db3e31d000c557748c9806f64b51466e9c00ee32d7c7c7dca3b50"
+      "bytes": 3607,
+      "sha256": "5b41643f08a1f69341b153dd3c965e336c1ce73b321a6b40e5e9d1442c7d00c1"
     },
     {
       "file": "assets/worlds/thunder-2.glb",

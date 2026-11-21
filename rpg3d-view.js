@@ -5,8 +5,8 @@ export function battleFormation(heroes){
  const melee=heroes.filter(h=>!ranged.includes(h));
  const positions=new Map();
  // Every melee hero has a clear forward lane. Only bow/crossbow users stand back.
- for(const [group,x,spacing] of [[melee,-2.8,heroes.length>4?1.7:2.5],[ranged,-5.6,2.8]])
-  group.forEach((h,i)=>positions.set(h.id,[x,0,(i-(group.length-1)/2)*spacing]));
+ for(const [group,x,spacing] of [[melee,-2.5,heroes.length>4?1.35:1.65],[ranged,-4.7,1.9]])
+  group.forEach((h,i)=>{const lane=i-(group.length-1)/2;positions.set(h.id,[x+lane*(heroes.length>4?.6:1.2),0,-lane*spacing]);});
  return heroes.map(h=>positions.get(h.id));
 }
 export function actionPresentation(action=''){
@@ -48,7 +48,8 @@ export class Game3DView {
     if(version!==this.version)return;
     if(!await this.stage.setActors(actors))throw Error('The 3D battle could not finish loading.');
     if(version!==this.version)return;
-    this.stage.frameActors=()=>{this.baseFrameActors();this.stage.camera.zoom*=enemySize>1.5?1:storyBattle?1.55:1.3;this.stage.camera.updateProjectionMatrix();};this.stage.frameActors();
+    this.stage.camera.position.set(0,5.5,16);this.stage.camera.lookAt(0,2.3,0);
+    this.stage.frameActors=()=>{this.baseFrameActors();const narrow=this.stage.camera.aspect<1.3;this.stage.camera.zoom*=heroes.length>4?1.15:enemySize>1.5?(narrow?1.13:1.35):narrow?1.25:storyBattle?1.55:1.45;this.stage.camera.updateProjectionMatrix();};this.stage.frameActors();
     this.battleKey=key;
   }
   async present(events){

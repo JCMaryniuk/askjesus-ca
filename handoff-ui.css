@@ -236,3 +236,54 @@ body.sceneApp[data-scene=battle] .battleExtras{left:4px;bottom:0}
 .sceneApp .dialogueModal .narrativeSpeech p{font-size:14px;margin:0}
 .sceneApp .dialogueModal .narrativeSpeech>img{width:32px;height:32px}
 }
+/* Fruit equipment is a centered workspace around its dedicated golden tree. */
+.sceneApp .illustratedModal[data-screen="tree"] { background: linear-gradient(#06101baa,#06101be8),var(--scene-art) center/cover; }
+.sceneApp .illustratedModal[data-screen="tree"]>:not(.modalHead) { width:min(900px,100%); margin-inline:auto; }
+.sceneApp .illustratedModal[data-screen="tree"]>.spiritTree { width:min(720px,100%); }
+@media(max-width:600px) { .sceneApp .illustratedModal[data-screen="tree"]>.modalHead { margin-bottom:16px; } }
+/* First Light's local places and their natural habitats. */
+.sceneApp .illustratedModal[data-screen^="local"]>.localContent { width:min(1150px,100%); margin-inline:auto; }
+.localContent { color:#fff0d0; }
+.localContent>p,.localJob { padding:14px; background:#081827ed; border:1px solid #9e814c; border-radius:12px; }
+.localJobs,.localMapGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-block:14px; }
+.localJob h3 { margin:.4rem 0; }.localJob p,.localJob li { font-size:1rem; line-height:1.5; }.localJob .actions { margin-block:10px; }
+.localContent .button { min-height:44px; white-space:normal; }.localJob summary { cursor:pointer; min-height:44px; padding:10px; }
+.localMapCard { position:relative; padding:0; min-width:0; border:2px solid #cba55c; border-radius:14px; overflow:hidden; background:#0a1d2b; color:#fff0c8; cursor:pointer; font:inherit; text-align:left; }
+.localMapCard img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; }.localMapCard span,.localMapCard small { display:block; padding:8px 12px; }.localMapCard span { font-weight:bold; }.localMapCard small { padding-top:0; }
+.localPlaceArt { height:200px; position:relative; overflow:hidden; border-radius:12px; margin-block:14px; }.localPlaceArt img { width:100%; height:100%; object-fit:cover; }.localPlaceArt span { position:absolute; bottom:12px; left:12px; background:#061321dd; padding:8px 12px; font-weight:bold; }
+.localHabitatMap,.localWilds { position:relative; isolation:isolate; height:600px; max-height:75vh; min-height:420px; background:var(--habitat) center/cover; border:2px solid #ba9954; border-radius:14px; overflow:hidden; margin-block:14px; }
+.localPaths { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }.localPaths path { fill:none; stroke:#ffe9ab88; stroke-width:7; stroke-dasharray:9 12; }
+.localHabitatPin,.localSighting { position:absolute; transform:translate(-50%,-50%); padding:5px; border:2px solid #d4af65; border-radius:12px; background:#081827e8; color:#fff0cd; font:inherit; cursor:pointer; width:180px; text-align:center; }
+.localHabitatPin img { width:100%; height:85px; object-fit:cover; border-radius:7px; }.localHabitatPin span,.localHabitatPin small,.localSighting span,.localSighting small { display:block; }.localHabitatPin span { font-weight:bold; }.localHabitatPin small,.localSighting small { font-size:.875rem; padding:3px; }
+.localSighting { width:156px; }.localSighting img { width:calc(88px * var(--creature-size)); height:calc(88px * var(--creature-size)); max-width:100%; object-fit:cover; border-radius:9px; }.localSighting.elite { border-color:#f49a65; box-shadow:0 0 22px #da653b88; }.localSighting:disabled { opacity:.55; }.localSighting:disabled img { filter:grayscale(1); }.localChest { position:absolute; right:12px; bottom:12px; }
+.localMapCard:focus-visible,.localHabitatPin:focus-visible,.localSighting:focus-visible,body.controllerMode :is(.localMapCard,.localHabitatPin,.localSighting):focus { outline:3px solid #fff2ad; outline-offset:3px; }
+@media(max-width:600px) { .localJobs,.localMapGrid { grid-template-columns:1fr; }.localJob { padding:10px; }.localHabitatPin { width:120px; }.localHabitatPin img { height:65px; }.localSighting { width:108px; font-size:.875rem; }.localSighting img { width:calc(58px * var(--creature-size)); height:calc(58px * var(--creature-size)); }.localSighting small { font-size:.75rem; }.localContent .actions { gap:6px; }.localContent .actions .button { font-size:.875rem; }.localPlaceArt { height:150px; } }
+/* Health stays in a small column above the battlefield; actions have their own tray. */
+body.sceneApp[data-scene=battle] .touchPartyDock { overflow:visible; width:min(620px,calc(100% - 24px)); left:12px; right:auto; max-height:none; padding:6px; }
+body.sceneApp[data-scene=battle] .partyTouchTabs { position:fixed; top:138px; left:20px; width:154px; display:flex; flex-direction:column; gap:4px; padding:0; overflow:visible; }
+body.sceneApp[data-scene=battle] .partyTouchTab { display:grid; flex:none; grid-template-columns:28px minmax(0,1fr); grid-template-rows:16px 5px 15px; gap:1px 6px; min-width:0; min-height:44px; width:100%; padding:4px; text-align:left; justify-items:stretch; }
+body.sceneApp[data-scene=battle] .partyFaceCrop { grid-column:1; grid-row:1/4; width:28px; height:36px; }
+body.sceneApp[data-scene=battle] .partyTouchTab>span:not(.partyFaceCrop),body.sceneApp[data-scene=battle] .partyTouchTab>.bar,body.sceneApp[data-scene=battle] .partyTouchTab>small { grid-column:2; margin:0; font-size:12px; line-height:15px; }
+body.sceneApp[data-scene=battle] .partyTouchTab>.bar { height:5px; width:100%; }
+body.sceneApp[data-scene=battle] .partyDockHead { font-size:12px; min-height:24px; }.partyDockHead .button { font-size:11px; padding:3px 6px; }
+@media(max-width:600px) { body.sceneApp[data-scene=battle] .partyTouchTabs { top:132px; left:13px; width:120px; }body.sceneApp[data-scene=battle] .touchPartyDock { left:6px; width:calc(100% - 12px); bottom:48px; }body.sceneApp[data-scene=battle] .partyTouchTab { grid-template-columns:24px minmax(0,1fr); gap:1px 4px; }body.sceneApp[data-scene=battle] .partyFaceCrop { width:24px; height:34px; } }
+@media(max-height:600px) and (min-width:601px) { body.sceneApp[data-scene=battle] #battle3d { right:0; width:100%; }body.sceneApp[data-scene=battle] .touchPartyDock { top:auto; bottom:46px; left:auto; right:8px; width:300px; }body.sceneApp[data-scene=battle] .partyTouchTabs { top:124px; left:14px; width:135px; }body.sceneApp[data-scene=battle] .battleGrid { top:8px; right:8px; } }
+.localAtlas { position:relative; isolation:isolate; min-height:640px; height:76vh; max-height:850px; background:linear-gradient(#07131b22,#07131b22),url('assets/illustrations/first-light-town.jpg') center/cover; border:2px solid #bda162; border-radius:14px; margin-top:14px; overflow:hidden; }
+.localHub { position:absolute; top:40%; left:50%; transform:translate(-50%,-50%); background:#071827ed; border:1px solid #e0bc70; border-radius:10px; padding:10px; font-weight:bold; }
+.localRegion.localMapCard { position:absolute; top:0; width:175px; transform:translate(-50%,-50%); box-shadow:0 6px 20px #0008; }.localRegion.localMapCard img { height:80px; aspect-ratio:auto; }.localRegion.localMapCard span { padding:6px; font-size:1rem; text-align:center; }
+@media(max-width:600px) { .localAtlas { min-height:550px; }.localRegion.localMapCard { width:112px; }.localRegion.localMapCard img { height:60px; }.localRegion.localMapCard span { font-size:.875rem; } }
+.pilgrimageOverview { position:relative; min-height:400px; border:2px solid #c6a05d; border-radius:14px; overflow:hidden; margin-block:14px; }.pilgrimageOverview>img { width:100%; min-height:400px; object-fit:cover; display:block; }
+.pilgrimagePin { position:absolute; transform:translate(-50%,-50%); padding:7px 10px; border:1px solid #b9985e; border-radius:8px; background:#071522e8; color:#fff0c5; text-align:center; font-weight:bold; }.pilgrimagePin small { display:block; font-size:.8rem; font-weight:normal; }.pilgrimagePin.blocked { border-color:#c78470; color:#f8c2aa; }.pilgrimagePin.current { outline:3px solid #ffe18f; }.pilgrimagePin.cleared { color:#a7e2ab; }.heavenlyDestination { position:absolute; bottom:10px; right:10px; padding:8px; background:#081827ed; border:1px solid #e2c582; border-radius:8px; }
+.pilgrimageGuardian { display:flex; align-items:center; gap:16px; background:#081827ed; padding:14px; border:1px solid #af945b; border-radius:14px; }.pilgrimageGuardian>img { width:150px; border-radius:12px; }.pilgrimageGuardian p { line-height:1.5; }
+.bossEncounterGate { position:relative; overflow:auto; min-height:100%; }.bossGatePortrait { position:absolute; top:10%; right:7%; width:36%; max-height:75%; object-fit:contain; border-radius:16px; border:2px solid #a98d59; box-shadow:0 15px 40px #0009; }.bossEncounterGate .mastery-scene-head { max-width:53%; position:relative; z-index:1; }.bossEncounterGate p { font-size:1rem; line-height:1.5; }
+@media(max-width:600px) { .bossEncounterGate .mastery-scene-head { max-width:100%; margin-top:230px; }.bossGatePortrait { top:12px; right:calc(50% - 105px); width:210px; height:210px; }.pilgrimageGuardian { flex-direction:column; align-items:stretch; }.pilgrimageGuardian>img { width:120px; align-self:center; }.pilgrimageOverview { overflow:auto; }.pilgrimageOverview>img { width:700px; max-width:none; height:510px; }.pilgrimagePin { font-size:.8rem; padding:4px; }.pilgrimagePin small { font-size:.65rem; } }
+.pilgrimageOverview { overflow:auto; }.pilgrimageCanvas { position:relative; min-width:700px; }.pilgrimageCanvas>img { display:block; width:100%; min-height:400px; object-fit:cover; }
+.sceneApp .illustratedModal:not(.dialogueModal):not(.townSceneModal)>.localContent { width:min(1150px,100%); margin-inline:auto; }
+.sceneApp .illustratedModal[data-screen="tree"]:not(.dialogueModal)>:not(.modalHead) { width:min(900px,100%); margin-inline:auto; }
+.sceneApp .illustratedModal[data-screen="tree"]:not(.dialogueModal)>.spiritTree { width:min(720px,100%); }
+@media(max-width:600px) { .sceneApp .illustratedModal[data-screen^="local"]>.modalHead,.sceneApp .illustratedModal[data-screen="pilgrimageMap"]>.modalHead { margin-bottom:14px; } }
+body.sceneApp[data-scene="battle"] .battlePartyRoster { position:absolute; top:74px; left:12px; z-index:4; width:154px; max-height:calc(100% - 132px); overflow:auto; scrollbar-width:thin; }
+body.sceneApp[data-scene="battle"] .battlePartyRoster .partyTouchTabs { position:static; width:100%; padding:0; display:flex; flex-direction:column; gap:4px; }
+body.sceneApp[data-scene="battle"] .touchPartyDock { left:auto; right:12px; }
+@media(max-width:600px) { body.sceneApp[data-scene="battle"] .battlePartyRoster { top:74px; left:6px; width:120px; }body.sceneApp[data-scene="battle"] .touchPartyDock { left:6px; right:6px; } }
+@media(max-height:600px) and (min-width:601px) { body.sceneApp[data-scene="battle"] .battlePartyRoster { top:66px; left:8px; width:135px; } }

@@ -63,3 +63,5 @@
   .mastery-zones { gap: .3rem; }
   .mastery-zones button { font-size: .83rem; }
 }
+
+.enemyIntent { margin: 0; padding: .3rem .6rem; color: #ffe4a2; background: #241b16ed; font-size: .875rem; line-height: 1.25; border-bottom: 1px solid #bd945966; }

@@ -1,14 +1,27 @@
 const SETTINGS = [
-  {place:'First Light docks', target:'Fishing spot', x:56, y:54, action:'Cast', choose:'Choose a catch'},
-  {place:'First Light kitchen', target:'Cooking pan', x:86, y:59, action:'Cook', choose:'Choose a recipe'},
-  {place:'First Light woodlot', target:'Timber stack', x:78, y:62, action:'Chop', choose:'Choose timber'},
+  {place:'First Light docks', target:'Fishing spot', x:56, y:65, action:'Cast', choose:'Choose a catch'},
+  {place:'First Light kitchen', target:'Cooking hearth', x:50, y:44, action:'Cook', choose:'Choose a recipe'},
+  {place:'First Light woodlot', target:'Oak trunk', x:46, y:44, action:'Chop', choose:'Choose timber'},
   {place:'First Light mine', target:'Ore vein', x:50, y:44, action:'Mine', choose:'Choose a vein'},
-  {place:'First Light forge', target:'Anvil', x:50, y:42, action:'Forge', choose:'Choose an ingot'},
+  {place:'First Light forge', target:'Hot ingot', x:45, y:51, action:'Forge', choose:'Choose an ingot'},
   {place:'Church of First Light', target:'Reading desk', x:50, y:43, action:'Study', choose:'Choose a lesson'},
 ];
 
 const COOKING = ['Chop', 'Add ingredients', 'Wait', 'Flip', 'Serve'];
 const FORGING = ['Heat', 'Hammer', 'Hammer', 'Hammer', 'Quench'];
+// Resource bounds in the original illustration, not percentages of the viewport.
+const RESOURCES = [[40,49,25,14],[25,32,44,33],[19,2,25,77],[14,18,33,56],[35,47,19,10],[18,29,59,45]];
+const RESOURCE_FOCUS = [50,50,32,34,50,50];
+
+export function alignLifeResource(scene=document.querySelector('.lifePicture[data-mode="activity"]')) {
+  const art=scene?.querySelector('.lifePictureArt'),target=scene?.querySelector('#lifeAction');
+  if(!art?.naturalWidth||!target)return;
+  const [x,y,width,height]=RESOURCES[Number(scene.dataset.skill)];
+  const scale=Math.max(scene.clientWidth/art.naturalWidth,scene.clientHeight/art.naturalHeight);
+  const w=art.naturalWidth*scale,h=art.naturalHeight*scale;
+  const left=(scene.clientWidth-w)*RESOURCE_FOCUS[Number(scene.dataset.skill)]/100+w*x/100,top=(scene.clientHeight-h)/2+h*y/100;
+  Object.assign(target.style,{left:`${Math.max(0,left)}px`,top:`${Math.max(0,top)}px`,width:`${Math.max(0,Math.min(scene.clientWidth,left+w*width/100)-Math.max(0,left))}px`,height:`${Math.max(0,Math.min(scene.clientHeight,top+h*height/100)-Math.max(0,top))}px`});
+}
 
 function actionLabel(round) {
   if (round.skill === 0) {
@@ -42,6 +55,7 @@ function hudState(round, marker, status) {
 export function updateLifeSceneHud({round, marker, status, feedback = ''}) {
   const scene = document.querySelector('.lifePicture[data-mode="activity"]');
   if (!scene || !round) return;
+  alignLifeResource(scene);
   const hud = hudState(round, marker, status);
   const setText = (selector, value) => {
     const element = scene.querySelector(selector);
@@ -53,7 +67,8 @@ export function updateLifeSceneHud({round, marker, status, feedback = ''}) {
   const button = scene.querySelector('#lifeAction');
   button.setAttribute('aria-disabled', String(hud.disabled));
   button.dataset.urgent = String(hud.urgent);
-  setText('#lifeAction .lifeTargetLabel', hud.action);
+  button.setAttribute('aria-label', `${hud.action} · ${SETTINGS[round.skill].target}`);
+  setText('#lifeActionLabel', hud.action);
   setText('#lifeHint', hud.hint);
   scene.querySelector('#lifeMarker').style.left = `${hud.marker * 100}%`;
   scene.querySelector('#lifeProgress').value = hud.progress;
@@ -62,15 +77,13 @@ export function updateLifeSceneHud({round, marker, status, feedback = ''}) {
 
 function workbench({round, marker, status, feedback, question, button, escape}) {
   const hud = hudState(round, marker, status);
-  if (round.skill === 5) return `<div class="lifeDock lifeStudy">
+  if (round.skill === 5) return round.reading ? `<div class="lifeDock lifeStudy">
     <h3>${escape(question.prompt)}</h3><p class="lifeCitation">${escape(question.citation)}</p>
     <div class="lifeAnswers">${question.answers.map(({id, label}) => button('lifeAnswer', escape(label), `data-index="${id}"`)).join('')}</div>
-  </div>`;
-  const place = SETTINGS[round.skill].target;
-  return `<button type="button" class="button lifeTarget" id="lifeAction" data-action="lifeAct"
-      aria-disabled="${hud.disabled}" data-urgent="${hud.urgent}">
-      <span class="lifeTargetPlace">${place}</span><span class="lifeTargetLabel">${escape(hud.action)}</span>
-    </button>
+  </div>` : `<button type="button" class="lifeTarget" id="lifeAction" data-action="lifeRead" aria-label="Read the open book"></button><div class="lifeDock"><h3>Read the book</h3><p>Select the open book to begin your lesson.</p></div>`;
+  const place = round.skill===2 ? ['Oak trunk','Ash trunk','Radiant Cedar trunk'][round.tier] : SETTINGS[round.skill].target;
+  return `<button type="button" class="lifeTarget" id="lifeAction" data-action="lifeAct"
+      aria-label="${escape(hud.action)} · ${place}" aria-disabled="${hud.disabled}" data-urgent="${hud.urgent}"></button>
     <div class="lifeDock lifeWorkbench">
       <div class="lifeWorkHeader"><h3 id="lifeStatus">${escape(hud.status)}</h3>
         <p id="lifeFeedback" role="status">${escape(feedback)}</p></div>
@@ -78,7 +91,7 @@ function workbench({round, marker, status, feedback, question, button, escape}) 
         <div class="lifeMeter" aria-hidden="true"><span class="lifeSafe"></span><i id="lifeMarker" style="left:${hud.marker * 100}%"></i></div>
         <progress id="lifeProgress" max="1" value="${hud.progress}" aria-label="Activity progress"></progress>
       </div>
-      <p id="lifeHint">${escape(hud.hint)}</p>
+      <p class="lifeResourceInstruction">Select ${place.toLowerCase()} · <strong id="lifeActionLabel">${escape(hud.action)}</strong></p><p id="lifeHint">${escape(hud.hint)}</p>
     </div>`;
 }
 
@@ -110,7 +123,7 @@ export function renderLifeScene({tab, skill, art, level, xp, locked, lesson, por
     </div>`;
   }
   return `<div class="overlay lifePictureOverlay" id="overlay"><section class="modal lifePicture" data-screen="life" data-mode="${mode}" data-skill="${tab}"
-      role="dialog" aria-modal="true" aria-labelledby="lifeTitle" style="--life-x:${setting.x}%;--life-y:${setting.y}%">
+      role="dialog" aria-modal="true" aria-labelledby="lifeTitle" style="--life-x:${setting.x}%;--life-y:${setting.y}%;--resource-focus:${RESOURCE_FOCUS[tab]}%">
     <img class="lifePictureArt" src="${escape(art)}" alt="">
     <header class="lifePictureHeader"><div class="lifeTitle"><span class="eyebrow">${setting.place}</span>
       <h2 id="lifeTitle">${escape(skill)}</h2><span>Level ${level} · ${xp} XP</span></div>${back}</header>

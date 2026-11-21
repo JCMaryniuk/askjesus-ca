@@ -8,9 +8,17 @@ The game uses character names, level-one stats, skill names and descriptions fro
 
 Survival backdrops change with the monster. Campaign backdrops match the current world. The illustrated travel map covers the seven linked worlds and shows the party's route between battles.
 
-Arena monsters have half their original health, attack, and guard. Victories award 50% more gold, at least one fruit chest, and one team skill point for every two monsters cleared. Bosses award three fruit chests and a gem. Church skill upgrade costs are 25% higher than the prior beta.
+Monsters use distinct species health, attack and guard profiles, with stronger Hard-mode pressure and distinct elite encounters. The matching team counter weakens each pilgrimage guardian; an unprepared company may still challenge it, but faces overwhelming resistance and damage. Victories award 50% more gold, at least one fruit chest, and one team skill point for every two monsters cleared. Bosses award three fruit chests and a gem. Church skill upgrade costs are 25% higher than the prior beta.
 
 Each hero has a dedicated Fruit of the Spirit tree based on the supplied art. Empty branches name the missing fruit, and wordless fruit pictures appear only when equipped. Remove All returns every fruit on that hero to inventory. Each fruit now applies its named effect: health, experience, damage reduction, cooldown, healing, gold, critical chance, special attack resistance, or attack power. The current value shown on the card includes any socketed gem.
+
+## First Light exploration update
+
+Explore five freely accessible local maps and eleven natural habitats around First Light. Each habitat saves four monster sightings with a 50% elite chance. Look Around replaces sightings and has a 10% chest chance; training victories and local requests earn search charges, capped at three. Discovered chests persist and can be claimed once.
+
+The Quest Board sends the company to neighbours in the local areas. Supplies are consumed on delivery, awarding gold, fruit chests, life-skill experience and the selected mastery skill. Local jobs and training preserve pilgrimage progress. The separate route to the Heavenly City stays visible, with later passages blocked by guardians.
+
+All six life skills have dedicated activity illustrations. Select the actual pictured resource to act; other scene clicks do nothing. The final activity art has no hands or tools, except the Wisdom book. Touch, mouse and Xbox-compatible focus controls share the same targets. Compact party health portraits sit at the upper left, apart from the action strip.
 
 ## Run
 
