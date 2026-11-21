@@ -1,10 +1,10 @@
 {
-  "version": "Sarko-First-Light-2026-11-21-r4",
+  "version": "Sarko-First-Light-2026-11-21-r5",
   "files": [
     {
       "file": "index.html",
       "bytes": 1348,
-      "sha256": "88854126389d9d37d11ef9f078e78eb2b0236f2c0c62d3bf616a5eaf0948e216"
+      "sha256": "f051e70d2de2571a54444b5f4cf014ffffe6a1ec777226d552384d2716854de5"
     },
     {
       "file": "style.css",
@@ -28,8 +28,8 @@
     },
     {
       "file": "handoff-ui.css",
-      "bytes": 40089,
-      "sha256": "776f5a1e487751f89ce5c69821a27b116b19b7fbb4b4f8408171f8fcfdb77915"
+      "bytes": 40904,
+      "sha256": "5d06b147bfa03da6408d79ca2504e76897b94db4e75b0acb1e5919904c067591"
     },
     {
       "file": "handoff-rules.mjs",
@@ -83,8 +83,8 @@
     },
     {
       "file": "game.js",
-      "bytes": 321861,
-      "sha256": "ee9e2cf9c106dd75a304ba35219ad428f46f6710bf1be07439c138f7d8248326"
+      "bytes": 321360,
+      "sha256": "24814fa64ed1051a80473b0208c01f35a9281494786bcd14e52e8b1ab92a0d0b"
     },
     {
       "file": "soundtrack.mjs",
@@ -158,8 +158,8 @@
     },
     {
       "file": "rpg3d-view.js",
-      "bytes": 5165,
-      "sha256": "044db9f0b783264e1f1b99e4af151be93a090b85647e6bff81d7d9ccd582538b"
+      "bytes": 6875,
+      "sha256": "96777aeca1e2907955311ab1c03c909aaf787d40003f89059449cd7a05cf6641"
     },
     {
       "file": "rpg3d-service.js",

@@ -29,6 +29,26 @@ export class Game3DView {
   constructor(host,manifest,{allowUnreviewed=false,onSelect=()=>{},onError=()=>{}}={}){
     this.host=host;this.manifest=manifest;this.allowUnreviewed=allowUnreviewed;
     this.stage=new RPGStage(host,{onSelect,onError});this.baseFrameActors=this.stage.frameActors.bind(this.stage);this.battleKey=null;this.version=0;
+    this.enemyHealth=document.createElement('div');this.enemyHealth.className='monsterHealth3D';this.enemyHealth.hidden=true;
+    this.enemyHealth.setAttribute('role','progressbar');this.enemyHealthFill=document.createElement('span');this.enemyHealth.append(this.enemyHealthFill);host.append(this.enemyHealth);
+    const renderFrame=this.stage.renderer.render.bind(this.stage.renderer);
+    this.stage.renderer.render=(...args)=>{renderFrame(...args);this.positionEnemyHealth();};
+  }
+  setEnemyHealth(hp,max,name='Monster'){
+    const maximum=Math.max(1,Math.round(Number(max)||1)),current=Math.max(0,Math.min(maximum,Math.round(Number(hp)||0)));
+    this.enemyHealth.hidden=current===0;
+    this.enemyHealth.setAttribute('aria-label',name+' health');
+    this.enemyHealth.setAttribute('aria-valuemin','0');this.enemyHealth.setAttribute('aria-valuemax',String(maximum));this.enemyHealth.setAttribute('aria-valuenow',String(current));
+    this.enemyHealthFill.style.width=`${100*current/maximum}%`;
+  }
+  positionEnemyHealth(){
+    if(this.enemyHealth.hidden)return;
+    const actor=this.stage.actors.get('enemy');if(!actor)return;
+    const point=actor.visual.position.clone();point.y+=(actor.entry.height||2.2)+.25;point.project(this.stage.camera);
+    const width=this.host.clientWidth,height=this.host.clientHeight,half=this.enemyHealth.offsetWidth/2;
+    const x=Math.max(half+8,Math.min(width-half-8,(point.x+1)*width/2)),y=Math.max(18,Math.min(height-12,(1-point.y)*height/2));
+    const position=`${Math.round(x)},${Math.round(y)}`;
+    if(this.healthPosition!==position){this.enemyHealth.style.left=`${x}px`;this.enemyHealth.style.top=`${y}px`;this.healthPosition=position;}
   }
   entry(group,name){
     const entry=this.manifest[group]?.[name];
@@ -70,6 +90,6 @@ export class Game3DView {
     return true;
   }
   setPaused(value){this.stage.setPaused(value);}
-  async dispose(){++this.version;this.battleKey=null;await this.stage.dispose();}
+  async dispose(){++this.version;this.battleKey=null;this.enemyHealth.remove();await this.stage.dispose();}
 }
 

@@ -306,3 +306,11 @@ body.sceneApp.controllerMode[data-scene="battle"] :is(.partyTouchTab,.skillIcon)
  outline:2px solid #ffe6a0;
  outline-offset:2px;
 }
+/* Only a small health bar follows the monster; no statistics card occupies the scene. */
+.battle3dStage { position:relative; }
+.monsterHealth3D { position:absolute; width:clamp(72px,10vw,140px); height:7px; transform:translate(-50%,-100%); background:#201916b8; border:0; border-radius:4px; overflow:hidden; pointer-events:none; z-index:2; box-shadow:0 1px 3px #0008; }
+.monsterHealth3D[hidden] { display:none; }
+.monsterHealth3D>span { display:block; height:100%; background:linear-gradient(90deg,#bd343b,#ff8e6e); transition:width .3s; }
+body.sceneApp[data-scene="battle"] .battleGrid.monsterHealthFallback { width:clamp(72px,10vw,140px); background:none; border:0; box-shadow:none; }
+.monsterHealthFallback .bar { border:0; height:7px; }
+#battle3d:has(canvas)~.monsterHealthFallback { display:none!important; }
