@@ -4,13 +4,26 @@ export const DIFFICULTY_RULES=[
  {name:'Easy',combat:1,xp:1},{name:'Medium',combat:1.5,xp:1.25},
  {name:'Hard',combat:2,xp:1.5},{name:'Hardcore',combat:2,xp:2}
 ];
-export const worldStages=world=>world===0?10:20;
-export const isBossStage=(world,stage)=>world===0?stage===9:[9,19].includes(stage);
+export const worldStages=world=>world===0?11:22;
+export const isBossStage=(world,stage)=>stage===10||(world!==0&&stage===21);
 export const difficultyScale=(difficulty=0,cycles=0)=>DIFFICULTY_RULES[difficulty]?.combat*2**Math.max(0,cycles)||1;
 export const experienceScale=difficulty=>DIFFICULTY_RULES[difficulty]?.xp||1;
 export const mayChooseDifficulty=(difficulty,completed)=>Number.isInteger(difficulty)&&difficulty>=0&&difficulty<4&&(difficulty<3||completed);
 export const ACTIVE_NODES=[0,1,3,5,7,9,11,13,15];
 export const PASSIVE_BONUSES=[['max',.08],['attack',.06],['defense',.08],['healing',.12],['crit',.04],['resist',.04],['max',.1]];
+export const PRACTICE_THRESHOLDS=[0,5,15,35,70];
+export const practiceRank=uses=>PRACTICE_THRESHOLDS.filter(n=>n<=Math.max(0,uses||0)).length;
+export function preparePractice(f,oldRanks={}){
+ if(!Array.isArray(f.skillUses)){
+   f.skillUses=ACTIVE_NODES.map((_,i)=>PRACTICE_THRESHOLDS[Math.max(0,Math.min(4,Math.floor(oldRanks[f.id+'-'+i]||0)))]);
+ }
+ if(!f.practiceVersion){
+   if(!f.equippedSkills?.length)f.equippedSkills=[0,1,2,3];
+   f.practiceVersion=1;
+ }
+ f.purchasedNodes=Array.from({length:16},(_,i)=>i);
+ return ensureLoadout(f);
+}
 const PASSIVE_NAMES=['Steadfast Heart','Practised Hands','Patient Defender','Compassionate Service','Watchful Spirit','Unshaken Faith','Enduring Hope'];
 const GIFTS=['Shepherd','Apostle','Pathfinder','Mentor','Vanguard','Witness','Restorer','Fortress','Evangelist'];
 export function skillTree(id,skills){let passive=0;return Array.from({length:16},(_,node)=>{
@@ -36,7 +49,16 @@ export function equipActive(f,index){ensureLoadout(f);if(!f.purchasedNodes.inclu
  if(f.equippedSkills.length>=4)return false;f.equippedSkills.push(index);return true;
 }
 export function teamBonuses(fighters){const has=id=>fighters.some(f=>f.id===id&&!f.permanentlyLost);return {attack:has(1)?1.25:1,defense:has(3)?1.25:1,max:has(6)?1.25:1,crit:has(2)?.25:0};}
-export function passiveBonuses(f){ensureLoadout(f);const result={};let p=0;for(let node=2;node<16;node+=2){const [key,value]=PASSIVE_BONUSES[p++];if(f.purchasedNodes.includes(node))result[key]=(result[key]||0)+value;}return result;}
+export function passiveBonuses(f){
+ ensureLoadout(f);
+ const result={};
+ for(const [i,[key,value]] of PASSIVE_BONUSES.entries()){
+   if(!f.purchasedNodes.includes(2+i*2))continue;
+   const scale=f.practiceVersion?practiceRank(f.skillUses?.[i+1])/5:1;
+   result[key]=(result[key]||0)+value*scale;
+ }
+ return result;
+}
 export function selectHealTarget(fighters,manual,targetId){const alive=fighters.filter(f=>f.hp>0&&!f.permanentlyLost);return manual?alive.find(f=>f.id===targetId)||null:alive.reduce((a,b)=>!a||b.hp<a.hp?b:a,null);}
 export function questSeed(seed,world,stage,cycle){let n=(seed^Math.imul(world+1,73856093)^Math.imul(stage+1,19349663)^Math.imul(cycle+1,83492791))>>>0;return ()=>{n^=n<<13;n^=n>>>17;n^=n<<5;return (n>>>0)/4294967296;};}
 export function questRequirements({world=0,stage=0,cycle=0,seed=1}){

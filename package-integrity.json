@@ -1,10 +1,10 @@
 {
-  "version": "Sarko-Audio-Height-2026-11-20",
+  "version": "Sarko-Team-Mastery-2026-11-21",
   "files": [
     {
       "file": "index.html",
-      "bytes": 1306,
-      "sha256": "a4443e917d9455fab3105d26ffb01a67f9a8b74683e0327f37a0afa9e0af8cf2"
+      "bytes": 1341,
+      "sha256": "c531886897f98b8b32132d0838b2fd1f5ab8328fec14b04fe91a95bd2d5aa89e"
     },
     {
       "file": "style.css",
@@ -33,13 +33,13 @@
     },
     {
       "file": "handoff-rules.mjs",
-      "bytes": 4971,
-      "sha256": "0bf191c0dbd991d1c6aaa2c13e0ffd01d43c0ec1ddf049a5132183adb31b99b9"
+      "bytes": 5590,
+      "sha256": "4e0157aa30052d8e529d52d5e4d435542a3f0a0e62d266b063305a67300ac83f"
     },
     {
       "file": "handoff-dialogue.mjs",
-      "bytes": 33131,
-      "sha256": "b2b4ce27d67d86154c4ee1a726d597848e668e5bfaf506db5b5d028e7f10ae10"
+      "bytes": 33216,
+      "sha256": "816f422e37beffb8498dab1c36eb41610dc1947ab85a8502452f4cc339b75e85"
     },
     {
       "file": "handoff-story.mjs",
@@ -52,14 +52,44 @@
       "sha256": "e7f5cc037b712ae1755ffd720c28e6d1074c32145e5fcd211a3e898d07377d5f"
     },
     {
+      "file": "life-scene.mjs",
+      "bytes": 7531,
+      "sha256": "2e60f9eb2429d99d76a6f8c09b53938a699327a6068b837062041f03fe794002"
+    },
+    {
+      "file": "life-scene.css",
+      "bytes": 5769,
+      "sha256": "45036327171cff5b1d67e5169b0a967cd52950330fb446f64e1f9f2399b71491"
+    },
+    {
+      "file": "team-mastery.mjs",
+      "bytes": 5421,
+      "sha256": "483c455e12b3e965153d7c47b7434466f35317e849798baa4243c9a6c35345d5"
+    },
+    {
+      "file": "team-mastery.css",
+      "bytes": 2239,
+      "sha256": "d596b0de39a8be771bfcdddef66764539f985800e3b57e417b392404c786013e"
+    },
+    {
+      "file": "mastery-story.mjs",
+      "bytes": 14103,
+      "sha256": "809025499996125dc919cde15f173c1937795c8baa57e10323571a79312328c8"
+    },
+    {
+      "file": "mastery-habitats.mjs",
+      "bytes": 2054,
+      "sha256": "79fb59e95c24ca9b8d7ff05c72291d08f18794b6aafc8124a4a28cafa64a2737"
+    },
+    {
       "file": "game.js",
-      "bytes": 295957,
-      "sha256": "03a9a4e8fb0c6d82203fa4c3ea9aa4818229d5fafb979aed825a2d1d404d4852"
+      "bytes": 302633,
+      "sha256": "3fb42cbfa198ddc6488f3f9a9b1128d7763ba6691fb1768daa479dad23a06141"
     },
     {
       "file": "soundtrack.mjs",
-      "bytes": 3877,
-      "sha256": "9323225f3ea6129ad1b5c5a14a56772d75665c963fc3fb1bfeaa21195d69e8cb"
+      "bytes": 5433,
+      "sha256": "db3bd44e4385a64b452e74eb415221cfac5433019f3cb246e4702ae843c53793"
     },
     {
       "file": "studio-intro.js",
@@ -93,8 +123,8 @@
     },
     {
       "file": "coop-core.js",
-      "bytes": 5491,
-      "sha256": "ee14118572894ad3e7a1059a61cffe7a9dd23a822c793ec194bdbeb4b4433ee1"
+      "bytes": 6029,
+      "sha256": "3085aa14ab362cf583d9abc969d008ea42259e9b67b70ad90d8654b0c6e6930e"
     },
     {
       "file": "supabase.bundle.js",
@@ -128,8 +158,8 @@
     },
     {
       "file": "rpg3d-view.js",
-      "bytes": 4755,
-      "sha256": "6418f17e4a06657c1914a5162cdd7d02f46be7b5db17739c55e462869bb99ee8"
+      "bytes": 4943,
+      "sha256": "9f435b206dc3a83ba22757c4335a730f5e94fd89608560a77e599e25c41f43c3"
     },
     {
       "file": "rpg3d-service.js",
@@ -807,6 +837,11 @@
       "sha256": "a8ff82367f199a59e55b4cc7c5af59f2d82f75041d8a9a483330dc4136094505"
     },
     {
+      "file": "assets/dialogue/handoff-battle-queue-3-practice-v1.mp3",
+      "bytes": 46436,
+      "sha256": "0f56553e5dc282fec288fdb7b8ba706b73dd54abb9e0472544c31bb6a870c0ba"
+    },
+    {
       "file": "assets/dialogue/handoff-battle-queue-3.mp3",
       "bytes": 26374,
       "sha256": "203f23c3eeb6277f94de43804d0cfd8bec0dd6691601bbbc0d2ec303b80a7276"
@@ -957,6 +992,11 @@
       "sha256": "1980c2ba2b7542245e0931d0a23d446efea51dd84d41078091a63e49fd460edc"
     },
     {
+      "file": "assets/dialogue/handoff-church-equipped-2-practice-v1.mp3",
+      "bytes": 126684,
+      "sha256": "c56fc22a85cf3f59226e71d823fc09ebc1dad012cad8c6f16dda0f270f5eb648"
+    },
+    {
       "file": "assets/dialogue/handoff-church-equipped-2.mp3",
       "bytes": 140477,
       "sha256": "1667a4be73672c7586a1e0fa017e055fd929b91a65964a12b1cdec8c84ede8f4"
@@ -977,14 +1017,29 @@
       "sha256": "7113021ee0bff1c830b9d40ffc61537e080876f745f2ad7749839e2a831175bd"
     },
     {
+      "file": "assets/dialogue/handoff-church-welcome-2-practice-v1.mp3",
+      "bytes": 160957,
+      "sha256": "684a208e7edce916c469753bbe350649b61b2864bcb54623b4667005d21347e0"
+    },
+    {
       "file": "assets/dialogue/handoff-church-welcome-2.mp3",
       "bytes": 144656,
       "sha256": "c07df50c72e3298d6db7b3a756c20b3c9d0a6c392ae0c1089ec810bd56cce0c3"
     },
     {
+      "file": "assets/dialogue/handoff-church-welcome-3-practice-v1.mp3",
+      "bytes": 116235,
+      "sha256": "0c62335068487b3a36aeda849aa6655cec266e77f44da6f1ef6737b295f99eb2"
+    },
+    {
       "file": "assets/dialogue/handoff-church-welcome-3.mp3",
       "bytes": 87396,
       "sha256": "1dac31fe6371f7cc1a92d73fe18ec0b1a1679d5e09af21c8eaf280db82fc28b1"
+    },
+    {
+      "file": "assets/dialogue/handoff-church-welcome-4-practice-v1.mp3",
+      "bytes": 97845,
+      "sha256": "6c5958ed852abd4f0871aaf27258e7ae8e226bd151eeeaecaa4a17de4513ea58"
     },
     {
       "file": "assets/dialogue/handoff-church-welcome-4.mp3",
@@ -2147,6 +2202,486 @@
       "sha256": "4d2aac8e4e5fe64bd2c3fc690a8860d3dd72f374ad3c1b5b065014022a426cc6"
     },
     {
+      "file": "assets/dialogue/opening-mastery-before-ashhorn-inferno-0.mp3",
+      "bytes": 118325,
+      "sha256": "f360a1c5913bf525def2a69ec6e13d770764c10df11678618948938691f07fda"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-ashhorn-inferno-1.mp3",
+      "bytes": 59811,
+      "sha256": "e1f2f18b39bdf83c6d7c955f5d12ecca5079ec2adaf5c6b1821b4c39cdb51187"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-cinder-crown-0.mp3",
+      "bytes": 104532,
+      "sha256": "0aaa58434de48476e4d1f85350ee88212e4a71fdf0ac8e7c9369f8b568aa729a"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-cinder-crown-1.mp3",
+      "bytes": 59811,
+      "sha256": "53e940c190931f0b88f7abdb44ab78e0d8a7d5a363f8eb323379c97d242d4a5e"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-corrupted-wolf-0.mp3",
+      "bytes": 94501,
+      "sha256": "8ee9d9876d6cfc7d5236c30ede3dd0c43f704ab4b9527f5755770574c0cf38f2"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-corrupted-wolf-1.mp3",
+      "bytes": 58975,
+      "sha256": "e228df37afb7a3bc74eee9efe42ca7b404b43a927ea806a3aa232291d3424c42"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-dawn-guardian-0.mp3",
+      "bytes": 140059,
+      "sha256": "9852f08da404e343846d8b90ec29b9a4a3bce0066be9cccb3ce1e6e39a94149d"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-dawn-guardian-1.mp3",
+      "bytes": 68588,
+      "sha256": "478349cb3091dd7bf6584c38f357c7b97e4938496880cffdf96a9481ce705a09"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-floodfang-0.mp3",
+      "bytes": 97009,
+      "sha256": "b98e2d1586dc106bc2cddd7d05037cf472f40ec70e80ecc659807688c5ab6f71"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-floodfang-1.mp3",
+      "bytes": 64826,
+      "sha256": "9fa450a66b15abe9472f057f053f0a3c437189d566041cf21d62c4fe5ba7528a"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-frostveil-warden-0.mp3",
+      "bytes": 126684,
+      "sha256": "16c25bd20fe81e4d702492e7ffd5015aa7dba15214b37be59bc17246aefccd6f"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-frostveil-warden-1.mp3",
+      "bytes": 46436,
+      "sha256": "6233b7fc61e5d2bfc06e872b72d47b89c1fa84f4e3a0343442ea7c9ced0debe2"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-icewing-0.mp3",
+      "bytes": 84470,
+      "sha256": "f60d1748c33fa06e5f82f1714e2169c53e9d75786700a4ab8ad0264354dde0e2"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-icewing-1.mp3",
+      "bytes": 79873,
+      "sha256": "2e65a9e9da9b796f590233db0af9fd2518000f8766821b64b013941210a74039"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-rex-draconum-0.mp3",
+      "bytes": 115399,
+      "sha256": "a0c513bbac0f2fe31da4c4a0ca4751ca531e9eac5f4bfd7f190935554f70a736"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-rex-draconum-1.mp3",
+      "bytes": 81127,
+      "sha256": "14247f8373754334fb7abef96052d3e4526a3b077f21b769ea92eb7e5d86887c"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-stoneheart-warden-0.mp3",
+      "bytes": 113310,
+      "sha256": "599bc9033198f5811606748dd496a2a7214597e4c4d9406e574f93acfea3a103"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-stoneheart-warden-1.mp3",
+      "bytes": 58139,
+      "sha256": "af450ceeb80bfdc25c8930efc1d70ef43b6d73e282dc8dba9c7dff8358cfd2a6"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-stormwing-herald-0.mp3",
+      "bytes": 136297,
+      "sha256": "fc250d011d4bd1e657492c48bf4927b4e0d89bcf8174a0bc7aa54bc8e5b47358"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-stormwing-herald-1.mp3",
+      "bytes": 43510,
+      "sha256": "1e0a6a2d2d6477123f877e354687d26fa480a3d4c2c7c07c3d6ac7591329777d"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-thunderstone-colossus-0.mp3",
+      "bytes": 106622,
+      "sha256": "302ab611cbda269d931e29171637a8aa71987f34e54e576c104c26fc332d3388"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-thunderstone-colossus-1.mp3",
+      "bytes": 66498,
+      "sha256": "fc2e71c9ebc520c942464756c54b8640ca5e799d00d5ec48506da13d6617c4e1"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-tidebound-oracle-0.mp3",
+      "bytes": 117907,
+      "sha256": "72d470888ced0d6dccfb106ac52151b8bd9ebd70d8f15cdeb79e4bb66a7a7290"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-before-tidebound-oracle-1.mp3",
+      "bytes": 66498,
+      "sha256": "f09e4de0682cc0243f0163b533e93a491d87b063c4dc0ee0764e31aa1b6ffdd4"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-garden-retreat-0.mp3",
+      "bytes": 102861,
+      "sha256": "1c882f49590ebe5a1c72c46eb37b794cba6123cec581af2b49ab60c2380db035"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-garden-retreat-1.mp3",
+      "bytes": 49362,
+      "sha256": "4ab01cb02b876d29c2eb3f6ac51c2b97c4b9f79ac003f3550ba0b430dadd482a"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-garden-retreat-2.mp3",
+      "bytes": 66498,
+      "sha256": "504a9b7c54ac9cd674f41f3b095e54c4b06985cce81d3dac7c67360799014421"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-garden-retreat-3.mp3",
+      "bytes": 146746,
+      "sha256": "db06a430aceaff81fa4271d5716a9f8d2676e60cfbf13f04713bc440ba630703"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-malachar-rematch-0.mp3",
+      "bytes": 116235,
+      "sha256": "6148a3a6705a928ee30e90761e271360af7a92cfcf14c688a4dc16030c54e555"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-malachar-rematch-1.mp3",
+      "bytes": 116235,
+      "sha256": "27edd72c69254ef4a601792a10c9e1f1ddcab861aad620278601b2fd0aa3ea4f"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-malachar-rematch-2.mp3",
+      "bytes": 154270,
+      "sha256": "297e358f5e31a3e0c98b7f7bac45701523fcc1e85b716e06017f26904d9726c8"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-ashhorn-inferno-0.mp3",
+      "bytes": 89486,
+      "sha256": "9d61966c7fc3ac41b863ca0b5200d71cb16c94aa3c2f985ddd0af7caae14233f"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-ashhorn-inferno-1.mp3",
+      "bytes": 91576,
+      "sha256": "f32cc0af1a15be216ed7a1213cbcdf7b8c15d44d7b47aff89fc91178abda749a"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-cinder-crown-0.mp3",
+      "bytes": 92412,
+      "sha256": "bfc044ac0d73502df0209220d759984670254af63a6937bd068c11bd5b04c9c0"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-cinder-crown-1.mp3",
+      "bytes": 64408,
+      "sha256": "609122c8112393ea1b0ad1d85d01ce318089ee739bb5539d7513a24a82e7fe15"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-corrupted-wolf-0.mp3",
+      "bytes": 78201,
+      "sha256": "8cc17edc3311aeb461a4901b21b030f4758f8d655500ab0ca9a432e24f4a43c3"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-corrupted-wolf-1.mp3",
+      "bytes": 121251,
+      "sha256": "f0390cb169e736c3e9a17bf4402a67e9e520ce8ea9d8bd3792bc45095c536ec3"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-dawn-guardian-0.mp3",
+      "bytes": 104532,
+      "sha256": "11e9ef759f23c700eb4af179f055fab4649bbc21de7d4cfbb8466143a049887d"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-dawn-guardian-1.mp3",
+      "bytes": 99099,
+      "sha256": "8c47c864fe5198fb491c3fd5cda1218adacbc0ce5601b0dde3be6fd93ea7f72d"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-floodfang-0.mp3",
+      "bytes": 97009,
+      "sha256": "9c593128da5574fb7459f06cab35d568e2eccbfdb978b7aa8bb56f91fe521ad6"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-floodfang-1.mp3",
+      "bytes": 110384,
+      "sha256": "1c840ca4dd7caab1ffb9f049893cdf0ee39527859b0329fa0121e0b012b352b7"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-frostveil-warden-0.mp3",
+      "bytes": 64826,
+      "sha256": "56155ca2dfc2782a285f76b50980f7057d73e8fc6f12d9ca274e60fef75bb826"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-frostveil-warden-1.mp3",
+      "bytes": 79037,
+      "sha256": "82529b3501f8ed328f1f8ef7815432fa4d30e525bd8d352ac501303ce2987ff8"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-icewing-0.mp3",
+      "bytes": 91576,
+      "sha256": "1b03080dfda627cdde0c658f1f3956214f95ff7ac68d14d880c8378aa7b2e763"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-icewing-1.mp3",
+      "bytes": 83634,
+      "sha256": "acbec66a9dedd598ad0d5493a984dc4103a91ff276ed172e32152197131b7ab5"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-malachar-0.mp3",
+      "bytes": 71096,
+      "sha256": "64be7d94a0b12234405fe6f7e03f726c07011c34cdbf113cd82c1c210f52eaa3"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-malachar-1.mp3",
+      "bytes": 127520,
+      "sha256": "ba26e2ecf2e3c7201d4ed270d509d1a193000f72bba8849aff1000c84f91434d"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-rex-draconum-0.mp3",
+      "bytes": 42674,
+      "sha256": "a4ad28ae2c2fd1913e38ee583b714d0e1e6ed4c341579f06ebdf472172fe364c"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-rex-draconum-1.mp3",
+      "bytes": 43510,
+      "sha256": "f2826662913afe34af33d744b776e15ae2ee1276598edeb089f7a82084090b74"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-stoneheart-warden-0.mp3",
+      "bytes": 101189,
+      "sha256": "1de6dd457c46b84dc105dcf844c550ced26a342ce2bc8beda9fd4e7ac81fe653"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-stoneheart-warden-1.mp3",
+      "bytes": 100771,
+      "sha256": "10db5a1ce85ee5494c35943b47d11a9d0b3a053048df3ef535e5e29ca2fbfd27"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-stormwing-herald-0.mp3",
+      "bytes": 91576,
+      "sha256": "f3d47dc325b2942a7d0d3891759b877537d5c346115aee481a7c8346925288e9"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-stormwing-herald-1.mp3",
+      "bytes": 81963,
+      "sha256": "e858f4f1d3abe1f4f3647acfeb3919c23f37fd6de47dfa874300795ad3db650e"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-thunderstone-colossus-0.mp3",
+      "bytes": 102861,
+      "sha256": "832d00c841059b06c1a744d1b690d960bf1b5e27acd2a750ac88bb9fa8c0ca5e"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-thunderstone-colossus-1.mp3",
+      "bytes": 94083,
+      "sha256": "de3135d97c59a8e477ebb1e007e4a1a298f4e0bbe9422004fced3552dafcc2a1"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-tidebound-oracle-0.mp3",
+      "bytes": 94083,
+      "sha256": "a2c4a7c51de975e3ac14366b5551c522a1b2ceecb34a91ad5592cc8786bd13ef"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-road-tidebound-oracle-1.mp3",
+      "bytes": 79037,
+      "sha256": "0025232bf1f450e87007e06cb97029e1a92c0be508cda0355796435d1789db9b"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-tutorial-0.mp3",
+      "bytes": 87396,
+      "sha256": "875d8d28076fcde2fd4044269ec9417f0a8db0f29cf335ced08dd576e27bc57c"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-tutorial-1.mp3",
+      "bytes": 153434,
+      "sha256": "feca685474f01db471dc869f82ae01dc14e94e525ca8512813baa49dc95f6ff2"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-tutorial-2.mp3",
+      "bytes": 91158,
+      "sha256": "58ee185346a37b2b2e3752981e35e1616c276d312d513f262305bffae1191d22"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-tutorial-3.mp3",
+      "bytes": 148836,
+      "sha256": "bc82c05df2b702d5111eaf278e757cc49ad927845a093c57fd7f374f136a4519"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-tutorial-4.mp3",
+      "bytes": 84470,
+      "sha256": "309ed05de533f8f131c50e450540fef3f9ffac3e2763fb48f686943b538d34e3"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-tutorial-5.mp3",
+      "bytes": 191468,
+      "sha256": "a6a81a48e4e1a154e882c888f843f54061e5d40979cc4a13abc431b62fc491d9"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-AshhornStag-0.mp3",
+      "bytes": 94501,
+      "sha256": "0a3d6cb4c779b3e3bd83b4fe89d4fbd2588bfb168036369c85e97b42449bfc7a"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-AshhornStag-1.mp3",
+      "bytes": 139223,
+      "sha256": "9c777c9700652e7c1c816cd60df2b83e038bd87b815b0ba468edee3575a0cd03"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-AshhornStag-2.mp3",
+      "bytes": 115399,
+      "sha256": "117a4cba4af0c0bd1f5248ca7602f60036c1f0431698da69b3754e849eb94cbc"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-BriarClawBear-0.mp3",
+      "bytes": 83634,
+      "sha256": "954c99ad5c788eb5df146b767cfa11bf8e57c4d8e6d80ef56b3aac327ff9923b"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-BriarClawBear-1.mp3",
+      "bytes": 127520,
+      "sha256": "2e2f434d27ef780c356350013e3b67c769ef987208477571f399b6730f617bf4"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-BriarClawBear-2.mp3",
+      "bytes": 104950,
+      "sha256": "a0258376c79eb11866034258da3a0e01acdd08e47570d3b46f28449364346485"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-BrightCap-0.mp3",
+      "bytes": 94083,
+      "sha256": "2aa24eb0cf45b94c57e852b9ed6e5601a67ca1ec2e564427162e6388778b80ac"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-BrightCap-1.mp3",
+      "bytes": 168898,
+      "sha256": "fbbd926f8fe1912828b49108c4d8188932c80cc00dc020ddf15807ce43a96200"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-BrightCap-2.mp3",
+      "bytes": 112474,
+      "sha256": "38df3257006e35eb3b27380062f592fdddfceafcc860c0dcf4f5366920500df5"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-CrystalBackTortoise-0.mp3",
+      "bytes": 92412,
+      "sha256": "0fe2539fa7449e96afbfb342d6e6e8db8379e20488a71871bbe61085afa348bc"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-CrystalBackTortoise-1.mp3",
+      "bytes": 176421,
+      "sha256": "e20539e85a4aa9d222c6eff0050ff6c8d01cd1679224508a93d526c1087d9169"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-CrystalBackTortoise-2.mp3",
+      "bytes": 114563,
+      "sha256": "b00dad6ac1cb647d6bdb26817fbe6c5e5a916a40712d995ccde621ec7703671c"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-DreadwingVulture-0.mp3",
+      "bytes": 81963,
+      "sha256": "9c1cc2695b2aea897e1ac816f36252982ef6185d4d5fade6f963963e6893dd8f"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-DreadwingVulture-1.mp3",
+      "bytes": 145910,
+      "sha256": "e32e37899ca845e398871eaeaf5fe42b797bcfb231e52b0f081af61f9cd49820"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-DreadwingVulture-2.mp3",
+      "bytes": 109548,
+      "sha256": "357e339312ede84fd7794f911fbb1f19159058cb569b1ffd96a12a7a09fc9bd0"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-HollowWretch-0.mp3",
+      "bytes": 104950,
+      "sha256": "3cac13731a6fd04835258841893393aafdbf986030cc22a9ac21f39f0e184446"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-HollowWretch-1.mp3",
+      "bytes": 156359,
+      "sha256": "0e9dc625fcf679a7d16360d344f62669aa01e3e16df41658593eee37f75a9358"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-HollowWretch-2.mp3",
+      "bytes": 121251,
+      "sha256": "1216b3e15bf0e6849121ee7c82413c088bd480d71cde254472aa364ab6a8fb8b"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-Rockshade-0.mp3",
+      "bytes": 83634,
+      "sha256": "63706c4547bbd238777ce4ecdf1793ce101114a4d7c58e4a41dabaf8c3b8275e"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-Rockshade-1.mp3",
+      "bytes": 143821,
+      "sha256": "85694a61492eb83d96fac04187d9c38092cc5c1905eded4586525f415cd8e0c3"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-Rockshade-2.mp3",
+      "bytes": 122087,
+      "sha256": "de09bf6e134c48dbcf7444a000c4f12f4b4f7e9be6228626c446bb0a183f7a60"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-Shadowthorn-0.mp3",
+      "bytes": 100771,
+      "sha256": "eb119ad3fb29274d171ac4e51ae2aafad2b56495a0b34556bfe3c4974af6a4f6"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-Shadowthorn-1.mp3",
+      "bytes": 135461,
+      "sha256": "51aeb5154f4b21279cdd04bc4642c37c0be9caac615148e087f21ee2d03f58b6"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-Shadowthorn-2.mp3",
+      "bytes": 115399,
+      "sha256": "df38766a98076ac47dc0dccfc0a861b26c32dc4f78cdf75064ca20a3d0d48102"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-StonehideRhino-0.mp3",
+      "bytes": 109548,
+      "sha256": "06d760203cadad7ae1fca8eddc2cae4e9953001feb8dee18140a736d8b123957"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-StonehideRhino-1.mp3",
+      "bytes": 157195,
+      "sha256": "cd21d7e1ffa50eb0a7dbf7e49847545fa53dff986ba58b995b564bbfbb50e932"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-StonehideRhino-2.mp3",
+      "bytes": 122923,
+      "sha256": "06749d9aff2b242a30fc3c2dc6eb7d4ad1e0e9e760f56c6ee00e043657e3ce68"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-Thornback-0.mp3",
+      "bytes": 104950,
+      "sha256": "7258cc8f195f72f0569c1d4ec37186bd85e63cbdc17291008aaaaa6c1a625f46"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-Thornback-1.mp3",
+      "bytes": 134625,
+      "sha256": "a00f1613e634c137d30b6cc536a888164604256a2c60c052b78919d0dbbeeef5"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-Thornback-2.mp3",
+      "bytes": 112474,
+      "sha256": "8121dd98065c9dabb275d6ba4e70fe7017a0458e657aa7773664602e1ec77844"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-VineboundGuardian-0.mp3",
+      "bytes": 105786,
+      "sha256": "f8c92802d6c35c85cb1457aa5428c078b43f5a2f17b10e08f8616abbeedd4665"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-VineboundGuardian-1.mp3",
+      "bytes": 153434,
+      "sha256": "d65649894016e20fc88cb277bb40df368573cf6b44112ea1a3bf32fbc3d7b8a5"
+    },
+    {
+      "file": "assets/dialogue/opening-mastery-unlock-VineboundGuardian-2.mp3",
+      "bytes": 110384,
+      "sha256": "1d417355012317072672e44612a0ed0f656129b993bb4e2577dd1a6b883d466d"
+    },
+    {
       "file": "assets/dialogue/opening-meetDiago-0.mp3",
       "bytes": 60647,
       "sha256": "8af3947f1d3379dd395c67f76d498d88bba0265e1bc45c3f36894182cd0fbc15"
@@ -2810,6 +3345,61 @@
       "file": "assets/Guild-Shop.jpg",
       "bytes": 303880,
       "sha256": "db2ccd5263746f34e357344ab53cc5ff47c0d9c9f2754d932ed223794613d70f"
+    },
+    {
+      "file": "assets/habitats/bramble-run.jpg",
+      "bytes": 617262,
+      "sha256": "a924456760b36a6f61a5acbe49cf4ea43c7c9052c67162ee061b9213c6eff36c"
+    },
+    {
+      "file": "assets/habitats/crystal-shelf.jpg",
+      "bytes": 486542,
+      "sha256": "b042341e81c42b142cbd5d16edbe1b6a58bb5af2006f88a1823da77e267b59d2"
+    },
+    {
+      "file": "assets/habitats/dawnfield.jpg",
+      "bytes": 484430,
+      "sha256": "59007c5c4ac008023eaae3ff3e1ef7ca8e18cfb69534713d60da4a4a63a7d3c0"
+    },
+    {
+      "file": "assets/habitats/duskmire.jpg",
+      "bytes": 426523,
+      "sha256": "2ac10bc228ccd5da01c5aa883cd60d1e1afb54cf36cd909fe6d7b5c9b5502bf2"
+    },
+    {
+      "file": "assets/habitats/flint-cleft.jpg",
+      "bytes": 561404,
+      "sha256": "26b7553d0b17a4308eb94b3d975884b7dcc76fb449d2ce8aa70d7fa264c55ead"
+    },
+    {
+      "file": "assets/habitats/highstone-run.jpg",
+      "bytes": 612318,
+      "sha256": "eb08430b1c8a67527d0d8695f9c749d0db040fa4ae86d3aed9f10e30788f5b10"
+    },
+    {
+      "file": "assets/habitats/lantern-pools.jpg",
+      "bytes": 468604,
+      "sha256": "7e6113d1e9e2a706d446ed3322da0c22d4e366da389ac32b32084cfb0bcb3234"
+    },
+    {
+      "file": "assets/habitats/reedbank.jpg",
+      "bytes": 542416,
+      "sha256": "e6c29bc7c70377790333f736621475373c21547c4edaaa8e9a3320d50cd1f7db"
+    },
+    {
+      "file": "assets/habitats/rootbridge.jpg",
+      "bytes": 552514,
+      "sha256": "8c80a03f5850fd2b5f8dfcae45a78993a8f53f4bace00cae149351b68c845e63"
+    },
+    {
+      "file": "assets/habitats/sporeglade.jpg",
+      "bytes": 591849,
+      "sha256": "f3d1b854b78ac6f6dfb81055b329d1f9987d3997f587b847004707cba481145a"
+    },
+    {
+      "file": "assets/habitats/windwatch-perch.jpg",
+      "bytes": 482114,
+      "sha256": "bdea919d15b28004547b081d9c434d36777c934f49061827f16cc7b651ca853c"
     },
     {
       "file": "assets/Hailey-3D.glb",

@@ -1,0 +1,65 @@
+.mastery-zone {
+  border: 1px solid #b39354;
+  border-radius: 1rem;
+  background: linear-gradient(165deg,#07162612,#071626dd), var(--habitat) center / cover;
+  padding: clamp(.75rem,2vw,1.35rem);
+  display: grid;
+  align-content: space-between;
+  gap: .8rem;
+}
+.mastery-gate { min-height: min(64dvh,42rem); }
+.mastery-scene-head {
+  justify-self: start;
+  background: #0b1829ed;
+  border: 1px solid #c29d50;
+  border-radius: .75rem;
+  max-width: min(100%,41rem);
+  padding: clamp(.75rem,2vw,1.25rem);
+}
+.mastery-scene-head :is(p,h2), .mastery-choice :is(p,h3), .mastery-entry :is(p,h3) { margin: .25rem 0; }
+.mastery-zones { display: flex; flex-wrap: wrap; gap: .45rem; }
+.mastery-zones button { min-height: 44px; }
+.mastery-zones [aria-pressed="true"] { outline: 2px solid #ffc966; outline-offset: -2px; }
+.mastery-creatures,.mastery-book {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr));
+  gap: .65rem;
+}
+.mastery-choice,.mastery-entry {
+  padding: .65rem;
+  border: 1px solid #b39354;
+  border-radius: .75rem;
+  background: #0b192c;
+}
+.mastery-choice {
+  background: linear-gradient(0deg,#081423fa 28%,#08142391), var(--habitat) center / cover;
+  display: grid;
+  grid-template-columns: 3.8rem 1fr;
+  align-items: center;
+  gap: .4rem .65rem;
+}
+.mastery-choice img { width: 100%; aspect-ratio: 1; border-radius: .45rem; object-fit: cover; }
+.mastery-choice .actions,.mastery-choice > span { grid-column: 1/-1; }
+.mastery-choice .actions { display: flex; gap: .35rem; flex-wrap: wrap; margin: .2rem 0; }
+.mastery-choice button { min-height: 44px; flex: 1; }
+.mastery-requirements {
+  padding-left: 1.25rem;
+  max-height: min(30dvh,15rem);
+  overflow: auto;
+}
+.mastery-requirements li { margin-bottom: .3rem; }
+.mastery-entry progress { width: 100%; accent-color: #e6b851; }
+.mastery-explainer {
+  margin: 0;
+  padding: .4rem .65rem;
+  border-radius: .45rem;
+  background: #071626e8;
+}
+.team-quest-mastery summary { cursor: pointer; padding: .75rem; }
+.team-quest-mastery .mastery-zones { margin-bottom: .75rem; }
+@media (max-width: 520px){
+  .mastery-zone { gap: .5rem; }
+  .mastery-scene-head { padding: .55rem; }
+  .mastery-zones { gap: .3rem; }
+  .mastery-zones button { font-size: .83rem; }
+}

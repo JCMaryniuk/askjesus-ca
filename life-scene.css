@@ -1,0 +1,223 @@
+.lifePictureOverlay {
+  padding: 0;
+  background: #06101b;
+}
+
+.lifePicture {
+  --life-inset: clamp(8px, 2vw, 24px);
+  --life-ink: #081421;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff4d5;
+  background: var(--life-ink);
+}
+
+.lifePictureArt,
+.lifePicture::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.lifePictureArt {
+  z-index: -2;
+  object-fit: cover;
+  object-position: var(--life-x) var(--life-y);
+}
+
+.lifePicture::after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(180deg, #02061199, transparent 28%, transparent 67%, #020611cc);
+}
+
+.lifePictureHeader {
+  position: absolute;
+  top: max(var(--life-inset), env(safe-area-inset-top));
+  left: max(var(--life-inset), env(safe-area-inset-left));
+  right: max(var(--life-inset), env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.lifeTitle {
+  padding: 10px 16px;
+  background: #081421ed;
+  border-left: 2px solid #deb663;
+  border-radius: 0 10px 10px 0;
+  box-shadow: 0 8px 30px #0005;
+  font-size: .8rem;
+}
+
+.lifeTitle h2 { margin: .15rem 0 .25rem; }
+.lifeTitle .eyebrow { font-size: .64rem; }
+
+.lifePicture .button {
+  min-height: 44px;
+  padding: 7px 12px;
+  font-size: .87rem;
+  line-height: 1.2;
+  white-space: normal;
+  touch-action: manipulation;
+}
+
+.lifePicture .button:focus-visible,
+body.controllerMode .lifePicture .button:focus {
+  outline: 3px solid #fce68c;
+  outline-offset: 2px;
+}
+
+.lifeDock {
+  position: absolute;
+  left: max(var(--life-inset), env(safe-area-inset-left));
+  right: max(var(--life-inset), env(safe-area-inset-right));
+  bottom: max(var(--life-inset), env(safe-area-inset-bottom));
+  width: auto;
+  max-width: 720px;
+  max-height: min(44%, 380px);
+  overflow: auto;
+  margin-inline: auto;
+  padding: 12px;
+  background: #081421f5;
+  border: 1px solid #d8b56a;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px #0009;
+  overscroll-behavior: contain;
+}
+
+.lifeDock h3,
+.lifeDock p { margin: 0; }
+.lifeDock p { line-height: 1.4; }
+.lifeDock p + .button { margin-top: 8px; }
+
+.lifeChoose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.lifeChooseHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lifeChooseHeader h3 { margin-right: auto; }
+
+.lifeChoices {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c3a263 #162538;
+  padding: 4px;
+  touch-action: pan-y;
+}
+
+.lifeChoice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, auto);
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid #d8b56a44;
+  font-size: .9rem;
+}
+.lifeChoice small { display: block; margin-top: 4px; color: #e7d7b1; line-height: 1.35; }
+.lifeChoice .button:disabled { opacity: .75; color: #e7d7b1; }
+.lifeSceneResult { color: #ffe596; }
+.lifeIngredients { font-size: .82rem; color: #e7d7b1; }
+.lifeMentor { display: flex; align-items: flex-start; gap: 10px; }
+.lifeMentor img { width: clamp(40px, 7vw, 75px); border: 1px solid #caab67; border-radius: 8px; }
+
+.lifePicture .lifeTarget {
+  position: absolute;
+  left: clamp(90px, var(--life-x), calc(100% - 90px));
+  top: clamp(102px, var(--life-y), calc(100% - 202px));
+  transform: translate(-50%, -50%);
+  width: 164px;
+  min-height: 56px;
+  padding: 8px;
+  border: 2px solid #f9da8e;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #302313, #17141a 65%);
+  box-shadow: 0 0 24px #ffc76570, 0 8px 18px #000b;
+}
+
+.lifeTargetPlace { display: block; color: #f2cf81; font-size: .68rem; }
+.lifeTargetLabel { display: block; font-weight: 800; }
+.lifePicture .lifeTarget[aria-disabled=true] {
+  cursor: default;
+  box-shadow: 0 8px 18px #000b;
+}
+.lifePicture .lifeTarget[data-urgent=true] {
+  background: #1d523b;
+  box-shadow: 0 0 0 4px #e3f0ab88, 0 0 28px #a0ff9c;
+}
+
+.lifeWorkHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.lifeWorkHeader h3 { font-size: .95rem; }
+.lifeWorkHeader p, .lifeWorkbench > p { font-size: .85rem; }
+#lifeFeedback { color: #ffe08a; }
+
+.lifeTiming:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+}
+.lifeTiming[hidden] { display: none; }
+
+.lifePicture .lifeMeter {
+  height: 18px;
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid #bb9556;
+  border-radius: 99px;
+  background: #4b2c28;
+}
+.lifePicture .lifeSafe { left: 28%; width: 44%; background: #226b43; }
+.lifePicture[data-skill="0"] .lifeSafe { left: 18%; width: 62%; }
+.lifePicture .lifeMeter i { transition: left 50ms linear; }
+.lifePicture progress { width: 100%; height: 8px; accent-color: #ecca79; }
+.lifeAnswers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: 8px; }
+.lifeCitation { color: #e8c982; font-size: .86rem; }
+
+@media (min-width: 780px) and (min-height: 500px) {
+  .lifeChoose { left: auto; width: min(420px, 35%); max-height: 68%; }
+}
+
+@media (max-width: 420px) {
+  .lifeTitle { padding: 6px 10px; }
+  .lifeDock { max-height: 43%; padding: 9px; }
+  .lifeChoice { font-size: .84rem; }
+  .lifeChooseHeader .button { padding-inline: 8px; }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .lifeTitle { padding: 6px 9px; }
+  .lifeTitle h2 { font-size: 1.12rem; }
+  .lifeTitle .eyebrow { display: none; }
+  .lifePicture .lifeTarget { top: clamp(90px, var(--life-y), calc(100% - 150px)); }
+  .lifeDock { max-height: 48%; padding: 8px; }
+  .lifeChoose { left: auto; width: min(395px, 55%); max-height: 73%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lifePicture .lifeMeter i { transition: none; }
+}

@@ -6,7 +6,7 @@ export const HANDOFF_DIALOGUE = {
     "art": "assets/illustrations/church-training-v2.jpg",
     "placement": {
       "type": "tutorial",
-      "step": "before-purchase"
+      "step": "before-equip"
     },
     "lines": [
       [
@@ -21,26 +21,26 @@ export const HANDOFF_DIALOGUE = {
       ],
       [
         "Diago",
-        "Then begin with one lesson. You have two skill points and enough gold. Learn Shield Guard first; that opens the way to Radiant Mark.",
+        "Every technique is ready to choose. Prepare up to four for the road. Shield Guard will help you hold the line, and Radiant Mark will help the others strike.",
         "warm"
       ],
       [
         "Waiz",
-        "Two lessons! Excellent. I once learned three things in a morning. Immediately forgot where I put my swords.",
+        "Four at once? Pick carefully. I once practised three new cuts and forgot where I put both swords.",
         "amused"
       ],
       [
         "Diago",
-        "Learn the two skills, then equip them. Knowing a technique and preparing it for battle are different things.",
+        "Start with the techniques that will keep your friends safe. You can come back here to change what you have ready.",
         "serious"
       ]
     ],
     "audioKeys": [
       "handoff-church-welcome-0",
       "handoff-church-welcome-1",
-      "handoff-church-welcome-2",
-      "handoff-church-welcome-3",
-      "handoff-church-welcome-4"
+      "handoff-church-welcome-2-practice-v1",
+      "handoff-church-welcome-3-practice-v1",
+      "handoff-church-welcome-4-practice-v1"
     ]
   },
   "handoff-church-equipped": {
@@ -64,7 +64,7 @@ export const HANDOFF_DIALOGUE = {
       ],
       [
         "Diago",
-        "Exactly. Each lesson opens the next. Your companions begin with two skills prepared, but all of you still have room to grow.",
+        "Exactly. A skill grows as you use it in battle, all the way to rank five. Its linked passive gift grows alongside it.",
         "warm"
       ],
       [
@@ -76,7 +76,7 @@ export const HANDOFF_DIALOGUE = {
     "audioKeys": [
       "handoff-church-equipped-0",
       "handoff-church-equipped-1",
-      "handoff-church-equipped-2",
+      "handoff-church-equipped-2-practice-v1",
       "handoff-church-equipped-3"
     ]
   },
@@ -106,7 +106,7 @@ export const HANDOFF_DIALOGUE = {
       ],
       [
         "Sarko",
-        "And when I learn a healing skill?",
+        "If a friend is hurt, how do I choose who to heal?",
         "thoughtful"
       ],
       [
@@ -119,7 +119,7 @@ export const HANDOFF_DIALOGUE = {
       "handoff-battle-queue-0",
       "handoff-battle-queue-1",
       "handoff-battle-queue-2",
-      "handoff-battle-queue-3",
+      "handoff-battle-queue-3-practice-v1",
       "handoff-battle-queue-4"
     ]
   },

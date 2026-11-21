@@ -35,18 +35,20 @@ export class Game3DView {
     if(!entry?.file||(!entry.reviewed&&!this.allowUnreviewed))throw Error(`${name} is still being prepared for 3D.`);
     return entry;
   }
-  async setBattle({key,heroes,enemy,enemyDefeated=false,world,chapterStage,storyBattle=false}){
+  async setBattle({key,heroes,enemy,enemyDefeated=false,world,chapterStage,secondStage=chapterStage>10,storyBattle=false,enemySize=1,backdrop=null}){
     if(this.battleKey===key)return;
     const version=++this.version;
-    const baseWorld=this.entry('worlds',`${world}-${chapterStage>10?2:1}`);const worldEntry=storyBattle?{...baseWorld,battleBackdrop:'assets/book/guild-arena.jpg'}:baseWorld;
+    const baseWorld=this.entry('worlds',`${world}-${secondStage?2:1}`);
+    const worldEntry={...baseWorld,battleBackdrop:storyBattle?'assets/book/guild-arena.jpg':backdrop||baseWorld.battleBackdrop};
     const places=battleFormation(heroes);
     const actors=heroes.map((hero,i)=>({key:`hero-${hero.id}`,entry:this.entry('heroes',hero.name),position:places[i],facing:Math.PI/2,defeated:hero.defeated}));
-    actors.push({key:'enemy',entry:{...this.entry('enemies',enemy),worldTint:WORLD_TINTS[world],tintStrength:world==='Snow'?.85:.55,tintFloor:world==='Snow'?.5:.08},position:[3,0,0],facing:-Math.PI/2,defeated:enemyDefeated});
+    const monster=this.entry('enemies',enemy);
+    actors.push({key:'enemy',entry:{...monster,height:(monster.height||2)*enemySize,worldTint:WORLD_TINTS[world],tintStrength:world==='Snow'?.85:.55,tintFloor:world==='Snow'?.5:.08},position:[3+Math.max(0,enemySize-1)*1.4,0,0],facing:-Math.PI/2,defeated:enemyDefeated});
     await this.stage.setEnvironment(worldEntry);
     if(version!==this.version)return;
     if(!await this.stage.setActors(actors))throw Error('The 3D battle could not finish loading.');
     if(version!==this.version)return;
-    this.stage.frameActors=()=>{this.baseFrameActors();this.stage.camera.zoom*=storyBattle?1.55:1.3;this.stage.camera.updateProjectionMatrix();};this.stage.frameActors();
+    this.stage.frameActors=()=>{this.baseFrameActors();this.stage.camera.zoom*=enemySize>1.5?1:storyBattle?1.55:1.3;this.stage.camera.updateProjectionMatrix();};this.stage.frameActors();
     this.battleKey=key;
   }
   async present(events){

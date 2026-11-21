@@ -1,9 +1,13 @@
+import {renderLifeScene, updateLifeSceneHud} from './life-scene.mjs';
 import {encounterLore} from './encounter-lore.mjs';
 import {findHandoffScene} from './handoff-story.mjs';
 import {HANDOFF_DIALOGUE} from './handoff-dialogue.mjs';
-import {DIFFICULTY_RULES,worldStages,isBossStage,difficultyScale,experienceScale,mayChooseDifficulty,skillTree,ensureLoadout,purchaseNode,equipActive,teamBonuses,passiveBonuses,selectHealTarget,questRequirements} from './handoff-rules.mjs';
+import {DIFFICULTY_RULES,worldStages,isBossStage,difficultyScale,mayChooseDifficulty,skillTree,ensureLoadout,preparePractice,practiceRank,PRACTICE_THRESHOLDS,equipActive,teamBonuses,passiveBonuses,selectHealTarget,questRequirements} from './handoff-rules.mjs';
 import {openPadKeyboard,closePadKeyboard,padKeyboardOpen} from './pad-keyboard.js';
 import {SCORE,scoreUrl,selectScore} from './soundtrack.mjs';
+import {STARTER,TRAINING_ZONES,MONSTER_SKILLS,MASTERY_SKILLS,DOVE_MAX_CREDITS,masteryProgress,masteryRank,masteryReward,unmetMastery,monsterVariant,masteryStats} from './team-mastery.mjs';
+import {MONSTER_HABITATS,BOSS_HABITATS} from './mastery-habitats.mjs';
+import {createMasteryScenes,MASTERY_TUTORIAL,MASTERY_GARDEN_RETREAT,MASTERY_MALACHAR_REMATCH,masteryUnlockScene,masteryRoadScene,masteryBeforeBossScene} from './mastery-story.mjs';
 const HEROES = [
   {name:'Sarko',art:'Sarko',role:'Guardian • healing',color:'#f0c568',hp:115,attack:22,defense:8,healing:0,faith:0,crit:0,resist:0},
   {name:'Levi',art:'Levi',role:'Sword • formation',color:'#70a8f6',hp:105,attack:28,defense:4,healing:0,faith:0,crit:0,resist:0},
@@ -45,6 +49,7 @@ const MIDWORLD_BOSSES=[
   BOSSES[8]
 ];
 const WORLD_NAMES=['Earth','Water','Snow','Thunder','Fire','Shadow','Light'];
+const SURVIVAL_BOSSES=[...new Map([...BOSSES,...MIDWORLD_BOSSES].map(b=>[b.name,b])).values()];
 const ENEMY_AREA_SKILLS=['Spore Burst','Crystal Tremor','Thorn Burst','Rootfall','Quaking Fist','Tidal Surge','Whiteout Charge','Thunderstrike','Cinder Breath','Corruption Wave','Dragon Breath','Radiant Judgment','Dread Howl','Crashing Wave','Tempest Burst','Molten Slam','Tail Sweep','Royal Roar'];
 const ENEMY_GUARD_SKILLS=['Stone Guard','Shell Turn','Frost Guard','Ember Guard','Shadow Ward','Radiant Ward'];
 const ENEMY_HEAVY_SKILLS=['Heavy Strike','Rex Claw','Mauling Rush','Hunger Lunge','Ravenous Lunge','Ice Lance','Dawn Lance'];
@@ -72,7 +77,7 @@ const CAMPAIGN_SCENES=[
 const GEM_EFFECTS={Radiant:'Attack Power',Storm:'Critical Chance',Guardian:'Damage Reduction',Luminous:'Healing Power'};
 const FRUITS = ['Love','Joy','Peace','Patience','Kindness','Goodness','Faithfulness','Gentleness','Self-Control'];
 const FRUIT_STATS = {
-  Love:'Max Health',Joy:'XP Gain',Peace:'Damage Reduction',Patience:'Skill Cooldown',
+  Love:'Max Health',Joy:'Recovery after victories',Peace:'Damage Reduction',Patience:'Skill Cooldown',
   Kindness:'Healing Power',Goodness:'Gold Gain',Faithfulness:'Critical Chance',
   Gentleness:'Special Attack Resistance','Self-Control':'Attack Power'
 };
@@ -121,18 +126,18 @@ async function sync3D(){
   try{
     const {Game3DView}=await import('./rpg3d-view.js');if(version!==threeVersion)return;
     threeView=new Game3DView(threeHost,threeManifest,{onSelect:key=>{if(threeBusy)return;const id=Number(key.replace('hero-',''));if(key.startsWith('hero-')){selectedHero=id;openModal('details');}},onError:message=>{if(version===threeVersion)fail3D(Error(message));}});
-    await threeView.setBattle({key:state.battleId||state.enemy.name,heroes:state.fighters.map(f=>({id:f.id,name:hero(f.id).name,defeated:f.hp<=0})),enemy:state.enemy.boss?(state.enemy.bossId||state.enemy.name.replace(/^BOSS · /,'')):state.enemy.type,enemyDefeated:state.enemy.hp<=0,world:WORLD_NAMES[state.enemy.world??0],chapterStage:state.mode==='campaign'?state.worldStage+1:state.regular+1,storyBattle:!!(state.malacharPhase||state.rexPhase)});
+    await threeView.setBattle({key:state.battleId||state.enemy.name,heroes:state.fighters.map(f=>({id:f.id,name:hero(f.id).name,defeated:f.hp<=0})),enemy:state.enemy.boss?(state.enemy.bossId||state.enemy.name.replace(/^BOSS · /,'')):state.enemy.type,enemyDefeated:state.enemy.hp<=0,world:WORLD_NAMES[state.enemy.world??0],chapterStage:state.mode==='campaign'?state.worldStage+1:state.regular+1,secondStage:state.mode==='campaign'?state.worldStage>=11:state.regular>=10,enemySize:state.enemy.size||1,backdrop:state.malacharPhase?.startsWith('garden-')?'assets/book/garden-fractures-dove.png':enemyHabitat(state.enemy)?.art,storyBattle:['hold','united'].includes(state.malacharPhase)});
     if(version!==threeVersion)return;threeLoading=false;$('#battle3d')?.setAttribute('aria-busy','false');threeView.setPaused(state.paused||!!modal);
   }catch(error){if(version===threeVersion)fail3D(error);}
 }
 function finishBattleTurn(){
   if(typeof coopRuntime!=='undefined'&&coopRuntime&&coopLeader())coopRuntime.events.push(...structuredClone(threeEvents));
   save();
-  if(!threeView||!state.view3d||!threeEvents.length){render();return;}
+  if(!threeView||!state.view3d||!threeEvents.length){advanceRoadGroup();render();return;}
   const events=threeEvents;threeEvents=[];threeBusy=true;threePaused=false;const version=threeVersion;
-  threeView.present(events).then(()=>{if(version!==threeVersion)return;threeBusy=false;threeFrame=null;if(threePaused)state.paused=true;threePaused=false;save();render();}).catch(error=>{if(version===threeVersion)fail3D(error);});
+  threeView.present(events).then(()=>{if(version!==threeVersion)return;threeBusy=false;threeFrame=null;if(threePaused)state.paused=true;threePaused=false;advanceRoadGroup();save();render();}).catch(error=>{if(version===threeVersion)fail3D(error);});
 }
-function pauseBattle(){if(helpBlocked()){modal="help";render();return;}if(threeBusy){threePaused=!threePaused;threeView?.setPaused(threePaused);}else{state.paused=!state.paused;save();}render();}
+function pauseBattle(){if(currentMasteryGate().length){modal='mastery';render();return;}if(helpBlocked()){modal="help";render();return;}if(threeBusy){threePaused=!threePaused;threeView?.setPaused(threePaused);}else{state.paused=!state.paused;save();}render();}
 
 const STORY_OPENING = {
  wake:{title:'Awakening · A new beginning',art:'assets/book/chapter-01.jpg',lines:[['Sarko','Where am I? The storm... I thought the water would never end.','worried'],['Waiz','Hello! My name is Waiz. You are safe in First Light. Take a breath.','warm'],['Sarko','This room, this armour... is all of this really for me?','wonder'],['Waiz','Yes. But nobody walks this new road alone. Your team will need you, and you will need them.','warm']]},
@@ -162,14 +167,14 @@ const STORY_PICTURES={
  training:[{from:0,art:'assets/book/shield-lesson-dove.png',alt:'Diago teaches Sarko to protect his companions with his shield.'}],
  departure:[{from:0,art:'assets/book/guild-hearth-dove.png',alt:'Diago shares his grief with Sarko and Levi beside the guild hearth.'}]
 };
-Object.assign(STORY_OPENING,HANDOFF_DIALOGUE);
+Object.assign(STORY_OPENING,HANDOFF_DIALOGUE,createMasteryScenes({starterName:STARTER.name,skills:MONSTER_SKILLS.map(skill=>({...skill,art:MONSTER_HABITATS[skill.id]?.art||skill.art}))}));
 function storyPicture(key,page){const beats=STORY_PICTURES[key]||[];return [...beats].reverse().find(b=>page>=b.from)||{art:STORY_OPENING[key].art,alt:STORY_OPENING[key].title};}
 function openingModal(){
  const scene=STORY_OPENING[state.openingScene];if(!scene)return '';
  const page=Math.min(state.openingPage||0,scene.lines.length-1),[speaker,text,expression]=scene.lines[page];
  const picture=storyPicture(state.openingScene,page);
  const id=HEROES.findIndex(h=>h.name===speaker),portrait=id>=0?img(HEROES[id].art+'.jpg'):scene.art;
- return modalFrame(scene.title,`${scene.context&&(page===0||storyContextOpen)?`<p class="townNotice"><span class="eyebrow">Book chapter ${scene.chapter}</span><br>${esc(scene.context)}</p>`:''}${scene.context&&page>0?lifeButton('openingContext',storyContextOpen?'HIDE SCENE CONTEXT':'SCENE CONTEXT',`aria-expanded="${storyContextOpen}"`):''}<section class="narrativeScene" data-dialogue-next role="button" tabindex="0" aria-label="Continue dialogue"><img class="narrativeArt" src="${picture.art}" alt="${esc(picture.alt)}"><div class="narrativeSpeech">${bookFace(state.openingScene,speaker,expression)||`<img src="${portrait}" alt="${esc(speaker)}">`}<div><span class="eyebrow">${esc(speaker)} · ${esc(expression)}</span><p>${esc(text)}</p></div></div><div class="dialoguePlayer" data-dialogue-audio="${scene.audioKeys?.[page]||`opening-${state.openingScene}-${page}`}"></div></section><p class="muted">${page+1} / ${scene.lines.length}</p><p class="controllerHint">Click the scene or press A to continue · B Previous line</p><div class="actions"><button class="button" data-action="openingNext">${page===scene.lines.length-1?'CONTINUE':'NEXT PAGE'}</button></div>`);
+ return modalFrame(scene.title,`${scene.context&&(page===0||storyContextOpen)?`<p class="townNotice"><span class="eyebrow">Book chapter ${scene.chapter}</span><br>${esc(scene.context)}</p>`:''}${scene.context&&page>0?lifeButton('openingContext',storyContextOpen?'HIDE SCENE CONTEXT':'SCENE CONTEXT',`aria-expanded="${storyContextOpen}"`):''}<section class="narrativeScene" data-dialogue-next role="button" tabindex="0" aria-label="Continue dialogue"><img class="narrativeArt" src="${picture.art}" alt="${esc(picture.alt)}"><div class="narrativeSpeech">${bookFace(state.openingScene,speaker,expression)||`<img src="${portrait}" alt="${esc(speaker)}">`}<div><span class="eyebrow">${esc(speaker)} · ${esc(expression)}</span><p>${esc(text)}</p></div></div>${scene.voiced===false?'':`<div class="dialoguePlayer" data-dialogue-audio="${scene.audioKeys?.[page]||`opening-${state.openingScene}-${page}`}"></div>`}</section><p class="muted">${page+1} / ${scene.lines.length}</p><p class="controllerHint">Click the scene or press A to continue · B Previous line</p><div class="actions"><button class="button" data-action="openingNext">${page===scene.lines.length-1?'CONTINUE':'NEXT PAGE'}</button></div>`);
 }
 function legacyAdvanceOpening(skip=false){storyContextOpen=false;
  const key=state.openingScene,scene=STORY_OPENING[key];if(!scene)return;
@@ -223,11 +228,11 @@ const HELP_PEOPLE=[
 ];
 const HELP_REGIONS=[['Greenbough','fallen branches have cut off the woodland road'],['Tidehaven','floodwater has delayed the coastal boats'],['Frostmere','a blizzard has closed the mountain pass'],['Stormwatch','lightning has damaged the hill shelters'],['Emberwell','ashfall has forced families away from their homes'],['Duskhollow','fear has kept neighbours behind locked doors'],['Dawnreach','pilgrims have arrived exhausted at the city approach']];
 function makeHelpQuest({world=0,stage=0,bosses=0,cycle=0,seed=1}){
- if(isBossStage(world,stage))return null;
- const slot=(stage-(stage>9?1:0))%18,person=HELP_PEOPLE[slot],region=HELP_REGIONS[world%7];
+ 
+ const slot=(stage-(stage>10?1:0))%18,person=HELP_PEOPLE[slot],region=HELP_REGIONS[world%7];
  return {id:`${cycle}:${world}:${stage}`,slot,name:person[0]+' of '+region[0],animal:person[1],title:person[2],story:`In ${region[0]}, ${region[1]}. ${person[3]}`,reply:person[4],...questRequirements({world,stage,cycle,seed}),status:'offered'};
 }
-function helpReady(q,life,getLevel){return !!q&&q.status==='accepted'&&state.fighters.some(f=>f.hp>0&&f.level>=(q.characterLevel||1))&&q.requirements.every(r=>getLevel(life.xp[r.skill]||0)>=r.level&&(life.bag[r.id]||0)>=r.count);}
+function helpReady(q,life,getLevel){return !!q&&q.status==='accepted'&&state.fighters.some(f=>f.hp>0)&&q.requirements.every(r=>getLevel(life.xp[r.skill]||0)>=r.level&&(life.bag[r.id]||0)>=r.count);}
 function consumeHelp(q,life,getLevel){if(!helpReady(q,life,getLevel))return false;for(const r of q.requirements){life.bag[r.id]-=r.count;life.xp[r.skill]+=20+r.tier*6+r.count*4;}q.status='complete';return true;}
 
 function helpBlocked(){return !!state.helpQuest&&['offered','accepted','declined'].includes(state.helpQuest.status)&&!state.awaiting&&!state.training;}
@@ -242,32 +247,39 @@ function helpPanel(){const q=state.helpQuest;if(!q)return '';const l=lifeData();
  <div class="questPortrait" role="img" aria-label="${esc(q.name)}, a ${q.animal}" style="background-position:${(q.slot%6)*20}% ${Math.floor(q.slot/6)*50}%"></div>
  <div data-dialogue-audio="quest-${q.slot}"></div><span class="eyebrow">${esc(q.name)} · ${esc(q.animal)} townsfolk</span><h2>${esc(q.title)}</h2><p>${esc(q.story)}</p>
  <p>Choose one way to complete this tile. Accepting Help commits this encounter to the quest; choosing Fight commits it to battle.</p>
- <h3>Supplies and levels required</h3><p>At least one conscious hero must be level ${q.characterLevel||1}.</p><ul>${q.requirements.map(r=>`<li>${esc(SKILLS[r.skill])} level ${r.level} · ${r.count} × ${esc(item(r.id).name)} · You have ${l.bag[r.id]||0}, level ${level(l.xp[r.skill]||0)}</li>`).join('')}</ul>
- <p>Help rewards: 25% extra gold and hero XP over this fight, life-skill XP for every required skill, and one additional fruit chest. Supplies are consumed only when you hand them in.</p>
- ${q.status==='offered'?`<h3>How will you respond?</h3><div class="actions">${lifeButton('helpAccept',esc(q.reply))}${lifeButton('helpDecline','Your troubles are not worth my time.')}${lifeButton('helpFight','FIGHT INSTEAD')}</div>`:q.status==='declined'?`<p>${esc(q.name)} withdraws the request after your response. This tile now offers battle only.</p>${lifeButton('helpFight','FIGHT')}`:`<p>You promised to help ${esc(q.name)}. Return with the supplies when you are ready.</p><div class="actions">${q.requirements.map(r=>lifeButton('lifeTab','PRACTISE '+SKILLS[r.skill].toUpperCase(),`data-index="${r.skill}"`)).join('')}${lifeButton('helpComplete','DELIVER SUPPLIES & COMPLETE','',!helpReady(q,l,level))}${lifeButton('town','VISIT FIRST LIGHT')}</div>`}`);}
-function helpHandle(action){
+ <h3>Supplies and levels required</h3><p>Bring at least one conscious hero.</p><ul>${q.requirements.map(r=>`<li>${esc(SKILLS[r.skill])} level ${r.level} · ${r.count} × ${esc(item(r.id).name)} · You have ${l.bag[r.id]||0}, level ${level(l.xp[r.skill]||0)}</li>`).join('')}</ul>
+ <p>Help rewards: 65% extra gold, mastery credits, life-skill XP for every required skill, and one additional fruit chest. Supplies are consumed only when you hand them in.</p>
+ ${q.status==='offered'?`<h3>How will you respond?</h3><div class="actions">${lifeButton('helpAccept',esc(q.reply))}${lifeButton('helpDecline','Your troubles are not worth my time.')}${lifeButton('helpFight','FIGHT INSTEAD')}</div>`:q.status==='declined'?`<p>${esc(q.name)} withdraws the request after your response. This tile now offers battle only.</p>${lifeButton('helpFight','FIGHT')}`:`<p>You promised to help ${esc(q.name)}. Return with the supplies when you are ready.</p>${questMasteryChoice(q)}<div class="actions">${q.requirements.map(r=>lifeButton('lifeTab','PRACTISE '+SKILLS[r.skill].toUpperCase(),`data-index="${r.skill}"`)).join('')}${lifeButton('helpComplete','DELIVER SUPPLIES & COMPLETE','',!helpReady(q,l,level))}${lifeButton('town','VISIT FIRST LIGHT')}</div>`}`);}
+
+function questMasteryChoice(q){
+  const type=q.masteryTarget||state.enemy?.type;
+  return `<details class="team-quest-mastery"><summary>Train ${esc(MONSTER_SKILLS.find(s=>s.id===type)?.name||'a team skill')} · +${2*(state.roadGroup?.total||1)} credits</summary>
+    <div class="mastery-zones">${MONSTER_SKILLS.map((s,i)=>lifeButton('helpMastery',s.name,`data-index="${i}" aria-pressed="${type===s.id}"`)).join('')}</div></details>`;
+}
+function helpHandle(action,index){
  if(action==='helpOpen'){if(helpBlocked()){modal='help';render();}return true;}
  if(!action.startsWith('help'))return false;
  const q=state.helpQuest;if(!q||state.awaiting||state.enemy?.boss||state.training)return true;
+ if(action==='helpMastery'&&q.status==='accepted'&&MONSTER_SKILLS[index])q.masteryTarget=MONSTER_SKILLS[index].id;
  if(action==='helpAccept'&&q.status==='offered'){q.status='accepted';if(!lifeData().malachar)lifeData().questApprentice=true;modal='help';}
  if(action==='helpDecline'&&q.status==='offered')q.status='declined';
  if(action==='helpFight'&&['offered','declined'].includes(q.status)){q.status='fight';modal='';state.paused=false;}
  if(action==='helpComplete'&&consumeHelp(q,lifeData(),level)){
   lifeData().questApprentice=false;state.helpRewarding=true;state.enemy.hp=0;modal='';victory();state.helpRewarding=false;
   state.questsCompleted=(state.questsCompleted||0)+1;playerProfile().quests=(playerProfile().quests||0)+1;state.helpResult=`You helped ${q.name}: ${q.title}`;
-  note(state.helpResult+'. Extra chest, gold, hero XP and life-skill XP earned.');
+  note(state.helpResult+'. Extra chest, gold, mastery credits and life-skill XP earned.');
  }
  save();render();return true;
 }
 
-const SURVIVAL_SHARED=['chosen','fighters','inventory','ranks','gold','points','life','town','gearPriorities','skillPriorities','questsCompleted','playerName','scores','progressProfile'];
+const SURVIVAL_SHARED=['mastery','masteryScenes','chosen','fighters','inventory','ranks','gold','points','life','town','gearPriorities','skillPriorities','questsCompleted','playerName','scores','progressProfile'];
 function enterSharedSurvival(){
  if(state.mode!=='campaign'||!state.openingComplete||!state.awaiting||state.openingScene||state.pendingStory||state.pendingScene||state.rexPhase||state.malacharPhase||state.training||state.campaignReturn)return toast('Finish the guild introduction and the current story scene, then enter Survival between encounters.');
  townArchive();const campaign=JSON.parse(JSON.stringify(state)),shared={};for(const key of SURVIVAL_SHARED)if(state[key]!==undefined)shared[key]=JSON.parse(JSON.stringify(state[key]));
  state.campaignCarry=null;state.chosen=[...campaign.chosen];startRun('survival');Object.assign(state,shared);
  state.campaignReturn=campaign;state.openingComplete=true;state.openingVersion=0;state.paused=true;
  state.survivalBest=campaign.survivalBest||0;state.progressProfile=campaign.progressProfile;
- state.enemy.level=Math.max(state.enemy.level,Math.round(state.fighters.reduce((n,f)=>n+f.level,0)/state.fighters.length));
+ 
  note('Survival uses your Campaign company. Gold, equipment, skills and earned experience return with you.');save();render();
 }
 function returnToCampaign(){
@@ -294,7 +306,7 @@ function recordPlayerProgress(){
  const p=playerProfile(),campaign=state.mode==='campaign'?state:state.campaignReturn;
  const party=(state.roadParty||state.chosen).slice(0,4).map(id=>hero(id).name);
  const roster=[...state.fighters,...Object.values(state.town?.roster||{})];
- const values={level:Math.max(1,...roster.map(f=>f.level)),quests:Math.max(p.quests||0,state.questsCompleted||0),survival:Math.max(state.survivalBest||0,state.mode==='survival'?state.cleared:0)};
+ const values={level:0,quests:Math.max(p.quests||0,state.questsCompleted||0),survival:Math.max(state.survivalBest||0,state.mode==='survival'?state.cleared:0)};
  if(campaign)values['campaign:'+campaign.difficulty]=Math.min(140,campaign.cleared);
  p.ids??={};p.best??={};
  for(const [key,value] of Object.entries(values)){
@@ -308,7 +320,7 @@ function recordPlayerProgress(){
 }
 function renameRankingPlayer(){const input=$('#rankingName');if(!input)return;const name=input.value.trim().replace(/[<>\x00-\x1f]/g,'').slice(0,30);if(!name)return toast('Choose a display name.');const p=playerProfile();p.name=name;state.playerName=name;p.lastName=null;try{localStorage.setItem('sarko-player-profile',JSON.stringify(p));}catch{}save();syncScores();render();}
 function progressRankings(){
- const p=playerProfile(),mode=onlineScores.mode,labels={level:'Highest hero level',campaign:'Furthest Campaign',survival:'Furthest Survival',quests:'Quests completed'},unit={level:'level',campaign:'encounters',survival:'encounters',quests:'quests'};
+ const p=playerProfile(),mode=onlineScores.mode,labels={level:'Legacy hero levels',campaign:'Furthest Campaign',survival:'Furthest Survival',quests:'Quests completed'},unit={level:'level',campaign:'encounters',survival:'encounters',quests:'quests'};
  const rows=onlineScores.rows||[],page=onlineScores.page||0;
  return modalFrame('Sarko community rankings',`<p>Progress is recorded automatically while you play. Your public display name, heroes and best progress appear here. Keep your save backup to retain your identity on another device.</p><div class="actions"><input id="rankingName" class="nameInput" maxlength="30" aria-label="Public display name" value="${esc(p.name)}">${lifeButton('rankingName','SAVE DISPLAY NAME')}</div><div class="actions">${Object.entries(labels).map(([key,label])=>`<button class="button mini ${mode===key?'active':''}" data-action="scoreMode" data-mode="${key}">${label}</button>`).join('')}</div>${mode==='campaign'?`<div class="actions">${DIFFICULTIES.map((name,i)=>lifeButton('scoreDifficulty',name,`data-index="${i}"`)).join('')}</div>`:''}<p role="status">${onlineScores.status==='ready'?'Shared rankings':onlineScores.status==='loading'?'Loading shared rankings…':'Offline · your progress will upload when connected.'}</p><div class="rankings">${rows.map((r,i)=>`<div class="shopItem"><b>#${page*100+i+1}</b><div class="grow"><strong>${esc(r.name)}</strong><p>${esc(r.team)}</p></div><strong>${Number(r.cleared)||0} ${unit[mode]}</strong></div>`).join('')||'<p>No entries loaded yet.</p>'}</div><div class="actions">${lifeButton('rankPage','PREVIOUS',`data-index="${page-1}"`,page===0)}${lifeButton('rankPage','NEXT',`data-index="${page+1}"`,rows.length<100)}${lifeButton('refreshScores','REFRESH')}</div>`);
 }
@@ -319,7 +331,7 @@ async function gameFullscreen(){
  toast('Fullscreen is unavailable in this browser. On iPhone, use Safari Share → Add to Home Screen, then open Sarko from that icon.');
  }catch{toast('The browser could not enter fullscreen. On a computer, try F11.');}
 }
-function initialState(){return {phase:'selection',mode:'campaign',difficulty:0,unlockedDifficulty:0,campaignCarry:null,world:0,worldStage:0,mapView:'route',pendingStory:false,pendingScene:null,storyChapter:0,bossDeck:[],chosen:[],fighters:[],enemy:null,deck:[],cleared:0,regular:0,turn:0,actor:0,paused:false,awaiting:false,manual:false,view3d:true,gold:0,points:0,inventory:[],ranks:{},scores:[],log:[],loot:[],scoreSent:false,arena:0,shopRevision:0,shopBought:[],playerName:'',savedAt:Date.now()};}
+function initialState(){return {masteryVersion:1,mastery:masteryProgress(),masteryScenes:[],phase:'selection',mode:'campaign',difficulty:0,unlockedDifficulty:0,campaignCarry:null,world:0,worldStage:0,mapView:'route',pendingStory:false,pendingScene:null,storyChapter:0,bossDeck:[],chosen:[],fighters:[],enemy:null,deck:[],cleared:0,regular:0,turn:0,actor:0,paused:false,awaiting:false,manual:false,view3d:true,gold:0,points:0,inventory:[],ranks:{},scores:[],log:[],loot:[],scoreSent:false,arena:0,shopRevision:0,shopBought:[],playerName:'',savedAt:Date.now()};}
 function validState(s){
   const heroId=id=>Number.isInteger(id)&&id>=0&&id<HEROES.length;
   if(!s||typeof s!=='object'||!['selection','battle','over'].includes(s.phase))return false;
@@ -345,7 +357,8 @@ function loadSaveFiles(){
   return {version:1,active:0,slots:[{name:'File 1',state:validState(old)?old:initialState()},null,null]};
 }
 function legacyLoadState(){
-  const loaded={...initialState(),...saveFiles.slots[saveFiles.active].state};
+  const stored=saveFiles.slots[saveFiles.active].state;
+  const loaded={...initialState(),...stored,masteryVersion:stored.masteryVersion||0};
   if(loaded.mode==='survival')loaded.regular=loaded.cleared%20;
   if(loaded.enemy&&!Number.isInteger(loaded.enemy.world))loaded.enemy.world=loaded.mode==='campaign'?loaded.world:Math.floor(loaded.cleared/20)%7;
   loaded.view3d=true;if(loaded.helpQuest&&['offered','accepted','declined'].includes(loaded.helpQuest.status))loaded.paused=true;
@@ -410,7 +423,7 @@ function toast(text){const el=$('#toast');el.textContent=text;el.classList.add('
 function note(text){state.log.unshift(text);state.log=state.log.slice(0,30);save();}
 function hero(id){return HEROES[id];}
 function legacySkillFor(id,index){return data.skills?.[id===7?'Magnar':hero(id).name]?.[index]??{name:'Attack',description:'Strike the foe.'};}
-function rankFor(id,index){return 1+(state.ranks[`${id}-${index}`]||0);}
+function rankFor(id,index){const f=fighterById(id);return f?practiceRank(preparePractice(f,state.ranks).skillUses[index]):1;}
 function fruitBonus(id,name){const total=state.inventory.filter(g=>g.kind==='Fruit'&&g.equippedTo===id&&fruitAttribute(g)===name).reduce((n,g)=>n+(g.bonus||0),0);return Math.min(['Peace','Patience','Gentleness','Faithfulness'].includes(name)?.75:Infinity,total);}
 function gemBonus(id,effect){return state.inventory.filter(g=>g.kind==='Fruit'&&g.equippedTo===id&&g.gem).reduce((n,g)=>{const gem=state.inventory.find(x=>x.id===g.gem);return n+(gem&&gemEffect(gem)===effect?(gem.bonus||.04):0);},0);}
 function skillUpgradeCost(index,rank){return Math.ceil((45+25*rank+10*index)*1.25);}
@@ -422,10 +435,14 @@ function recordSkillUse(f,index){
   const saved=Math.min(base-1,Math.floor(accumulated));
   f.cooldownSavings[index]=accumulated-saved;
   f.last[index]=state.turn-saved;
+  const currentRank=rankFor(f.id,index);
+  f.skillUses[index]=Math.min(70,(f.skillUses[index]||0)+1);
+  const newRank=rankFor(f.id,index);
+  if(newRank>currentRank)note(hero(f.id).name+' practised '+skillFor(f.id,index).name+' to rank '+newRank+'.');
 }
-function legacyFighterStats(f){const base=hero(f.id),level=f.level||1;return {max:Math.round(base.hp*(1+.12*(level-1)+fruitBonus(f.id,'Love')+lifeBonus(f.id,'Health'))),attack:Math.round(base.attack*(1+.08*(level-1)+fruitBonus(f.id,'Self-Control')+gemBonus(f.id,'Attack Power')+lifeBonus(f.id,'Attack'))),defense:Math.round(base.defense*(1+.055*(level-1)+lifeBonus(f.id,'Defense'))),healing:Math.round(base.healing*(1+.08*(level-1)+lifeBonus(f.id,'Healing'))),faith:base.faith,crit:lifeBonus(f.id,'Critical')+base.crit+fruitBonus(f.id,'Faithfulness')+gemBonus(f.id,'Critical Chance'),resist:base.resist+fruitBonus(f.id,'Peace')+gemBonus(f.id,'Damage Reduction')};}
+function legacyFighterStats(f){const base=hero(f.id),level=1;return {max:Math.round(base.hp*(1+.12*(level-1)+fruitBonus(f.id,'Love')+lifeBonus(f.id,'Health'))),attack:Math.round(base.attack*(1+.08*(level-1)+fruitBonus(f.id,'Self-Control')+gemBonus(f.id,'Attack Power')+lifeBonus(f.id,'Attack'))),defense:Math.round(base.defense*(1+.055*(level-1)+lifeBonus(f.id,'Defense'))),healing:Math.round(base.healing*(1+.08*(level-1)+lifeBonus(f.id,'Healing'))),faith:base.faith,crit:lifeBonus(f.id,'Critical')+base.crit+fruitBonus(f.id,'Faithfulness')+gemBonus(f.id,'Critical Chance'),resist:base.resist+fruitBonus(f.id,'Peace')+gemBonus(f.id,'Damage Reduction')};}
 function shuffledDeck(){return [...MONSTERS].sort(()=>Math.random()-.5);}
-function shuffledBosses(){return BOSSES.map((_,i)=>i).sort(()=>Math.random()-.5);}
+function shuffledBosses(){return SURVIVAL_BOSSES.map((_,i)=>i).sort(()=>Math.random()-.5);}
 function pickHero(id){if(state.phase!=='selection')return;const at=state.chosen.indexOf(id);if(at>=0)state.chosen.splice(at,1);else if(state.chosen.length<4)state.chosen.push(id);else return toast('Choose exactly four heroes.');save();render();}
 function legacyStartRun(mode='campaign'){
   const carry=mode==='campaign'&&state.campaignCompleted?state.campaignCarry:null;
@@ -439,73 +456,139 @@ function legacyStartRun(mode='campaign'){
   state.fighters.forEach(f=>f.hp=fighterStats(f).max);state.deck=[];state.bossDeck=[];state.cleared=0;state.regular=0;state.turn=0;state.actor=0;
   state.paused=mode==='campaign';state.awaiting=false;state.gold=0;state.points=0;state.loot=[];state.log=[];state.shopBought=[];state.shopRevision=0;
   state.arena=state.chosen[rand(state.chosen.length)];state.scoreSent=false;state.scoreRunId=scoreUUID();state.scoreRunToken=scoreUUID();note(mode==='campaign'?'The book campaign begins in the Earth world.':'The guild arena opens. Choose when to fight the next foe.');
-  if(carry){state.gold=carry.gold;state.points=carry.points;note('Your heroes, gear, levels, and skill ranks carry into the next difficulty.');}
+  if(carry){state.gold=carry.gold;state.points=carry.points;note('Your heroes, gear and skill ranks carry into the next difficulty.');}
   spawnEnemy();if(mode==='campaign'){modal='story';state.paused=true;}playMusic();render();globalThis.scrollTo?.(0,0);
 }
 function spawnEnemy(){
   if(threeView||threeHost)close3D();state.battleId=newId();
   state.mapView='route';
   const campaign=state.mode==='campaign';
-  const boss=campaign?isBossStage(state.world,state.worldStage):[9,19].includes(state.regular);
+  const canDrawBoss=SURVIVAL_BOSSES.some(b=>!companyMastery().survivalBosses.includes(b.name));
+  const boss=campaign?isBossStage(state.world,state.worldStage):canDrawBoss&&[9,19].includes(state.regular);
   const world=campaign?state.world:Math.floor(state.cleared/20)%7;
   let chosenBoss=null,type;
   if(boss){
-    if(campaign)chosenBoss=state.world!==0&&state.worldStage===9?MIDWORLD_BOSSES[state.world]:BOSSES[CAMPAIGN_BOSSES[state.world]];
-    else{if(!state.bossDeck?.length)state.bossDeck=shuffledBosses();chosenBoss=BOSSES[state.bossDeck.shift()];}
+    if(campaign)chosenBoss=campaignBoss(state.world,state.worldStage);
+    else{
+      const available=i=>SURVIVAL_BOSSES[i]&&!companyMastery().survivalBosses.includes(SURVIVAL_BOSSES[i].name);
+      state.bossDeck=(state.bossDeck||[]).filter(available);
+      if(!state.bossDeck.length)state.bossDeck=shuffledBosses().filter(available);
+      chosenBoss=SURVIVAL_BOSSES[state.bossDeck.shift()];
+    }
     type=chosenBoss.type;
   }else{
     if(!state.deck.length){state.deck=shuffledDeck();note('The monster deck has been reshuffled.');}
     type=state.deck.shift();
   }
-  const level=campaign?Math.max(1,1+state.world*2+Math.floor(state.worldStage/5)+(boss?2:0)):Math.max(1,1+Math.floor(state.cleared/3)+(boss?2:0)+rand(3)-1);
-  const difficulty=difficultyScale(state.difficulty||0,state.campaignCycles||0);
-  const easy=false;
-  const hp=Math.max(1,Math.round(((boss?300:145)+state.cleared*(boss?30:12))*(1+.07*(level-1))*.5*difficulty*1.06));
-  state.enemy={type,boss,world,bossId:chosenBoss?.name||null,name:boss?`BOSS · ${chosenBoss.name}`:label(type),art:chosenBoss?.art||null,level,hp,max:hp,
-    attack:Math.max(1,Math.round(((boss?34:20)+state.cleared*2)*(1+.04*(level-1))*.5*difficulty)),
-    guard:Math.max(0,Math.round(((boss?13:5)+Math.floor(level/2))*.5*difficulty)),moves:chosenBoss?.moves||MONSTER_MOVES[type],move:0};
-  syncEnemyKit(state.enemy);state.enemy.baseGuard=state.enemy.guard;
+  state.enemy=makeMasteryEnemy(type,world,{boss:chosenBoss,road:campaign,elite:!boss&&state.cleared>1&&Math.random()<.12});
+  state.roadGroup=boss?null:{total:campaign?roadGroupSize(state.world,state.worldStage):1,defeated:0,credits:0};
   state.awaiting=false;state.paused=false;state.actor=0;state.turn=0;state.loot=[];for(const fighter of state.fighters){fighter.last=Array(9).fill(-100);fighter.queuedSkill=null;fighter.healTarget=null;fighter.extraTurn=false;}
-  bookEncounterStart();if(!state.openingScene)showHandoffScene('boss-hint');helpPrepare();note(`${campaign?`World ${state.world+1} · Stage ${state.worldStage+1}`:`Wave ${state.cleared+1}`}: ${state.enemy.name} enters the arena.`);save();
+  helpPrepare();note(`${campaign?`World ${state.world+1} · Stage ${state.worldStage+1}`:`Wave ${state.cleared+1}`}: ${state.enemy.name} enters the arena.`);save();
 }
-function availableTeamMoves(){
-  const alive=id=>state.fighters.some(f=>f.id===id&&f.hp>0),count=state.fighters.filter(f=>f.hp>0).length,moves=[];
-  if(alive(0)&&alive(1))moves.push("Shepherd's Advance");
-  if(alive(5)&&count>1)moves.push('A Witnessed Opening');
-  if(alive(3)&&alive(6))moves.push("The Mentor's Clear Line");
-  if(alive(7)&&alive(4))moves.push('Room to Move');
-  if(alive(1)&&count>1)moves.push('Guiding Parry');
-  if(alive(2)&&count>1)moves.push('One Road Together');
-  if(count>=3)moves.push('Threefold Support');
-  return moves;
+function companyMastery(){return state.mastery??=masteryProgress();}
+
+function campaignBoss(world, stage){
+  return world!==0&&stage<11 ? MIDWORLD_BOSSES[world] : BOSSES[CAMPAIGN_BOSSES[world]];
 }
-function teamMove(){
-  const moves=availableTeamMoves();if(!moves.length)return;
-  const move=moves[(Math.floor(state.turn/4)-1)%moves.length],living=state.fighters.filter(f=>f.hp>0);
-  const choreography={"Shepherd's Advance":{0:'sanctuary',1:'apostles_advance'},"A Witnessed Opening":{5:'guided_bolt'},"The Mentor's Clear Line":{3:'mentors_measure',6:'piercing_star'},"Room to Move":{7:'stonewall_brace',4:'vanguard_step'},"Guiding Parry":{1:'guiding_parry'},"One Road Together":{2:'guardians_passage'}};
+
+function roadGroupSize(world, stage){
+  return 1+(world===0?0:world*2-1+Number(stage>=11));
+}
+
+function makeMasteryEnemy(type,world,{boss=null,road=false,elite=false,zone=null,random=Math.random}={}){
+  const variant=boss?{size:1,strength:1,elite:false}:monsterVariant(elite,random);
+  const difficulty=difficultyScale(state.difficulty||0,0);
+  const segment=road?roadGroupSize(world,state.worldStage):1;
+  const depth=road?segment-1:state.mode==='survival'&&!zone?Math.min(12,Math.floor(state.cleared/8)):0;
+  const hp= Math.round((boss?360+depth*63:51+depth*2.6)*variant.strength*difficulty*(zone?.hp||1));
+  const pressure=state.difficulty===0?1:state.difficulty===1?1.1:1.28;
+  const attack=Math.round((boss?21+depth*2.3:10+depth*.65)*variant.strength*difficulty*pressure*(zone?.attack||1));
+  const guard=Math.round((boss?5+depth*.55:2+depth*.16+(zone?.guard||0))*variant.strength*pressure);
+  const enemy={...variant,type,world,boss:!!boss,bossId:boss?.name??null,
+    name:boss?'BOSS · '+boss.name:(elite?'Elite ':'')+label(type),art:boss?.art??null,
+    level:Math.floor(depth/2)+1,hp,max:hp,attack,guard,baseGuard:guard,move:0,moves:boss?.moves||MONSTER_MOVES[type]};
+  syncEnemyKit(enemy);
+  return enemy;
+}
+
+function currentMasteryGate(){
+  if(state.mode!=='campaign'||state.training||state.awaiting||state.rexPhase==='demonstration')return [];
+  return unmetMastery(companyMastery(),state.enemy,state.malacharPhase);
+}
+
+function queueMasteryScene(key){
+  if(!STORY_OPENING[key]||coopRuntime)return;
+  state.masteryScenes??=[];
+  if(!state.masteryScenes.includes(key))state.masteryScenes.push(key);
+}
+
+function nextMasteryScene(){
+  if(state.openingScene||state.guildPicking||coopRuntime||!state.masteryScenes?.length)return false;
+  beginOpeningScene(state.masteryScenes.shift());
+  render();
+  return true;
+}
+
+let lastMasteryReward=null;
+function awardMastery(enemy){
+  const progress=companyMastery();
+  const reward=masteryReward(progress,enemy,coopRuntime?2:1);
+  if(!reward.credits)return;
+  lastMasteryReward={type:enemy.type,credits:reward.credits};
+  state.points+=reward.points;
+  if(reward.unlocked)queueMasteryScene(masteryUnlockScene(enemy.type));
+  const skill=MONSTER_SKILLS.find(entry=>entry.id===enemy.type);
+  if(reward.doveAdvanced)note(STARTER.name+' reaches rank '+reward.doveRank+'.');
+  note('+'+reward.credits+' '+skill.name+' mastery credits'+(reward.points?' · +'+reward.points+' skill points':'')+'.');
+}
+
+function awardBoss(name, storyTag=name){
+  const progress=companyMastery();
+  const list=state.mode==='survival'?progress.survivalBosses:progress.storyBosses;
+  if(list.includes(storyTag))return;
+  list.push(storyTag);
+  lastMasteryReward={boss:storyTag,mode:state.mode};
+  state.points++;
+  if(state.mode==='campaign'&&name!=='Rex Draconum'&&storyTag!=='first-malachar')queueMasteryScene(masteryRoadScene(name));
+}
+
+function companyMove(){
+  const living=state.fighters.filter(f=>f.hp>0);
+  if(living.length<2)return;
+  const earned=MASTERY_SKILLS.filter(s=>masteryRank(companyMastery(),s.id));
+  if(!earned.length)return;
+  const counter=earned.find(s=>s.boss===state.enemy.bossId||s.weak===state.enemy.type);
+  const chosen=counter||earned[(Math.floor(state.turn/3)-1)%earned.length];
+  const rank=masteryRank(companyMastery(),chosen.id);
+  const targets=[];
+  const enemy=state.enemy;
+  const weakest=living.reduce((a,b)=>a.hp/fighterStats(a).max<=b.hp/fighterStats(b).max?a:b);
+  if(chosen.effect==='ward'||chosen.id===STARTER.id){
+    for(const ally of chosen.effect==='ward'?living:[weakest]){
+      ally.ward=true;
+      targets.push({hero:ally.id,kind:'ward'});
+    }
+  }
+  if(chosen.effect==='heal'){
+    for(const ally of living){
+      const max=fighterStats(ally).max;
+      const amount=Math.min(max-ally.hp,Math.ceil(max*(.035+rank*.008)));
+      if(amount<=0)continue;
+      ally.hp+=amount;
+      targets.push({hero:ally.id,kind:'heal',amount});
+    }
+  }
+  if(chosen.effect==='pierce')enemy.guard=Math.max(0,enemy.guard-Math.ceil(rank/3));
+  if(chosen.effect==='cleanse'&&!enemy.boss)enemy.stunned=true;
+  if(chosen.effect==='strike'||chosen.effect==='pierce'||counter){
+    const hit=townDamage(12+rank*5+(counter?22:0));
+    enemy.hp=Math.max(0,enemy.hp-hit);
+    targets.push({enemy:true,kind:'damage',amount:hit,defeated:!enemy.hp});
+  }
   const support=['sanctuary','steady_resolve','courageous_witness','stand_together','renewed_focus','sheltering_word','regenerative_focus','steadfast_heart','shelter_of_grace'];
-  const participants=living.map(f=>({hero:f.id,action:move==='Threefold Support'?support[f.id]:(choreography[move]?.[f.id]||'attack')}));
-  const team3D={hero:living[0].id,effectOnly:true,participants,skillId:move,color:'#f1c76b',targets:[]};
-  const current=move==='A Witnessed Opening'||move==='Room to Move';
-  let hit=0;
-  if(current)hit=living.length*12+12;
-  else if(move!=='Threefold Support'){
-    const finisher=move==="Shepherd's Advance"?living.find(f=>f.id===1):move==="The Mentor's Clear Line"?living.find(f=>f.id===6):living.find(f=>f.id!==(move==='Guiding Parry'?1:2));
-    hit=Math.max(1,Math.round(fighterStats(finisher).attack*(move==="The Mentor's Clear Line"?.35:.2)));
-  }
-  hit=townDamage(hit);state.enemy.hp=Math.max(0,state.enemy.hp-hit);
-  if(hit)team3D.targets.push({enemy:true,kind:'damage',amount:hit,defeated:state.enemy.hp===0});
-  if(hit)transient.chips.push({text:'−'+hit+' '+move,color:'#f1c76b'});
-  if(!current)for(const ally of living){
-    ally.ward=true;
-    team3D.targets.push({hero:ally.id,kind:'ward'});
-    const pct=move==='Threefold Support'?.05:move==="Shepherd's Advance"?.04:0;
-    const healed=Math.min(fighterStats(ally).max-ally.hp,Math.round(fighterStats(ally).max*pct));
-    if(healed>0){ally.hp+=healed;transient.heal=ally.id;transient.chips.push({text:'+'+healed+' '+hero(ally.id).name,color:'#72e5aa'});}
-    if(healed>0)team3D.targets.push({hero:ally.id,kind:'heal',amount:healed});
-  }
-  queue3D(team3D);
-  note('TEAM SKILL / '+move+' / '+hit+' bonus damage'+(current?'.':move==='Threefold Support'||move==="Shepherd's Advance"?'; healing and protection.':'; protection.'));
+  const participants=living.map(f=>({hero:f.id,action:support[f.id]}));
+  queue3D({hero:living[0].id,effectOnly:true,participants,skillId:'radiant_mark',color:'#f1c76b',targets});
+  note('TEAM SKILL · '+chosen.name+' · Rank '+rank);
 }
 function toggleMode(){
   if(state.phase!=='battle'||state.awaiting)return;
@@ -548,7 +631,7 @@ function legacyManualPanel(){
     return '<button class="manualSkill button mini" data-action="manualSkill" data-index="'+i+'" '+(wait?'disabled':'')+'><img src="'+img('Skill-'+f.id+'-'+i+'.png')+'" alt=""><span>'+esc(skill.name)+'<small>'+(wait?'Ready in '+wait+' turns':'Ready · '+esc(skill.description))+'</small></span></button>';
   }).join('')+'</div></div>';
 }
-function battleTick(){if(typeof coopRuntime!=='undefined'&&coopRuntime&&(!coopLeader()||coopRewardsPending()||coopRuntime.publishing||coopRuntime.dirty||coopWire.room.status!=='playing'))return;if(titleOpen||helpBlocked())return;
+function battleTick(){if(typeof coopRuntime!=='undefined'&&coopRuntime&&(!coopLeader()||coopRewardsPending()||coopRuntime.publishing||coopRuntime.dirty||coopWire.room.status!=='playing'))return;if(titleOpen||helpBlocked()||needsBossBriefing()||currentMasteryGate().length)return;
   if(typeof window!=='undefined'&&state.view3d&&(!threeView||threeLoading||threeFailure))return;if(globalThis.sarkoIntroPlaying)return;
   if(state.phase!=='battle'||state.paused||state.awaiting||modal||threeBusy||threeLoading)return;
   const enemy=state.enemy;if(!enemy)return;
@@ -610,7 +693,7 @@ function battleTick(){if(typeof coopRuntime!=='undefined'&&coopRuntime&&(!coopLe
   guardMalachar();bookBattleCheck();if(state.openingScene){finishBattleTurn();return;}if(enemy.hp<=0){victory();finishBattleTurn();return;}
   if(state.actor>=state.fighters.length){
     state.actor=0;
-    if(state.turn%4===0){teamMove();bookBattleCheck();if(state.openingScene){finishBattleTurn();return;}if(enemy.hp<=0){victory();finishBattleTurn();return;}}
+    if(state.turn%3===0){companyMove();bookBattleCheck();if(state.openingScene){finishBattleTurn();return;}if(enemy.hp<=0){victory();finishBattleTurn();return;}}
     monsterTurn();
   }
   finishBattleTurn();
@@ -642,33 +725,41 @@ function legacyMonsterTurn(){
   bookEnemyTurn();malacharRound();if(state.fighters.every(f=>f.hp===0))defeat();
 }
 function victory(){
+ if(!state.awaiting&&!state.helpRewarding&&!state.training&&state.roadGroup&&!state.enemy.boss&&!state.malacharPhase&&!state.rexPhase){
+   const group=state.roadGroup;
+   if(group.pending)return;
+   group.defeated++;
+   group.credits+=state.enemy.elite?2:1;
+   if(group.defeated<group.total){group.pending=true;return;}
+   state.enemy.killCredits=group.credits;
+ }
  const session=typeof coopRuntime!=='undefined'&&coopRuntime;
  const before=session&&!state.awaiting?{battleId:state.battleId,gold:state.gold,points:state.points,hp:state.enemy?.hp}:null;
  if(before)state.loot=[];
+ lastMasteryReward=null;
  soloVictory();
  if(before&&before.hp<=0&&coopRuntime){
  const progress=Object.fromEntries(["mode","difficulty","world","worldStage","cleared","regular","phase","awaiting","enemy","battleId","deck","bossDeck","pendingStory","pendingScene","storyChapter","bookChapters","openingComplete","openingVersion","openingScene","openingPage","malacharPhase","rexPhase","gardenWave","rexRounds","bookGardenStarted","bookGardenComplete","bookRexWarning","bookFinalStarted","bookRestoration","bookCityComplete","helpQuest","helpResult","questsCompleted","training","campaignCarry","unlockedDifficulty"].filter(k=>state[k]!==undefined).map(k=>[k,structuredClone(state[k])]));
  coopRuntime.session.rewardGold+=state.gold-before.gold;
- coopRuntime.reward={id:coopWire.room.id+':'+before.battleId,battleId:before.battleId,enemyHp:before.hp,gold:state.gold-before.gold,points:state.points-before.points,xp:0,items:structuredClone(state.loot),fighters:structuredClone(state.fighters),life:structuredClone(state.life),progress,helped:!!state.helpRewarding};coopRuntime.dirty=true;
+ coopRuntime.reward={id:coopWire.room.id+':'+before.battleId,battleId:before.battleId,enemyHp:before.hp,gold:state.gold-before.gold,points:state.points-before.points,xp:0,mastery:lastMasteryReward,items:structuredClone(state.loot),fighters:structuredClone(state.fighters),life:structuredClone(state.life),progress,helped:!!state.helpRewarding};coopRuntime.dirty=true;
  }
 }
 function legacySoloVictory(){
-  const coopBefore=typeof coopRuntime!=='undefined'&&coopRuntime?{gold:state.gold,points:state.points}:null;
-  if(state.awaiting)return;if(bookVictory())return;if(state.training){trainingVictory();return;}if(!state.helpRewarding){trainingRemember();townBattleFinished();}if(state.helpQuest&&!state.helpRewarding)state.helpQuest.status='fight';if(state.enemy?.boss)townBossWon();
-  if(state.malacharPhase==='united'){state.awaiting=true;lifeData().malachar=true;lifeData().worlds=Math.max(1,lifeData().worlds);unlockBookChapter();state.gold+=180;note('Malachar retreats. The guild stands together. +180 gold.');beginOpeningScene('aftermath');save();return;}
+  if(state.awaiting)return;if(bookVictory())return;if(state.training){trainingVictory();return;}if(!state.helpRewarding){townBattleFinished();}if(state.helpQuest&&!state.helpRewarding)state.helpQuest.status='fight';if(state.enemy?.boss)townBossWon();
+  if(state.malacharPhase==='united'){awardBoss('Malachar','first-malachar');state.awaiting=true;lifeData().malachar=true;lifeData().worlds=Math.max(1,lifeData().worlds);unlockBookChapter();state.gold+=180;note('Malachar retreats. The guild stands together. +180 gold.');beginOpeningScene('aftermath');save();return;}
   const enemy=state.enemy,boss=enemy.boss;if(state.life){expireMeals(state.life);for(const f of state.fighters)f.hp=Math.min(f.hp,fighterStats(f).max);}state.cleared++;if(state.campaignReturn)state.survivalBest=Math.max(state.survivalBest||0,state.cleared);if(boss)unlockBookChapter();state.regular=state.mode==='campaign'?0:(state.regular+1)%20;
-  if(state.mode==='campaign'){state.worldStage++;if([5,10,15].includes(state.worldStage))state.pendingScene={world:state.world,stage:state.worldStage};}
+  if(state.mode==='campaign'){state.worldStage++;if([5,16].includes(state.worldStage))state.pendingScene={world:state.world,stage:state.worldStage};}
   state.awaiting=true;state.paused=true;state.actor=0;
-  const earnedPoint=state.cleared%2===0;if(earnedPoint)state.points++;
-  state.gold+=Math.round((24+enemy.level*10+(boss?80:0))*2.25*(state.helpRewarding?1.25:1)*(1+state.chosen.reduce((n,id)=>n+fruitBonus(id,'Goodness'),0)));
+  if(boss)awardBoss(enemy.bossId);
+  else if(state.helpRewarding)awardMastery({type:state.helpQuest.masteryTarget||enemy.type,killCredits:2*(state.roadGroup?.total||1)});
+  else awardMastery(enemy);
+  state.gold+=Math.round((24+enemy.level*10+(boss?80:0)+Math.max(0,(state.roadGroup?.total||1)-1)*9)*2.25*(state.helpRewarding?1.65:1)*(1+state.chosen.reduce((n,id)=>n+fruitBonus(id,'Goodness'),0)));
   state.loot=[];addLoot('Fruit');if(state.helpRewarding)addLoot('Fruit');
   if(boss){addLoot('Fruit');addLoot('Fruit');addLoot('Gem');}
   else{if(Math.random()<.44)addLoot('Fruit');if(Math.random()<.18)addLoot('Gem');}
-  const xp=Math.round(experienceScale(state.difficulty)*(22+enemy.level*7+(boss?40:0))*(state.helpRewarding?1.25:1)*(state.campaignReturn?.5:1));
-  for(const f of state.fighters){if(f.hp<=0)continue;f.xp+=Math.round(xp*(coopBefore?2:1)*(1+fruitBonus(f.id,'Joy')));while(f.xp>=60+f.level*30){f.xp-=60+f.level*30;f.level++;f.hp=fighterStats(f).max;note(`${hero(f.id).name} reaches level ${f.level} and fully heals.`);}}
+  for(const f of state.fighters)if(f.hp>0)f.hp=Math.min(fighterStats(f).max,f.hp+Math.ceil(fighterStats(f).max*(.22+fruitBonus(f.id,'Joy'))));
   if(boss&&state.mode==='campaign'){
-    state.points+=2;
-    state.fighters.filter(f=>f.hp>0).forEach(f=>{f.level++;f.hp=fighterStats(f).max;});
+    state.fighters.filter(f=>f.hp>0).forEach(f=>{f.hp=fighterStats(f).max;});
     if(state.worldStage===worldStages(state.world)){lifeData().worlds=Math.max(lifeData().worlds,state.world+1);
       if(state.world===6){state.phase='over';state.unlockedDifficulty=Math.max(state.unlockedDifficulty,Math.min(3,state.difficulty+1));state.campaignCarry={difficulty:state.difficulty,chosen:[...state.chosen],inventory:JSON.parse(JSON.stringify(state.inventory)),ranks:{...state.ranks},fighters:JSON.parse(JSON.stringify(state.fighters)),gold:state.gold,points:state.points};note(`Campaign complete on ${DIFFICULTIES[state.difficulty]}. The next difficulty is unlocked.`);}
       else{state.world++;state.worldStage=0;state.mapView='overview';state.pendingStory=true;state.storyChapter=campaignData.worlds[state.world]?.first||0;note(`${campaignData.worlds[state.world]?.name||'Next'} world unlocked. Your next story encounter awaits. The Book Library can be visited separately.`);}
@@ -678,11 +769,27 @@ function legacySoloVictory(){
   if(state.phase==='over'&&state.rexPhase==='final'){const ids=state.roadParty||state.chosen.slice(0,4);state.campaignCarry.chosen=ids;state.campaignCarry.fighters=state.fighters.filter(f=>ids.includes(f.id)).map(f=>JSON.parse(JSON.stringify(f)));beginOpeningScene('rexDefeat');}
   if(state.openingVersion&&!state.openingComplete&&state.world===1&&state.worldStage===0&&boss){state.pendingStory=false;state.pendingScene=null;beginOpeningScene('guild');}
 
-  note(`${enemy.name} defeated. ${state.cleared} monsters cleared. A chest was found. ${earnedPoint?'+1 skill point.':'Next victory awards a skill point.'}`);save();
+  state.roadGroup=null;
+  note(`${enemy.name} defeated. ${state.cleared} encounters cleared. A chest was found.`);save();
+}
+function advanceRoadGroup(){
+  const group=state.roadGroup;
+  if(!group?.pending||(coopRuntime&&!coopLeader()))return;
+  group.pending=false;
+  const previous=state.enemy;
+  state.enemy=makeMasteryEnemy(previous.type,previous.world,{road:true,elite:Math.random()<.12});
+  state.actor=0;
+  state.turn=0;
+  for(const f of state.fighters){
+    if(f.hp>0)f.hp=Math.min(fighterStats(f).max,f.hp+Math.ceil(fighterStats(f).max*.08));
+    f.last=Array(9).fill(-100);
+  }
+  state.battleId=newId();
+  note(`Monster ${group.defeated+1} of ${group.total}: ${state.enemy.name} enters the arena.`);
 }
 function addLoot(kind){const item=kind==='Fruit'?{id:newId(),kind,name:FRUITS[rand(FRUITS.length)],attribute:FRUITS[rand(FRUITS.length)],rarity:RARITIES[Math.min(4,Math.floor(state.cleared/9)+rand(2))],bonus:.04+rand(4)*.02,equippedTo:null,gem:null}:{id:newId(),kind,name:['Radiant','Storm','Guardian','Luminous'][rand(4)]+' Gem',rarity:RARITIES[Math.min(4,Math.floor(state.cleared/12)+rand(2))],bonus:.04,equippedTo:null};state.inventory.push(item);state.loot.push(item);}
 function legacyDefeat(){const training=!!state.training;townRescue();if(training){trainingRestore();townData().retry=false;save();}}
-function nextFight(){if(showHandoffScene('world-neighbour')){render();return;}if(state.town?.retry){townOpen();return;}if(state.phase!=='battle'||!state.awaiting)return;if(state.pendingStory){modal='story';render();return;}if(state.pendingScene){modal='scene';render();return;}spawnEnemy();render();}
+function nextFight(){if(nextMasteryScene())return;if(showHandoffScene('world-neighbour')){render();return;}if(state.town?.retry){townOpen();return;}if(state.phase!=='battle'||!state.awaiting)return;if(state.pendingStory){modal='story';render();return;}if(state.pendingScene){modal='scene';render();return;}spawnEnemy();render();}
 function resetRun(){if(state.campaignReturn){returnToCampaign();return;}state.helpQuest=null;state.helpResult=null;if(state.life)state.life.questApprentice=false;if(state.life){state.life.bag={};state.life.buffs={};}lifeRound=null;state.openingScene=null;state.guildPicking=false;state.malacharPhase=null;state.openingVersion=0;state.scenePage=0;state.guidedIntro=false;manualChoice=null;state.inventory=[];state.ranks={};state.gold=0;state.points=0;state.loot=[];selectedGear=-1;selectedGem=-1;state.phase='selection';state.chosen=[...(state.campaignCarry?.chosen||[])];state.fighters=[];state.enemy=null;state.awaiting=false;state.paused=false;modal='';save();render();}
 function scoreAllowed(){return musicOn&&!titleOpen&&!document.hidden&&!globalThis.sarkoIntroPlaying&&modal!=='trailer';}
 function updateScoreVolume(){const a=$('#music');if(!a)return;const speaking=!!dialogueAudio&&!dialogueAudio.paused&&!dialogueAudio.ended||[...document.querySelectorAll('.storyArchive audio')].some(voice=>!voice.paused&&!voice.ended);const base=speaking?.06:modal==='life'?.18:.24;a.volume=base*(modal==='opening'?.75:1);}
@@ -702,7 +809,7 @@ function progressMap(){
 }
 function arenaArt(){
   const stage=state.mode==='campaign'?state.worldStage:state.regular;
-  return `World-${WORLD_NAMES[state.enemy?.world??(state.mode==='campaign'?state.world:Math.floor(state.cleared/20)%7)]}${stage>=10?'-2':''}.jpg`;
+  return `World-${WORLD_NAMES[state.enemy?.world??(state.mode==='campaign'?state.world:Math.floor(state.cleared/20)%7)]}${stage>=(state.mode==='campaign'?11:10)?'-2':''}.jpg`;
 }
 const SHARED_SCORE_URL='https://sarko-guild-scores.bright-drum-4278.chatgpt.site/api/scores';
 let onlineScores={rows:[],status:'idle',mode:'survival',difficulty:0,request:0};
@@ -722,9 +829,11 @@ function travelMap(world,stage,token){
   const names=[...WORLD_NAMES,'Heavenly City'];
   // Keep the illustrated routes in both Cards and 3D battle modes.
   if(state.mapView==='overview')return `<div class="travelMap overviewMap" role="img" aria-label="Seven Sarko worlds and Heavenly City"><img src="${img('Sarko-Overworld-Map.jpg')}" alt="Seven connected Sarko worlds leading to Heavenly City">${names.map((name,i)=>`<span class="worldPin ${i===world?'current':''}" style="left:${WORLD_POINTS[i][0]}%;top:${WORLD_POINTS[i][1]}%">${i===world?'◆ ':''}${esc(name)}</span>`).join('')}</div>`;
-  const second=stage>=10,offset=second?10:0;
-  const route=ROUTE_POINTS[second?1:0];
-  return `<div class="travelMap routeMap" role="group" aria-label="${esc(names[world])} route, stages ${offset+1} to ${offset+10}, with nine monster encounters and one boss"><img src="${img('Sarko-Route-'+names[world]+(second?'-2':'')+'.jpg')}" alt="Illustrated ${esc(names[world])} route for stages ${offset+1} to ${offset+10}">${route.map(([x,y],i)=>{const n=offset+i+1,boss=n===10||n===20,done=n<=stage,now=n===stage+1;return `<button data-action="${now?'next':'routeInfo'}" ${now?'':'disabled'} class="encounterTile ${boss?'boss':''} ${done?'done':''} ${now?'now':''}" style="left:${x}%;top:${y}%" title="${boss?'Boss':'Monster'} encounter ${n}" aria-label="Stage ${n}: ${boss?'boss':'monster'}${done?', cleared':now?', next':''}"><b>${boss?'♛':'⚔'}</b><small>${n}</small></button>`;}).join('')}<div class="routeParty" style="left:${route[Math.max(0,Math.min(stage-offset,9))][0]}%;top:${route[Math.max(0,Math.min(stage-offset,9))][1]}%"><img src="${img(token.art+'.jpg')}" alt="${esc(token.name)}"></div></div>`;
+  const campaign=state.mode==='campaign',length=campaign?11:10;
+  const second=stage>=length,offset=second?length:0;
+  const base=ROUTE_POINTS[second?1:0];
+  const route=campaign?[base[0],second?[20,80]:[20,81],...base.slice(1)]:base;
+  return `<div class="travelMap routeMap" role="group" aria-label="${esc(names[world])} route, stages ${offset+1} to ${offset+length}, ending at a boss"><img src="${img('Sarko-Route-'+names[world]+(second?'-2':'')+'.jpg')}" alt="Illustrated ${esc(names[world])} route for stages ${offset+1} to ${offset+length}">${route.map(([x,y],i)=>{const n=offset+i+1,boss=n%length===0,done=n<=stage,now=n===stage+1;return `<button data-action="${now?'next':'routeInfo'}" ${now?'':'disabled'} class="encounterTile ${boss?'boss':''} ${done?'done':''} ${now?'now':''}" style="left:${x}%;top:${y}%" title="${boss?'Boss':'Monster'} encounter ${n}" aria-label="Stage ${n}: ${boss?'boss':'monster'}${done?', cleared':now?', next':''}"><b>${boss?'♛':'⚔'}</b><small>${n}</small></button>`;}).join('')}<div class="routeParty" style="left:${route[Math.max(0,Math.min(stage-offset,length-1))][0]}%;top:${route[Math.max(0,Math.min(stage-offset,9))][1]}%"><img src="${img(token.art+'.jpg')}" alt="${esc(token.name)}"></div></div>`;
 }
 let journeyResizeObserver=null;
 function fitJourneyScene(){
@@ -755,24 +864,25 @@ function journeyScreen(){
   const next=campaign?`World ${world+1} · Stage ${stage+1} of ${worldStages(world)}`:`Survival wave ${state.cleared+1}`;
   const token=hero(state.arena);
   return `<section class="journeyScreen panel panelpad"><span class="eyebrow">The road between battles · ${campaign?'Book campaign':'Endless survival'}</span><h1>${state.helpResult?esc(state.helpResult):esc(state.enemy.name)+" is defeated"}</h1><p class="journeyIntro">Your party travels onward through ${name}. Choose when to enter the next encounter.</p>
-    <div class="mapToolbar"><span class="eyebrow">${state.mapView==='overview'?'The seven worlds and Heavenly City':`${esc(name)} · Stages ${stage>=10?'11–20':'1–10'} · 9 monsters and 1 boss`}</span><button class="button mini alt" data-action="mapView" data-view="${state.mapView==='overview'?'route':'overview'}">${state.mapView==='overview'?'VIEW THIS WORLD':'VIEW ALL WORLDS'}</button><small class=mapPanHint>Swipe or drag to explore</small></div><div class="journeyMapViewport" aria-label="Explore the illustrated map">${travelMap(world,stage,token)}</div>${bossHintPanel(world,stage)}
-    <div class="journeyGrid"><div class="panel panelpad"><span class="eyebrow">Route ahead</span><h2>${esc(next)}</h2><p>${nextBoss?(stage===9&&world!==0?'A midworld boss guards the road.':'The world boss waits at the end of this road.'):'The next monster is waiting beyond the path.'}</p><div class="journeyWorld"><img src="${img('World-'+name+'.jpg')}" alt="${esc(name)} world"><div><strong>${esc(name)} world</strong><span>${campaign?`${stage} of ${worldStages(world)} stages cleared in this world`:`${state.cleared} ${state.cleared===1?'monster':'monsters'} cleared in survival`}</span></div></div><button class="button journeyGo" data-action="next">${nextBoss?'TRAVEL TO BOSS':'CHOOSE FIGHT OR HELP'} →</button></div>
+    <div class="mapToolbar"><span class="eyebrow">${state.mapView==='overview'?'The seven worlds and Heavenly City':`${esc(name)} · Stages ${campaign?(stage>=11?'12–22':'1–11'):(stage>=10?'11–20':'1–10')} · ${campaign?'10 encounters':'9 encounters'} and a boss`}</span><button class="button mini alt" data-action="mapView" data-view="${state.mapView==='overview'?'route':'overview'}">${state.mapView==='overview'?'VIEW THIS WORLD':'VIEW ALL WORLDS'}</button><small class=mapPanHint>Swipe or drag to explore</small></div><div class="journeyMapViewport" aria-label="Explore the illustrated map">${travelMap(world,stage,token)}</div>${bossHintPanel(world,stage)}
+    <div class="journeyGrid"><div class="panel panelpad"><span class="eyebrow">Route ahead</span><h2>${esc(next)}</h2><p>${nextBoss?(stage===(campaign?10:9)&&world!==0?'A midworld boss guards the road.':'The world boss waits at the end of this road.'):'The next monster is waiting beyond the path.'}</p><div class="journeyWorld"><img src="${img('World-'+name+'.jpg')}" alt="${esc(name)} world"><div><strong>${esc(name)} world</strong><span>${campaign?`${stage} of ${worldStages(world)} stages cleared in this world`:`${state.cleared} ${state.cleared===1?'monster':'monsters'} cleared in survival`}</span></div></div><button class="button journeyGo" data-action="next">${nextBoss?'TRAVEL TO BOSS':'CHOOSE FIGHT OR HELP'} →</button></div>
     <details class="journeyRewards"><summary class="button">LOOT & REWARDS</summary><div class="panel panelpad"><span class="eyebrow">Victory · rewards found</span><h2>${state.helpResult?"Kindness rewarded":esc(state.enemy.name)+" defeated"}</h2>${lootHtml()}<p class="small muted">Gold ${state.gold} · Skill points ${state.points}. A fruit chest is guaranteed after every victory.</p><div class="actions"><button class="button alt" data-action="town">FIRST LIGHT</button></div></div></details></div></section>`;
 }
-function heroCard(id,selection=false){const h=hero(id),picked=state.chosen.includes(id),f=state.fighters.find(x=>x.id===id),stats=f?fighterStats(f):h,hit=transient.hits.filter(x=>x.id===id).reduce((n,x)=>n+x.damage,0);return `<article class="card ${selection?'':'heroBattle'} ${picked&&selection?'selected':''} ${f&&f.hp===0?'dead':''} ${transient.heal===id?'healing':''}" style="--hero-accent:${h.color}"><button class="cardbutton" data-action="${selection?'pick':'details'}" data-id="${id}" aria-label="${selection?'Choose':'Inspect'} ${h.name}"><img class="portrait" src="${img(h.art+'.jpg')}" alt="${h.name}"><div class="cardbody"><div class="meta"><h3>${h.name}</h3><span class="role">${selection?'LV 1':`LV ${f.level}`}</span></div><div class="role">${h.role}</div>${hit?`<div class="damageTaken" aria-live="polite">−${hit} DAMAGE TAKEN${transient.enemyMove?` · ${esc(transient.enemyMove)}`:''}</div>`:''}${f?`<div class="bar health" aria-label="Health ${f.hp} of ${stats.max}"><span style="width:${100*f.hp/stats.max}%"></span></div><div class="stats">${f.hp<=0?(state.lostHeroes?.includes(id)?'PERMANENTLY LOST · ':'FAINTED · '+townRemaining(id)+' battles · '):''}HP ${f.hp}/${stats.max} · ATK ${stats.attack} · DEF ${stats.defense}</div><div class="bar xp"><span style="width:${100*f.xp/(60+f.level*30)}%"></span></div><div class="stats">XP ${f.xp}/${60+f.level*30}</div>`:`<div class="stats">HP ${h.hp} · ATK ${h.attack} · DEF ${h.defense}</div>`}</div></button>${selection?`<span class="pick">${picked?'✓ CHOSEN':'TAP TO PICK'}</span>`:''}</article>`;}
+function heroCard(id,selection=false){const h=hero(id),picked=state.chosen.includes(id),f=state.fighters.find(x=>x.id===id),stats=f?fighterStats(f):h,hit=transient.hits.filter(x=>x.id===id).reduce((n,x)=>n+x.damage,0);return `<article class="card ${selection?'':'heroBattle'} ${picked&&selection?'selected':''} ${f&&f.hp===0?'dead':''} ${transient.heal===id?'healing':''}" style="--hero-accent:${h.color}"><button class="cardbutton" data-action="${selection?'pick':'details'}" data-id="${id}" aria-label="${selection?'Choose':'Inspect'} ${h.name}"><img class="portrait" src="${img(h.art+'.jpg')}" alt="${h.name}"><div class="cardbody"><div class="meta"><h3>${h.name}</h3><span class="role"></span></div><div class="role">${h.role}</div>${hit?`<div class="damageTaken" aria-live="polite">−${hit} DAMAGE TAKEN${transient.enemyMove?` · ${esc(transient.enemyMove)}`:''}</div>`:''}${f?`<div class="bar health" aria-label="Health ${f.hp} of ${stats.max}"><span style="width:${100*f.hp/stats.max}%"></span></div><div class="stats">${f.hp<=0?(state.lostHeroes?.includes(id)?'PERMANENTLY LOST · ':'FAINTED · '+townRemaining(id)+' battles · '):''}HP ${f.hp}/${stats.max} · ATK ${stats.attack} · DEF ${stats.defense}</div>`:`<div class="stats">HP ${h.hp} · ATK ${h.attack} · DEF ${h.defense}</div>`}</div></button>${selection?`<span class="pick">${picked?'✓ CHOSEN':'TAP TO PICK'}</span>`:''}</article>`;}
 let menuCategory='saves',battleInfoPanel='';
 function modeSwitchButton(){return state.campaignReturn?lifeButton('returnCampaign','RETURN TO CAMPAIGN','',!state.awaiting&&!state.town?.retry):state.mode==='campaign'&&state.phase!=='selection'?lifeButton('enterSurvival','SWITCH TO SURVIVAL','',!state.awaiting||!state.openingComplete):'';}
-function adventureMenu(){return modalFrame('Adventure',`<p>${state.mode==='campaign'?'Follow the story through the seven worlds.':'Train your company and earn rewards in Survival.'}</p><div class="hubActions">${modeSwitchButton()}${lifeButton('modal','BOOK LIBRARY','data-modal="library"')}${lifeButton('town','VISIT FIRST LIGHT')}</div><p class="small muted">Survival opens after the guild introduction. Switch between encounters; your heroes, gear and earnings travel with you.</p>`);}
-function companyMenu(){return modalFrame('Your Company',`<p>Choose a hero to inspect their skills and equipment.</p><div class="companyShortcuts">${state.fighters.map(f=>`<button class="button companyShortcut" data-action="details" data-id="${f.id}"><img src="${img(hero(f.id).art+'.jpg')}" alt=""><span>${esc(hero(f.id).name)}<small>Level ${f.level} · ${f.hp>0?'Ready':'Fainted'}</small></span></button>`).join('')||'<p>Begin the Campaign to meet your companions.</p>'}</div><div class="hubActions">${lifeButton('modal','FRUIT TREE & EQUIPMENT','data-modal="tree"',!state.fighters.length)}${lifeButton('modal','FORGE · GEMS & MERGING','data-modal="forge"',!state.fighters.length)}${lifeButton('modal','CHURCH · SKILL UPGRADES','data-modal="church"',!state.fighters.length)}${lifeButton('townPlace','GUILD HALL · CHANGE HEROES','data-place="guild"',!townGuildAllowed())}${lifeButton('modal','PLAY TOGETHER','data-modal="coop"')}</div>`);}
+function adventureMenu(){return modalFrame('Adventure',`<p>${state.mode==='campaign'?'Follow the story through the seven worlds.':'Train your company and earn rewards in Survival.'}</p><div class="hubActions">${modeSwitchButton()}${lifeButton('training','TRAINING GROUNDS','',!state.fighters.length)}${lifeButton('modal','TEAM MASTERY','data-modal="mastery"')}${lifeButton('modal','BOOK LIBRARY','data-modal="library"')}${lifeButton('town','VISIT FIRST LIGHT')}</div><p class="small muted">Survival opens after the guild introduction. Switch between encounters; your heroes, gear and earnings travel with you.</p>`);}
+function companyMenu(){return modalFrame('Your Company',`<p>Choose a hero to inspect their skills and equipment.</p><div class="companyShortcuts">${state.fighters.map(f=>`<button class="button companyShortcut" data-action="details" data-id="${f.id}"><img src="${img(hero(f.id).art+'.jpg')}" alt=""><span>${esc(hero(f.id).name)}<small>${f.hp>0?'Ready':'Fainted'}</small></span></button>`).join('')||'<p>Begin the Campaign to meet your companions.</p>'}</div><div class="hubActions">${lifeButton('modal','FRUIT TREE & EQUIPMENT','data-modal="tree"',!state.fighters.length)}${lifeButton('modal','FORGE · GEMS & MERGING','data-modal="forge"',!state.fighters.length)}${lifeButton('modal','CHURCH · SKILL UPGRADES','data-modal="church"',!state.fighters.length)}${lifeButton('townPlace','GUILD HALL · CHANGE HEROES','data-place="guild"',!townGuildAllowed())}${lifeButton('modal','PLAY TOGETHER','data-modal="coop"')}</div>`);}
 function organizedMenu(){const tabs=[['saves','Saves & Online'],['help','Help'],['settings','Settings']];return modalFrame('Game Menu',`<nav class="menuCategories" aria-label="Menu categories">${tabs.map(([key,label])=>lifeButton('menuCategory',label,`data-category="${key}" aria-pressed="${menuCategory===key}"`)).join('')}</nav><section class="menuContents"><h3>${tabs.find(t=>t[0]===menuCategory)?.[1]||'Saves & Online'}</h3><div class="hubActions">${menuCategory==='saves'?`${lifeButton('modal','SAVE FILES & BACKUPS','data-modal="files"')}${lifeButton('modal','ACCOUNT & CLOUD SAVES','data-modal="account"')}${lifeButton('modal','RANKINGS','data-modal="scores"')}${lifeButton('modal','PLAY TOGETHER','data-modal="coop"')}${lifeButton('coopBrowse','FIND A PARTY')}`:menuCategory==='help'?`${lifeButton('modal','SEARCH THE HELP GUIDE','data-modal="guide"')}${lifeButton('modal','REPORT A BUG','data-modal="report"')}`:`${lifeButton('modal','DIFFICULTY','data-modal="difficultySettings"')}${lifeButton('fullscreen','FULL SCREEN')}${titleOpen?lifeButton('titleTheme','PLAY MAIN THEME','aria-pressed="false"'):lifeButton('music',musicOn?'MUSIC · ON':'MUSIC · OFF')}${lifeButton('title','RETURN TO TITLE MENU')}`}</div></section>`);}
 function battleExtraPanel(){return `<section class="battleExtras"><div class="actions">${lifeButton('battleInfo','BATTLE LOG',`data-panel="log" aria-expanded="${battleInfoPanel==='log'}"`)}${lifeButton('battleInfo','BATTLE GUIDE',`data-panel="guide" aria-expanded="${battleInfoPanel==='guide'}"`)}</div>${battleInfoPanel?`<div class="panel panelpad">${battleInfoPanel==='log'?`<h3>Battle log</h3><div class="log" aria-live="polite">${state.log.slice(0,8).map(line=>`<p>${esc(line)}</p>`).join('')}</div>`:'<h3>Battle guide</h3><p>Tap a hero to inspect skills and cooldowns. Auto chooses moves; selecting a skill gives it priority. Manual lets you choose each action. Pause whenever you need time.</p><p>After victory, collect loot and choose your next encounter. Visit First Light for town services, or Company for equipment and skills.</p>'}</div>`:''}</section>`;}
 function header(){return `<div class="topbar compactTopbar"><div class="brand"><div class="brandmark"><img src="icon-180.png" alt="Sarko game icon"></div><div><b>SARKO CLASSIC RPG</b><span class="eyebrow small">${state.mode==='campaign'?'Campaign':'Survival'} · ${esc(saveFiles.slots[saveFiles.active].name)}</span></div></div><nav class="nav compactNav" aria-label="Main navigation">${lifeButton('town','FIRST LIGHT')}${lifeButton('modal','ADVENTURE','data-modal="adventure"')}${lifeButton('modal','COMPANY','data-modal="company"')}${lifeButton('modal','MENU','data-modal="menu"')}</nav></div>`;}
 
-function selection(){return `<div class="intro"><section class="panel heroIntro"><span class="eyebrow">Guild of First Light · two ways to play</span><h1>Walk Sarko’s story.<br>Build your company.</h1><p>Survival reshuffles all monsters and dungeon guardians. Campaign begins with Sarko, Waiz, and Diago. Complete the first world to meet the guild and choose four companions. The first world contains 10 stages; later worlds contain 20 stages with two bosses; full chapters unlock separately in the Book Library. Choose Auto or Manual during combat.</p><div class="statline"><span>✦ ${state.chosen.length}/4 selected</span><span>✦ A chest every victory</span><span>✦ Fruit & gems</span></div><div class="actions"><p class="small muted">Survival opens after you meet the guild in Campaign. It uses this save’s heroes, skills and equipment.</p><button class="button" data-action="startCampaign">BOOK CAMPAIGN</button></div><div class="difficultyPick"><span class="eyebrow">Difficulty · Hardcore unlocks after Campaign</span><div class="actions">${DIFFICULTIES.map((name,i)=>`<button class="button mini ${state.difficulty===i?'active':'alt'}" data-action="difficulty" data-index="${i}" ${i>state.unlockedDifficulty?'disabled':''}>${name}${i>state.unlockedDifficulty?' 🔒':''}</button>`).join('')}</div></div></section><div class="panel introArt" role="img" aria-label="Sarko themed arena"></div></div><div class="sectionHead"><div><span class="eyebrow">Playable companions</span><h2>Pick your party</h2></div><span class="muted small">Tap a card to select it. Skills can be read in battle.</span></div><div class="roster">${HEROES.map((_,i)=>heroCard(i,true)).join('')}</div>`;}
+function selection(){return `<div class="intro"><section class="panel heroIntro"><span class="eyebrow">Guild of First Light · two ways to play</span><h1>Walk Sarko’s story.<br>Build your company.</h1><p>Survival reshuffles all monsters and dungeon guardians. Campaign begins with Sarko, Waiz, and Diago. Complete the first world to meet the guild and choose four companions. Every road segment has ten encounters and a guardian. Each guardian defeated brings larger monster groups; full chapters unlock separately in the Book Library. Choose Auto or Manual during combat.</p><div class="statline"><span>✦ ${state.chosen.length}/4 selected</span><span>✦ A chest every victory</span><span>✦ Fruit & gems</span></div><div class="actions"><p class="small muted">Survival opens after you meet the guild in Campaign. It uses this save’s heroes, skills and equipment.</p><button class="button" data-action="startCampaign">BOOK CAMPAIGN</button></div><div class="difficultyPick"><span class="eyebrow">Difficulty · Hardcore unlocks after Campaign</span><div class="actions">${DIFFICULTIES.map((name,i)=>`<button class="button mini ${state.difficulty===i?'active':'alt'}" data-action="difficulty" data-index="${i}" ${i>state.unlockedDifficulty?'disabled':''}>${name}${i>state.unlockedDifficulty?' 🔒':''}</button>`).join('')}</div></div></section><div class="panel introArt" role="img" aria-label="Sarko themed arena"></div></div><div class="sectionHead"><div><span class="eyebrow">Playable companions</span><h2>Pick your party</h2></div><span class="muted small">Tap a card to select it. Skills can be read in battle.</span></div><div class="roster">${HEROES.map((_,i)=>heroCard(i,true)).join('')}</div>`;}
 function lootHtml(){return `<div class="loot">${state.loot.length?state.loot.map(g=>`<div class="lootitem">${g.kind==='Fruit'?fruitIcon(g.name):`<img src="${img('Guild-Gem.jpg')}" alt="">`}<span>${esc(g.rarity)} ${esc(g.name)}</span></div>`).join(''):'<span class="muted">No gear found this fight.</span>'}</div>`;}
-function battle(){if(helpBlocked())return `<section class="panel panelpad"><h2>Choose how to help this road</h2><p>This encounter is waiting for your choice.</p>${lifeButton('helpOpen',state.helpQuest.status==='accepted'?'CONTINUE HELP QUEST':'FIGHT OR HELP')}</section>`;if(state.town?.retry)return `<section class="panel panelpad"><h2>Your company is resting in First Light</h2><p>${esc(state.town.message)}</p>${lifeButton('town','ENTER FIRST LIGHT')}</section>`;if(state.awaiting&&state.phase==='battle'&&!threeBusy)return journeyScreen();const e=state.enemy;return `<section class="arenaBackdrop" style="background-image:url('${img(arenaArt())}')"><div class="battleHead"><div><span class="eyebrow">${state.phase==='over'?'Run complete':state.awaiting?'Foe defeated':`${modeHeading()} · ${e.boss?'Boss battle':state.mode==='campaign'?'World encounter':'Survival'}`}</span><h2>${state.phase==='over'?`${state.cleared} monsters cleared`:state.awaiting?`${e.name} defeated`:`${e.name} enters the arena`}</h2><div class="summary"><span>Cleared <b>${state.cleared}</b></span><span>Gold <b>${state.gold}</b></span><span>Skill points <b>${state.points}</b></span></div></div><div class="actions"><button class="button merchantButton" data-action="town">FIRST LIGHT · TOWN</button>${state.phase==='battle'&&!state.awaiting?`<button class="button alt" data-action="mode">${state.manual?'MANUAL':'AUTO'}</button><button class="button alt" data-action="pause">${state.paused?'RESUME':'PAUSE BATTLE'}</button>`:''}<button class="button ghost" data-action="music">${musicOn?'MUSIC ON':'MUSIC OFF'}</button></div></div>${state.awaiting?`<div class="panel panelpad" style="margin-top:16px"><span class="eyebrow">Victory · rewards found</span><h3>${e.name} is defeated</h3>${lootHtml()}<p class="muted small">${state.cleared%2===0?"+1 skill point earned.":"Next victory earns a skill point."} A chest is guaranteed each victory. Spend gold in the shop or improve gear before continuing.</p><div class="actions"><button class="button" data-action="next">FIGHT NEXT →</button><button class="button alt" data-action="town">FIRST LIGHT</button></div></div>`:''}${threeFailure?`<div class="panel panelpad arenaError" role="alert"><h3>3D battle paused</h3><p>Your progress is safe. The arena could not load.</p><button class="button" data-action="view">RETRY 3D ARENA</button></div>`:'<div id="battle3d" aria-label="3D battle arena"></div>'}${manualPanel()}<div class="battleGrid"><article class="card enemyCard compactEnemy ${e.boss?'bossCard':''}" data-world="${WORLD_NAMES[e.world??0]}"><img src="${img(enemyArt(e))}" alt="${e.name}"><div class="cardbody"><span class="eyebrow">${e.boss?'Boss':'Monster'} · ${WORLD_NAMES[e.world??0]} world · level ${e.level}</span><h3>${e.name}</h3><div class="bar enemy" aria-label="Enemy health ${e.hp} of ${e.max}"><span style="width:${100*e.hp/e.max}%"></span></div><p class="stats">HP ${e.hp}/${e.max} · ATK ${e.attack} · GUARD ${e.guard}</p><button class="button mini alt" data-action="enemy">Attack patterns</button><div class="damageDealt" aria-live="polite">${transient.chips.map(c=>`<span class="chip" style="color:${c.color}">${esc(c.text)}${c.text.startsWith('−')?' DAMAGE DEALT':''}</span>`).join('')}</div></div>${transient.weapon>=0?`<img class="strike" src="${img('Weapon-'+hero(transient.weapon).art+'.png')}" alt="">`:''}</article></div>${state.phase==='over'?`<div class="panel panelpad" style="margin-top:16px"><span class="eyebrow">Your guild record</span><h3>Enter a name for the high scores</h3><div class="actions"><input id="scoreName" class="nameInput" maxlength="30" autocomplete="nickname" placeholder="Your name" value="${esc(state.playerName)}" ${state.scoreSent?'disabled':''}><button class="button" data-action="submit" ${state.scoreSent?'disabled':''}>${state.scoreSent?'SCORE SAVED':'SAVE SCORE'}</button><button class="button alt" data-action="reset">NEW RUN</button></div><p class="muted small">Submit your score to the shared rankings. Offline scores wait here until you reconnect.</p></div>`:''}${battleExtraPanel()}</section>`;}
+function battle(){if(state.bookCityComplete&&state.mode==='campaign'&&!state.training)return cityEpilogue();if((currentMasteryGate().length&&!state.openingScene)||needsBossBriefing())return bossGateScreen();if(helpBlocked())return `<section class="panel panelpad"><h2>Choose how to help this road</h2><p>This encounter is waiting for your choice.</p>${lifeButton('helpOpen',state.helpQuest.status==='accepted'?'CONTINUE HELP QUEST':'FIGHT OR HELP')}</section>`;if(state.town?.retry)return `<section class="panel panelpad"><h2>Your company is resting in First Light</h2><p>${esc(state.town.message)}</p>${lifeButton('town','ENTER FIRST LIGHT')}</section>`;if(state.awaiting&&state.phase==='battle'&&!threeBusy)return journeyScreen();const e=state.enemy;return `<section class="arenaBackdrop" style="background-image:url('${img(arenaArt())}')"><div class="battleHead"><div><span class="eyebrow">${state.phase==='over'?'Run complete':state.awaiting?'Foe defeated':`${modeHeading()} · ${e.boss?'Boss battle':state.mode==='campaign'?'World encounter':'Survival'}`}</span><h2>${state.phase==='over'?`${state.cleared} monsters cleared`:state.awaiting?`${e.name} defeated`:`${e.name} enters the arena`}</h2><div class="summary"><span>Cleared <b>${state.cleared}</b></span>${state.roadGroup?.total>1&&!state.training?`<span>Monster <b>${Math.min(state.roadGroup.total,state.roadGroup.defeated+1)} / ${state.roadGroup.total}</b></span>`:''}<span>Gold <b>${state.gold}</b></span><span>Skill points <b>${state.points}</b></span></div></div><div class="actions">${state.training?lifeButton('trainingExit','LEAVE TRAINING'):'<button class="button merchantButton" data-action="town">FIRST LIGHT · TOWN</button>'}${state.phase==='battle'&&!state.awaiting?`<button class="button alt" data-action="mode">${state.manual?'MANUAL':'AUTO'}</button><button class="button alt" data-action="pause">${state.paused?'RESUME':'PAUSE BATTLE'}</button>`:''}<button class="button ghost" data-action="music">${musicOn?'MUSIC ON':'MUSIC OFF'}</button></div></div>${state.awaiting?`<div class="panel panelpad" style="margin-top:16px"><span class="eyebrow">Victory · rewards found</span><h3>${e.name} is defeated</h3>${lootHtml()}<p class="muted small">${state.cleared%2===0?"+1 skill point earned.":"Next victory earns a skill point."} A chest is guaranteed each victory. Spend gold in the shop or improve gear before continuing.</p><div class="actions"><button class="button" data-action="next">FIGHT NEXT →</button><button class="button alt" data-action="town">FIRST LIGHT</button></div></div>`:''}${threeFailure?`<div class="panel panelpad arenaError" role="alert"><h3>3D battle paused</h3><p>Your progress is safe. The arena could not load.</p><button class="button" data-action="view">RETRY 3D ARENA</button></div>`:'<div id="battle3d" aria-label="3D battle arena"></div>'}${manualPanel()}<div class="battleGrid"><article class="card enemyCard compactEnemy ${e.boss?'bossCard':''}" data-world="${WORLD_NAMES[e.world??0]}"><img src="${img(enemyArt(e))}" alt="${e.name}"><div class="cardbody"><span class="eyebrow">${e.boss?'Boss':'Monster'} · ${esc(enemyHabitat(e)?.name||WORLD_NAMES[e.world??0])}</span><h3>${e.name}</h3><div class="bar enemy" aria-label="Enemy health ${e.hp} of ${e.max}"><span style="width:${100*e.hp/e.max}%"></span></div><p class="stats">HP ${e.hp}/${e.max} · ATK ${e.attack} · GUARD ${e.guard}</p><button class="button mini alt" data-action="enemy">Attack patterns</button><div class="damageDealt" aria-live="polite">${transient.chips.map(c=>`<span class="chip" style="color:${c.color}">${esc(c.text)}${c.text.startsWith('−')?' DAMAGE DEALT':''}</span>`).join('')}</div></div>${transient.weapon>=0?`<img class="strike" src="${img('Weapon-'+hero(transient.weapon).art+'.png')}" alt="">`:''}</article></div>${state.phase==='over'?`<div class="panel panelpad" style="margin-top:16px"><span class="eyebrow">Your guild record</span><h3>Enter a name for the high scores</h3><div class="actions"><input id="scoreName" class="nameInput" maxlength="30" autocomplete="nickname" placeholder="Your name" value="${esc(state.playerName)}" ${state.scoreSent?'disabled':''}><button class="button" data-action="submit" ${state.scoreSent?'disabled':''}>${state.scoreSent?'SCORE SAVED':'SAVE SCORE'}</button><button class="button alt" data-action="reset">NEW RUN</button></div><p class="muted small">Submit your score to the shared rankings. Offline scores wait here until you reconnect.</p></div>`:''}${battleExtraPanel()}</section>`;}
 function styleSceneModal(){
  const panel=document.querySelector('#overlay .modal');if(!panel)return;
+ if(panel.classList.contains('lifePicture')){document.querySelector('#app>main')?.setAttribute('inert','');return;}
  const narrative=panel.querySelector('.narrativeScene'),town=panel.querySelector('.townMap');
  const backgrounds={shop:'assets/Guild-Shop.jpg',forge:'assets/Guild-Forge.jpg',church:'assets/Guild-Church.jpg',tree:'assets/Guild-Fruit-Tree.jpg',town:'assets/illustrations/first-light-town.jpg',townInn:'assets/illustrations/life-skills.jpg'};
  const art=narrative?.querySelector('.narrativeArt')||town?.querySelector('img')||panel.querySelector('.townInterior img');
@@ -781,7 +891,7 @@ function styleSceneModal(){
  if(narrative){const cue=document.createElement('span');cue.className='chatContinueCue';cue.setAttribute('aria-hidden','true');cue.textContent='Tap chat or press A  ▸';narrative.querySelector('.narrativeSpeech')?.append(cue);}
  panel.style.setProperty('--scene-art','url("'+src.replaceAll('"','%22')+'")');
 }
-function modalFrame(title,body){return `<div class="overlay" id="overlay"><section class="panel panelpad modal" data-screen="${esc(modal)}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modalHead"><div><span class="eyebrow">Guild of First Light</span><h2>${esc(title)}</h2></div>${['files','account','scores','coop','guide','report','library','tree','forge','church','details','partyFinder'].includes(modal)?lifeButton('modal','MENU','data-modal="menu"'):''}${modal==='opening'?'<button class="button alt" data-action="openingSkip">SKIP SCENE</button>':modal==='guildParty'?'':'<button class="button alt" data-action="close">CLOSE ✕</button>'}</div>${body}</section></div>`;}
+function modalFrame(title,body){return `<div class="overlay" id="overlay"><section class="panel panelpad modal" data-screen="${esc(modal)}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modalHead"><div><span class="eyebrow">Guild of First Light</span><h2>${esc(title)}</h2></div>${['files','account','scores','coop','guide','report','library','tree','forge','church','details','partyFinder'].includes(modal)?lifeButton('modal','MENU','data-modal="menu"'):''}${modal==='town'?lifeButton('training','TRAINING GROUNDS','',!state.fighters.length):''}${modal==='opening'?'<button class="button alt" data-action="openingSkip">SKIP SCENE</button>':modal==='guildParty'?'':'<button class="button alt" data-action="close">CLOSE ✕</button>'}</div>${body}</section></div>`;}
 // Short playable adaptations of the chapter material in campaign-data.json.
 // Combat, rewards and progression remain owned by the existing campaign.
 const JOURNEY_GOALS = [
@@ -837,7 +947,7 @@ function storyObjectiveBanner(){if(state.rexPhase==='demonstration')return `<asi
  const segment=Math.min(3,Math.floor(Math.min(19,state.worldStage)/5)),goal=JOURNEY_GOALS[state.world]?.[segment];
  if(!goal)return '';
  const guidance=state.guidedIntro?(state.cleared===0?'Diago’s lesson: choose Basic Attack or a ready skill below. Each hero takes one action. You can switch to Auto at any time.':state.inventory.some(g=>g.kind==='Fruit'&&g.equippedTo!==null)?'Your first fruit is equipped. Its bonus now helps its wearer in battle. Continue along the road when ready.':'Your victory earned Spirit Fruit. Open Fruit Tree, choose a hero, and press EQUIP beside a fruit to strengthen that hero.') : '';
- return `<aside class="storyObjective" aria-label="Story objective"><span class="eyebrow">${state.phase==='over'&&state.worldStage===20?'Journey complete':'Story objective'}</span><strong>${esc(goal)}</strong><span>${Math.min(5,state.worldStage-segment*5)} / 5 encounters cleared</span>${guidance?`<p>${esc(guidance)}</p><div class="actions">${state.cleared?'<button class="button mini" data-action="modal" data-modal="tree">OPEN FRUIT TREE</button>':''}<button class="button mini ghost" data-action="endGuide">END TUTORIAL</button></div>`:''}</aside>`;
+ return `<aside class="storyObjective" aria-label="Story objective"><span class="eyebrow">${state.phase==='over'&&state.worldStage===22?'Journey complete':'Story objective'}</span><strong>${esc(goal)}</strong><span>${Math.min(5,state.worldStage-segment*5)} / 5 encounters cleared</span>${guidance?`<p>${esc(guidance)}</p><div class="actions">${state.cleared?'<button class="button mini" data-action="modal" data-modal="tree">OPEN FRUIT TREE</button>':''}<button class="button mini ghost" data-action="endGuide">END TUTORIAL</button></div>`:''}</aside>`;
 }
 
 function unlockBookChapter(){
@@ -915,7 +1025,7 @@ function treeModal(){
     `<div class="sectionHead"><h3>Equipped by ${hero(id).name}</h3></div><div class="inventory">${equipped.length?equipped.map(fruitRow).join(''):'<div class="empty">No fruit equipped yet.</div>'}</div>`+
     `${others.length?`<div class="sectionHead"><h3>Equipped by other heroes</h3></div><div class="inventory">${others.map(fruitRow).join('')}</div>`:''}`);
 }
-function enemyModal(){const e=state.enemy,kit=enemyKit(e);return modalFrame(e.name,`<div class="shopItem"><img src="${img(enemyArt(e))}" alt=""><div><strong>Level ${e.level} · HP ${e.hp}/${e.max}</strong><p>Attack ${e.attack} · Guard ${e.guard}</p><span class="eyebrow">Basic attack</span><p><strong>${esc(kit.basic)}</strong> · A light strike against one hero.</p><span class="eyebrow">${kit.skills.length} skills</span>${kit.skills.map(name=>`<p><strong>${esc(name)}</strong><br>${esc(enemySkillDescription(name))}</p>`).join('')}${townBossRule()?`<p class="townNotice"><strong>${townBossRule().mechanic}</strong>: without a conscious counter hero, incoming damage is reduced by 72%. ${townBossRule().hint}</p>`:''}<p class="muted">One action per turn. Basic attacks alternate with skills, in the order shown. The monster deck reshuffles after all families appear.</p></div></div>`);}
+function enemyModal(){const e=state.enemy,kit=enemyKit(e);return modalFrame(e.name,`<div class="shopItem"><img src="${img(enemyArt(e))}" alt=""><div><strong>HP ${e.hp}/${e.max}</strong><p>Attack ${e.attack} · Guard ${e.guard}</p><span class="eyebrow">Basic attack</span><p><strong>${esc(kit.basic)}</strong> · A light strike against one hero.</p><span class="eyebrow">${kit.skills.length} skills</span>${kit.skills.map(name=>`<p><strong>${esc(name)}</strong><br>${esc(enemySkillDescription(name))}</p>`).join('')}${state.enemy.boss?masteryRequirementText(state.enemy):''}<p class="muted">One action per turn. Basic attacks alternate with skills, in the order shown. The monster deck reshuffles after all families appear.</p></div></div>`);}
 let forgeTutorialStep=0,forgeTutorialReplay=false;
 const FORGE_LESSONS=[
  ['Welcome to the First Light forge','Improve the fruit your heroes wear. Merging raises a fruit’s rarity; socketing adds a gem’s bonus. The forge works on fruit in your inventory, including equipped fruit. Use Fruit Tree to equip the result.','Guild-Forge.jpg'],
@@ -990,7 +1100,7 @@ const HELP_ARTICLES=[
  ['start','Getting started','story tutorial controls opening home waiz diago beginner','Start Campaign to follow Sarko from his home in First Light. Waiz introduces the journey; Diago explains combat. Click a dialogue scene or press Xbox A for the next line, B for the previous line. SKIP SCENE moves past the current scene. Dialogue plays automatically.'],
  ['combat','Attacks, skills and Auto priority','battle fighting manual automatic cooldown turns damage heal critical','Manual lets you choose a basic attack or a ready skill for the acting hero. Auto chooses for you. Click a skill in Auto to make it first priority when ready. Cooldowns are measured in turns. Red numbers show damage, blue shows a critical hit, and healing light with bright numbers shows health restored. Pause Battle gives you time to read or change equipment.'],
  ['quests','Fight or help a neighbour','quest quests accept refuse materials supplies decisions people tile','On a regular encounter tile, choose Fight or Help. You cannot do both on the same tile. Read the quest response and supply requirements before accepting. An unkind response can lose the quest opportunity. Accepted quests stay saved until you gather the required supplies and deliver them. Boss tiles require a fight.'],
- ['supplies','Finding quest supplies','fish wood ore meal cooking craft requirements level gathering apprentice','The quest lists the material, amount and life-skill level you need. Gather supplies in First Light. Early quests can offer supervised fishing before the permanent fishing unlock. Later quests need more advanced materials and crafts. Delivering consumes the requested supplies and awards gold, hero experience, experience in the skills used, and one more chest than fighting.'],
+ ['supplies','Finding quest supplies','fish wood ore meal cooking craft requirements level gathering apprentice','The quest lists the material, amount and life-skill level you need. Gather supplies in First Light. Early quests can offer supervised fishing before the permanent fishing unlock. Later quests need more advanced materials and crafts. Delivering consumes the requested supplies and awards gold, team mastery, experience in the skills used, and one more chest than fighting.'],
  ['fruit','Equipping and removing fruit','gear equipment tree equip unequip empty branch character strongest auto priority','Open First Light, then Fruit Tree. Choose the hero first. Unequipped fruit appears above the equipped list. Choose a fruit and equip it in its matching branch; empty branches show what is missing. The fruit’s main attribute is random, so read its actual bonus rather than judging by its colour. REMOVE ALL returns that hero’s fruit to the inventory. Auto Equip chooses strong available gear using your selected priorities.'],
  ['merge','Merging fruit in the Forge','merge merging five matching upgrade rarity donors gold forging','SELECT the fruit you want to keep. Merging costs 120 gold and consumes four extra fruits of the same name and rarity. Those donors must be unequipped, unlocked and have no gem. The selected fruit moves up one rarity. Legendary fruit cannot be upgraded further. The Forge has a step-by-step tutorial you can replay.'],
  ['socket','Putting gems into fruit slots','socket slot gems gem bonus remove unsocket gear forge','In the Forge, CHOOSE an available gem and read its bonus. Press SOCKET on an empty fruit slot. It costs 60 gold. The gem helps the hero wearing that fruit. To move it, SELECT its fruit and choose REMOVE GEM; removal is free. Each fruit holds one gem. Auto Socket favours strong gems and equipped fruit, and does not replace gems already fitted.'],
@@ -999,11 +1109,11 @@ const HELP_ARTICLES=[
  ['skills','Upgrading hero skills','church skill points gold cost rank cooldown','Visit the Church, choose a hero and read the skill you want to improve. Upgrades cost gold and skill points; the button shows the current cost. Your team earns a skill point every two victories. Skills can reach rank five. Higher ranks improve skills and can reduce cooldowns.'],
  ['life','Unlocking life skills','fishing cooking woodcutting mining forging wisdom tutorial unlock bosses','Fishing opens after the first Malachar story battle. Each later boss unlocks another craft, starting with cooking. Each life skill has its own first-time tutorial. Higher skill levels unlock better gathering options. Cooking consumes recipe ingredients and makes meals that heal and grant temporary bonuses. Meals do not revive fainted heroes.'],
  ['party','Changing heroes and fainting','guild recruit team teammates character dead death faint three battles rescue debt negative gold','Change your team at the Guild Hall. New recruits begin at level one; returning heroes keep their training. A fainted hero rests for three completed battles. If the whole team falls, rescuers bring you to First Light and charge gold. If you cannot pay, the balance can become negative. Rested reserve heroes let you continue.'],
- ['bosses','Bosses and team choices','boss counter difficult weakness hint middle end 10 20','Each world has 18 regular encounters and bosses at stages ten and twenty. Bosses have a basic attack and four skills; regular monsters have a basic attack and two skills. Some bosses strongly resist teams without a suitable counter hero. Read their attack patterns, and watch for a hint after losing.'],
- ['survival','Campaign and Survival together','survival transfer shared experience gold progress equipment stats','After meeting the guild, enter Survival between Campaign encounters. It uses the same heroes, levels, skills and equipment from this save. Gold and modest experience earned there return with you. Return to Campaign between encounters to resume the same place on its map.'],
- ['training','Replaying an encounter','redo replay training practice monster chest treasure boss','The Guild Hall lets you replay regular monsters you have already defeated. Bosses cannot be replayed. Training earns gold and experience but omits the guaranteed treasure from normal victory rewards. It does not advance the map, story or boss unlocks.'],
+ ['bosses','Bosses and team choices','boss counter difficult weakness hint middle end 10 20','Ten encounters lead to each guardian. Max the matching team skill in the training grounds. Rex requires all 12 skills at rank 10. Bosses have four skills and a basic attack. Regular monsters have two skills and a basic attack.'],
+ ['survival','Campaign and Survival together','survival transfer shared experience gold progress equipment stats','After meeting the guild, enter Survival between Campaign encounters. It uses the same heroes, team mastery, skills and equipment from this save. Gold and modest experience earned there return with you. Return to Campaign between encounters to resume the same place on its map.'],
+ ['training','Replaying an encounter','redo replay training practice monster chest treasure boss','The training grounds around First Light let you challenge any regular monster or elite. Bosses appear only on the road and in Survival. Training earns gold and experience but omits the guaranteed treasure from normal victory rewards. It does not advance the map, story or boss unlocks.'],
  ['saves','Save files and backups','save saved load import export download backup email switch lost reset new game','The game saves in this browser on this device. SAVE FILES has three slots. Download a backup JSON file to keep or move your progress, then IMPORT BACKUP to restore it. SHARE BACKUP / EMAIL opens your device’s share sheet when supported; otherwise it downloads a file you can attach to an email. A new run resets its fruit and skill upgrades. Clearing browser data can remove local saves.'],
- ['rankings','Shared rankings','leaderboard rankings scores name level campaign survival quests online','SCORES shows highest hero level, furthest Campaign progress, furthest Survival progress and most quests completed. Progress submits automatically when connected. Set your public display name there. Pending updates retry after a connection returns. Scores do not replace your local saved-game files.'],
+ ['rankings','Shared rankings','leaderboard rankings scores name level campaign survival quests online','SCORES shows historical hero levels, furthest Campaign progress, furthest Survival progress and most quests completed. Progress submits automatically when connected. Set your public display name there. Pending updates retry after a connection returns. Scores do not replace your local saved-game files.'],
  ['book','The separate Book Library','book chapters listen audio library unlock story narration','The Book Library is separate from the playable Campaign story. Defeating bosses unlocks more chapters to read or hear with pictures. Campaign dialogue remains part of the journey and plays automatically as you advance scenes.'],
  ['screen','Full screen, phone and Xbox controls','fullscreen screen iphone mobile ios controller xbox gamepad buttons','Use FULL SCREEN on the title or game menu. Browsers that do not offer it may support Add to Home Screen instead. Touch and mouse select buttons; an Xbox-compatible controller uses D-pad or left stick to move, A to select, B to go back, and Start to pause battle. Browser and device controller support can vary.'],
  ['problem','Missing sound or a technical problem','bug glitch broken problem audio sound loading frozen screenshot report','Click the page once if the browser blocks automatic sound. If a scene fails to load, save a backup before refreshing. Use REPORT A BUG to describe what happened and attach or paste screenshots. Include what you expected and the steps that caused it. The report includes the build and basic game context, never your full save or ranking token.']
@@ -1060,7 +1170,7 @@ function coopIntercept(action,button){
  }
  if(!coopLeader()){toast('The party leader chooses the route and shared activities.');return true;}
  if(['switchFile','deleteFile','renameFile','reset','titleNew','titleConfirmNew','start','startCampaign','returnCampaign','enterSurvival','townConfirm','cloudSignout','equip','unequipAll','buy','upgrade','merge','socket','autoEquip','autoForge','autoSocket'].includes(action)){toast('Leave the party before changing your solo game or equipment.');return true;}
- if(action==='next'&&coopRuntime.reward){if(!coopRuntime.solo.coopRewardIds?.includes(coopRuntime.reward.id)){toast('Wait for the encounter reward to save.');return true;}if(!coopWire.room.members.every(m=>(coopWire.room.receipts||[]).some(r=>r.user_id===m.user_id&&r.battle_id===coopRuntime.reward.battleId))){toast('Waiting for both players’ rewards to save.');return true;}coopRuntime.reward=null;}
+ if(['next','bossBegin'].includes(action)&&coopRuntime.reward){if(!coopRuntime.solo.coopRewardIds?.includes(coopRuntime.reward.id)){toast('Wait for the encounter reward to save.');return true;}if(!coopWire.room.members.every(m=>(coopWire.room.receipts||[]).some(r=>r.user_id===m.user_id&&r.battle_id===coopRuntime.reward.battleId))){toast('Waiting for both players’ rewards to save.');return true;}coopRuntime.reward=null;}
  coopRuntime.dirty=true;return false;
 }
 function coopRewardsPending(){return !!coopRuntime?.reward&&!coopWire.room.members.every(m=>(coopWire.room.receipts||[]).some(r=>r.user_id===m.user_id&&r.battle_id===coopRuntime.reward.battleId));}
@@ -1075,7 +1185,7 @@ async function coopSettle(snapshot=coopWire?.room?.snapshot){
   solo.coopSettlements??={};const previous=solo.coopSettlements[room]?.noncombat||0;
   solo.gold+=noncombat-previous;solo.coopSettlements[room]={noncombat};
   solo.life=coopRules.settleSharedLife(session.members,session.sharedBase,shared.life,cloud.user.id,level);
-  for(const f of shared.fighters.filter(f=>coopRuntime.owned.includes(f.id))){const own=solo.fighters.find(x=>x.id===f.id)||solo.town?.roster?.[f.id];if(own){own.hp=f.hp;own.level=f.level;own.xp=f.xp;own.ward=f.ward;}}
+  for(const f of shared.fighters.filter(f=>coopRuntime.owned.includes(f.id))){const own=solo.fighters.find(x=>x.id===f.id)||solo.town?.roster?.[f.id];if(own){own.hp=f.hp;own.level=f.level;own.xp=f.xp;own.skillUses=structuredClone(f.skillUses);own.ward=f.ward;}}
   solo.town??={};solo.town.fainted??={};for(const id of coopRuntime.owned){if(shared.town?.fainted?.[id]){solo.town.fainted[id]=structuredClone(shared.town.fainted[id]);for(const g of solo.inventory)if(g.equippedTo===id)g.equippedTo=null;}else delete solo.town.fainted[id];}
   if(coopLeader()&&shared.town){solo.town??={};for(const k of ['rescues','retry','message','trainingWins','encounters'])if(shared.town[k]!==undefined)solo.town[k]=structuredClone(shared.town[k]);}
   if(JSON.stringify(solo)===JSON.stringify(coopRuntime.solo))return;
@@ -1104,10 +1214,10 @@ function partyFinderBanner(){
 }
 function partyFinderModal(){const own=partyOffers.find(o=>o.own&&Date.parse(o.expires_at)>Date.now());return modalFrame('Find a Party',`<p>Invite online players to adventure with you. Each player brings two heroes. The first player to accept fills your party.</p>${!cloud?.user?lifeButton('modal','SIGN IN TO FIND A PARTY','data-modal="account"'):`<div class="actions">${lifeButton('coopAdvertise',own?'INVITATION SENT':'INVITE ONLINE PLAYERS','',!!own||!!coopWire?.room&&(!coopLeader()||coopWire.room.members.length!==1||coopWire.room.status!=='lobby'))}${own?lifeButton('coopCancelInvite','CANCEL INVITATION'):''}${lifeButton('coopRefreshInvites','REFRESH')}</div>${own?'<p role="status">Your invitation is visible to online players for five minutes. Keep the game open while waiting.</p>':''}<div class="rankings">${partyOffers.filter(o=>!o.own&&Date.parse(o.expires_at)>Date.now()).map(o=>`<article class="shopItem"><div class="grow"><strong>${esc(o.display_name)}</strong><p>Looking for one companion · two heroes each</p></div>${lifeButton('coopAcceptInvite','JOIN',`data-room="${esc(o.room_id)}"`,!!coopWire?.room)}</article>`).join('')||'<p>No other open invitations right now. Invite players and leave this screen open while you wait.</p>'}</div>`}${coopWire?.room?lifeButton('modal','MY PARTY','data-modal="coop"'):''}<p role="status">${esc(coopMessage||partyFinderMessage)}</p><p class="small">Players can join between encounters. Invitations never interrupt a battle or story. Guest players can sign in to join.</p>`);}
 
-function coopModal(){const r=coopWire?.room;return modalFrame('Adventure together · Two-player Co-op Beta',`<p>Each player brings two different heroes. The leader chooses the route; each player controls their own heroes. Rewards are shared equally and hero experience is doubled. Life-skill levels and supplies combine while teamed up.</p>${!cloud?.user?`${lifeButton('modal','SIGN IN TO PLAY TOGETHER','data-modal="account"')}<p>Guest play is always available solo.</p>`:!r?`<div class="actions">${cloud?.read('sarko-coop-recovery')?.user===cloud?.user?.id?lifeButton('coopResume','RECONNECT TO PARTY'):''}${lifeButton('coopCreate','CREATE PARTY')}${lifeButton('coopBrowse','FIND A PARTY')}<label for="coopInvite">Friend’s invitation code</label><input id="coopInvite" class="nameInput" maxlength="36" placeholder="Paste your friend’s invitation">${lifeButton('coopJoin','JOIN FRIEND')}</div>`:`<p>Party status: <strong>${esc(r.status)}</strong> · ${r.members.length}/2 players</p><label for="coopCode">Invitation code — share privately with your friend</label><input id="coopCode" class="nameInput" readonly value="${esc(r.invite)}"><div class="townRoster">${HEROES.map((h,id)=>{const taken=r.members.some(m=>m.user_id!==cloud.user.id&&m.loadout?.heroes.includes(id));const f=(coopRuntime?.solo||state).fighters.find(f=>f.id===id)||(coopRuntime?.solo||state).town?.roster?.[id];return `<button class="townHero ${coopPicks.includes(id)?'selected':''}" data-action="coopPick" data-id="${id}" ${taken||!f||f.hp<=0||coopRuntime?'disabled':''}><img src="${img(h.art+'.jpg')}" alt=""><span>${h.name}</span><small>${taken?'TEAMMATE’S HERO':!f?'Not recruited':f.hp<=0?'Fainted':coopPicks.includes(id)?'YOUR HERO':'LV '+f.level}</small></button>`;}).join('')}</div><p>${coopPicks.length}/2 chosen</p>${!coopRuntime?lifeButton('coopReady','READY WITH THESE HEROES','',coopPicks.length!==2):''}<div class="actions">${r.members.map((m,i)=>`<span>Player ${i+1}${m.user_id===cloud.user.id?' · You':''}${m.user_id===r.leader_id?' · Leader':''}${m.ready?' · Ready':''}</span>${coopLeader()&&m.user_id!==r.leader_id&&r.status!=='playing'?lifeButton('coopLeader','MAKE PLAYER '+(i+1)+' LEADER',`data-user="${m.user_id}"`):''}`).join('')}${coopLeader()?lifeButton('coopStart',coopRuntime?'RESUME TOGETHER':'START TOGETHER','',r.members.length!==2||r.members.some(m=>!m.ready)):''}${coopRuntime?lifeButton('coopPause','PAUSE PARTY'):''}${lifeButton('coopLeave','LEAVE PARTY')}</div>`}<p role="status">${esc(coopMessage)}</p><p class="small">Finish the current solo encounter before creating a party. Co-op follows the leader’s road; a guest’s solo campaign position is preserved. If either player disconnects, the party pauses.</p>`);}
+function coopModal(){const r=coopWire?.room;return modalFrame('Adventure together · Two-player Co-op Beta',`<p>Each player brings two different heroes. The leader chooses the route; each player controls their own heroes. Rewards are shared equally and team mastery is doubled. Life-skill levels and supplies combine while teamed up.</p>${!cloud?.user?`${lifeButton('modal','SIGN IN TO PLAY TOGETHER','data-modal="account"')}<p>Guest play is always available solo.</p>`:!r?`<div class="actions">${cloud?.read('sarko-coop-recovery')?.user===cloud?.user?.id?lifeButton('coopResume','RECONNECT TO PARTY'):''}${lifeButton('coopCreate','CREATE PARTY')}${lifeButton('coopBrowse','FIND A PARTY')}<label for="coopInvite">Friend’s invitation code</label><input id="coopInvite" class="nameInput" maxlength="36" placeholder="Paste your friend’s invitation">${lifeButton('coopJoin','JOIN FRIEND')}</div>`:`<p>Party status: <strong>${esc(r.status)}</strong> · ${r.members.length}/2 players</p><label for="coopCode">Invitation code — share privately with your friend</label><input id="coopCode" class="nameInput" readonly value="${esc(r.invite)}"><div class="townRoster">${HEROES.map((h,id)=>{const taken=r.members.some(m=>m.user_id!==cloud.user.id&&m.loadout?.heroes.includes(id));const f=(coopRuntime?.solo||state).fighters.find(f=>f.id===id)||(coopRuntime?.solo||state).town?.roster?.[id];return `<button class="townHero ${coopPicks.includes(id)?'selected':''}" data-action="coopPick" data-id="${id}" ${taken||!f||f.hp<=0||coopRuntime?'disabled':''}><img src="${img(h.art+'.jpg')}" alt=""><span>${h.name}</span><small>${taken?'TEAMMATE’S HERO':!f?'Not recruited':f.hp<=0?'Fainted':coopPicks.includes(id)?'YOUR HERO':'RESTED'}</small></button>`;}).join('')}</div><p>${coopPicks.length}/2 chosen</p>${!coopRuntime?lifeButton('coopReady','READY WITH THESE HEROES','',coopPicks.length!==2):''}<div class="actions">${r.members.map((m,i)=>`<span>Player ${i+1}${m.user_id===cloud.user.id?' · You':''}${m.user_id===r.leader_id?' · Leader':''}${m.ready?' · Ready':''}</span>${coopLeader()&&m.user_id!==r.leader_id&&r.status!=='playing'?lifeButton('coopLeader','MAKE PLAYER '+(i+1)+' LEADER',`data-user="${m.user_id}"`):''}`).join('')}${coopLeader()?lifeButton('coopStart',coopRuntime?'RESUME TOGETHER':'START TOGETHER','',r.members.length!==2||r.members.some(m=>!m.ready)):''}${coopRuntime?lifeButton('coopPause','PAUSE PARTY'):''}${lifeButton('coopLeave','LEAVE PARTY')}</div>`}<p role="status">${esc(coopMessage)}</p><p class="small">Finish the current solo encounter before creating a party. Co-op follows the leader’s road; a guest’s solo campaign position is preserved. If either player disconnects, the party pauses.</p>`);}
 function coopLoadout(){const solo=coopRuntime?.solo||state;const fighters=coopPicks.map(id=>solo.fighters.find(f=>f.id===id)||solo.town?.roster?.[id]);return structuredClone({heroes:coopPicks,fighters,inventory:solo.inventory.filter(g=>coopPicks.includes(g.equippedTo)),ranks:Object.fromEntries(Object.entries(solo.ranks).filter(([k])=>coopPicks.includes(Number(k.split('-')[0])))),life:solo.life||freshLife()});}
 async function coopConnect(){if(coopWire)return;if(!cloud?.user||!cloudApi)throw Error('Sign in first.');await cloud.flush();if(cloud.status!=='synced')throw Error('Sync your cloud saves before joining a party.');coopRules=await import('./coop-core.js');const {CoopClient}=await import('./coop-client.js');coopWire=new CoopClient({api:cloudApi,user:cloud.user,onRoom:coopRoomChanged,onError(error){if(coopRuntime)state.paused=true;coopMessage='Connection lost. Party paused; your solo save is safe.';if(modal==='coop')render();}});coopPollTimer=setInterval(async()=>{await coopWire?.poll();if(coopRuntime&&coopLeader()&&coopRuntime.dirty&&!coopRuntime.publishing&&!threeBusy)await coopPublish();},1500);}
-function coopSnapshot(){const keys=['handoffVersion','questSeed','campaignCompleted','campaignCycles','lostHeroes','haileyCooldown','haileyUsedBattle','gold','points','mode','difficulty','world','worldStage','cleared','regular','turn','actor','phase','paused','awaiting','chosen','fighters','inventory','ranks','enemy','battleId','loot','log','deck','bossDeck','arena','manual','mapView','helpQuest','helpResult','questsCompleted','life','town','gardenWave','rexRounds','training','campaignCarry','unlockedDifficulty','openingComplete','openingVersion','openingScene','openingPage','pendingStory','pendingScene','scenePage','storyChapter','bookChapters','malacharPhase','rexPhase','roadParty','bookGardenStarted','bookGardenComplete','bookRexWarning','bookFinalStarted','bookRestoration','bookCityComplete'];return {session:structuredClone(coopRuntime.session),seq:++coopRuntime.sequence,state:Object.fromEntries(keys.filter(k=>state[k]!==undefined).map(k=>[k,structuredClone(state[k])])),events:coopRuntime.events.splice(0),reward:coopRuntime.reward||null};}
+function coopSnapshot(){const keys=['mastery','masteryVersion','roadGroup','handoffVersion','questSeed','campaignCompleted','campaignCycles','lostHeroes','haileyCooldown','haileyUsedBattle','gold','points','mode','difficulty','world','worldStage','cleared','regular','turn','actor','phase','paused','awaiting','chosen','fighters','inventory','ranks','enemy','battleId','loot','log','deck','bossDeck','arena','manual','mapView','helpQuest','helpResult','questsCompleted','life','town','gardenWave','rexRounds','training','campaignCarry','unlockedDifficulty','openingComplete','openingVersion','openingScene','openingPage','pendingStory','pendingScene','scenePage','storyChapter','bookChapters','malacharPhase','rexPhase','roadParty','bookGardenStarted','bookGardenComplete','bookRexWarning','bookFinalStarted','bookRestoration','bookCityComplete'];return {session:structuredClone(coopRuntime.session),seq:++coopRuntime.sequence,state:Object.fromEntries(keys.filter(k=>state[k]!==undefined).map(k=>[k,structuredClone(state[k])])),events:coopRuntime.events.splice(0),reward:coopRuntime.reward||null};}
 async function coopPublish(){if(coopRuntime&&coopWire?.room?.snapshot?.seq)coopRuntime.sequence=Math.max(coopRuntime.sequence,coopWire.room.snapshot.seq);if(!coopRuntime||!coopLeader()||coopRuntime.publishing)return;coopRuntime.publishing=true;try{const snapshot=coopSnapshot(),ack=coopRuntime.ack.slice();coopRuntime.dirty=false;await coopWire.publish(snapshot,ack);coopRuntime.ack=coopRuntime.ack.filter(id=>!ack.includes(id));if(snapshot.reward)await coopClaim(snapshot.reward);await coopSettle(snapshot);}catch(e){state.paused=true;coopMessage=e.message;if(coopRuntime)coopRuntime.dirty=true;}finally{if(coopRuntime)coopRuntime.publishing=false;}}
 function coopRoomChanged(room){if(!room)return;if(!coopRuntime&&cloud?.user)localStorage.setItem('sarko-coop-recovery',JSON.stringify({user:cloud.user.id,room:room.id,solo:state}));if(coopRuntime&&room.status!=='playing')state.paused=true;
  if(!coopRuntime&&room.status==='playing'&&room.snapshot&&!coopLeader())coopEnter(room.snapshot);
@@ -1120,12 +1230,12 @@ async function coopClaim(reward){if(!coopRuntime||coopRuntime.claiming||coopRunt
  const offered=await cloudApi.reward(coopWire.room.id,reward.battleId);if(offered.claimed){if(!cloudValid(offered.payload))throw Error('Reconnect to recover the saved reward.');coopRuntime.solo=structuredClone(offered.payload.files.slots[offered.payload.files.active].state);saveFiles=structuredClone(offered.payload.files);localStorage.setItem(SAVE_KEY,JSON.stringify(saveFiles));cloud.record={revision:offered.revision,payload:offered.payload,dirty:false};cloud.put(cloud.key(),cloud.record);cloud.notify('synced');return;}
  const payload=structuredClone(cloud.record.payload),solo=structuredClone(coopRuntime.solo);solo.life=coopRules.settleSharedLife(coopRuntime.session.members,coopRuntime.sharedBase,reward.life||state.life,cloud.user.id,level);
  coopRules.applyCoopReward(solo,offered.reward,coopRuntime.owned,f=>Math.round(hero(f.id).hp*(1+.12*(f.level-1))));
- for(const f of (reward.fighters||state.fighters).filter(f=>coopRuntime.owned.includes(f.id))){const own=solo.fighters.find(x=>x.id===f.id)||solo.town?.roster?.[f.id];if(own){own.level=f.level;own.xp=f.xp;own.hp=f.hp;own.ward=f.ward;if(!f.hp){solo.town??={};solo.town.fainted??={};solo.town.fainted[f.id]={remaining:3};for(const g of solo.inventory)if(g.equippedTo===f.id)g.equippedTo=null;}} }
+ for(const f of (reward.fighters||state.fighters).filter(f=>coopRuntime.owned.includes(f.id))){const own=solo.fighters.find(x=>x.id===f.id)||solo.town?.roster?.[f.id];if(own){own.level=f.level;own.xp=f.xp;own.skillUses=structuredClone(f.skillUses);own.hp=f.hp;own.ward=f.ward;if(!f.hp){solo.town??={};solo.town.fainted??={};solo.town.fainted[f.id]={remaining:3};for(const g of solo.inventory)if(g.equippedTo===f.id)g.equippedTo=null;}} }
  if(coopLeader()&&reward.progress)Object.assign(solo,structuredClone(reward.progress));if(reward.helped)solo.questsCompleted=(coopRuntime.solo.questsCompleted||0)+1;
  payload.files.slots[payload.files.active].state=solo;
  const result=await cloudApi.reward(coopWire.room.id,reward.battleId,null,cloud.record.revision,payload);
  if(result.conflict)throw Error('Another device changed your save. Rewards are waiting safely; resolve cloud saves before collecting.');
- coopRuntime.solo=solo;saveFiles.slots[saveFiles.active].state=solo;localStorage.setItem(SAVE_KEY,JSON.stringify(saveFiles));cloud.record={revision:result.revision,payload,dirty:false};cloud.put(cloud.key(),cloud.record);cloud.notify('synced');coopMessage='Both players receive equal rewards · double hero XP. Your rewards are cloud saved.';
+ coopRuntime.solo=solo;saveFiles.slots[saveFiles.active].state=solo;localStorage.setItem(SAVE_KEY,JSON.stringify(saveFiles));cloud.record={revision:result.revision,payload,dirty:false};cloud.put(cloud.key(),cloud.record);cloud.notify('synced');coopMessage='Both players receive equal rewards · double team mastery. Your rewards are cloud saved.';
  }catch(e){coopMessage=e.message;state.paused=true;}finally{if(coopRuntime)coopRuntime.claiming=false;}}
 async function coopAction(action,button){if(coopWorking)return;coopWorking=true;coopMessage='';try{
  if(action==='coopBrowse'||action==='coopFind'){modal='partyFinder';await partyFinderPoll();if(action==='coopFind'&&cloud?.user)action='coopAdvertise';}
@@ -1148,8 +1258,8 @@ async function coopAction(action,button){if(coopWorking)return;coopWorking=true;
  if(action==='coopLeave'){if(coopRuntime?.settling||coopRuntime?.publishing)throw Error('Wait for shared progress to save.');if(coopRuntime&&coopLeader())await coopPublish();if(coopRuntime)await coopSettle();if(coopRuntime?.claiming)throw Error('Wait for your rewards to save.');if(coopRuntime?.reward&&!coopRuntime.solo.coopRewardIds?.includes(coopRuntime.reward.id))await coopClaim(coopRuntime.reward);if(coopRuntime?.reward&&!coopRuntime.solo.coopRewardIds?.includes(coopRuntime.reward.id))throw Error('Collect the pending reward before leaving.');await coopWire.command('leave');if(coopRuntime){state=coopRuntime.solo;coopRuntime=null;state.paused=true;close3D();save();}coopWire.stop();coopWire=null;clearInterval(coopPollTimer);localStorage.removeItem('sarko-coop-recovery');coopPicks=[];modal='coop';}
 }catch(e){coopMessage=e.message;}finally{coopWorking=false;render();}}
 
-function renderModal(){if(!modal)return '';if(modal==='healTarget')return healTargetModal();if(modal==='difficultySettings')return difficultyModal();if(modal==='menu')return organizedMenu();if(modal==='adventure')return adventureMenu();if(modal==='company')return companyMenu();if(modal==='partyFinder')return partyFinderModal();if(modal==='coop')return coopModal();if(modal==='account')return accountModal();if(modal==='guide')return supportGuide();if(modal==='report')return supportReport();if(modal==='help')return helpPanel();if(modal==='training')return trainingModal();if(modal==='town')return townModal();if(modal==='townGuild')return townGuildModal();if(modal==='townInn')return townInnModal();if(modal==='life')return lifeModal();if(modal==='opening')return openingModal();if(modal==='guildParty')return guildPartyModal();if(modal==='library')return bookLibrary();if(modal==='story')return storyModal();if(modal==='scene')return sceneModal();if(modal==='files')return filesModal();if(modal==='scores')return progressRankings();if(modal==='shop')return shopModal();if(modal==='forge')return forgeModalV2();if(modal==='church')return churchModal();if(modal==='tree')return treeModal();if(modal==='details')return detailsModal(selectedHero);if(modal==='enemy')return enemyModal();return '';}
-function render(){document.body.classList.toggle("sceneApp",!titleOpen);document.body.dataset.scene=state.awaiting?"journey":"battle";syncTitleTheme();partyFinderBanner();const previousControl=document.activeElement;const previousData=previousControl?.tagName==='BUTTON'?{...previousControl.dataset}:null;if(titleOpen){dialogueAudio?.pause();dialogueKey=null;$('#app').innerHTML=titleScreen()+((modal==='trailer'||modal==='titleNew')?titleModal():renderModal());syncTitleClip();titleThemeLabel();if(controllerActive){const old=previousData&&Object.keys(previousData).length?controllerButtons().find(b=>Object.entries(previousData).every(([k,v])=>b.dataset[k]===v)):null;(old||controllerDefault())?.focus({preventScroll:true});}return;}state.view3d=true;if(state.openingScene)modal='opening';else if(state.guildPicking)modal='guildParty';else if(state.openingVersion&&!state.openingComplete&&state.pendingStory&&state.world===0&&state.worldStage===0){state.pendingStory=false;beginOpeningScene('wake');}const focused=document.activeElement?.tagName==='BUTTON'?{...document.activeElement.dataset}:null;if(!modal&&state.phase==='battle'&&state.pendingStory&&!state.awaiting)modal='story';if(!modal&&helpBlocked())modal='help';const app=$('#app'),live=state;if(threeBusy&&threeFrame)state={...threeFrame,paused:threePaused};if(threeHost)threeHost.remove();if(serviceHost)serviceHost.remove();if(travelHost)travelHost.remove();app.innerHTML=`<main class="shell">${header()}${storyObjectiveBanner()}${state.phase==='selection'?selection():battle()}<footer class="footer">Sarko · Radiant Kingdom Studios · Free browser edition · Progress is saved on this device; rankings can be shared online.</footer></main>${renderModal()}`;state=live;if(canUse3D())sync3D();closeService3D();syncTravel3D();styleSceneModal();fitJourneyScene();syncDialogueAudio();playMusic();if(focused&&Object.keys(focused).length){const scope=modal?'#overlay button':'button';const matching=[...document.querySelectorAll(scope)].find(b=>!b.disabled&&Object.entries(focused).every(([k,v])=>b.dataset[k]===v));matching?.focus({preventScroll:true});}if(controllerActive&&!controllerButtons().includes(document.activeElement))controllerDefault()?.focus({preventScroll:true});}
+function renderModal(){if(!modal)return '';if(modal==='healTarget')return healTargetModal();if(modal==='difficultySettings')return difficultyModal();if(modal==='menu')return organizedMenu();if(modal==='adventure')return adventureMenu();if(modal==='company')return companyMenu();if(modal==='partyFinder')return partyFinderModal();if(modal==='coop')return coopModal();if(modal==='account')return accountModal();if(modal==='guide')return supportGuide();if(modal==='report')return supportReport();if(modal==='help')return helpPanel();if(modal==='training')return trainingModal();if(modal==='mastery')return masteryModal();if(modal==='town')return townModal();if(modal==='townGuild')return townGuildModal();if(modal==='townInn')return townInnModal();if(modal==='life')return lifeModal();if(modal==='opening')return openingModal();if(modal==='guildParty')return guildPartyModal();if(modal==='library')return bookLibrary();if(modal==='story')return storyModal();if(modal==='scene')return sceneModal();if(modal==='files')return filesModal();if(modal==='scores')return progressRankings();if(modal==='shop')return shopModal();if(modal==='forge')return forgeModalV2();if(modal==='church')return churchModal();if(modal==='tree')return treeModal();if(modal==='details')return detailsModal(selectedHero);if(modal==='enemy')return enemyModal();return '';}
+function render(){if(!threeBusy&&!threeLoading)advanceRoadGroup();document.body.classList.toggle("sceneApp",!titleOpen);document.body.dataset.scene=state.awaiting?"journey":"battle";syncTitleTheme();partyFinderBanner();const previousControl=document.activeElement;const previousData=previousControl?.tagName==='BUTTON'?{...previousControl.dataset}:null;if(titleOpen){dialogueAudio?.pause();dialogueKey=null;$('#app').innerHTML=titleScreen()+((modal==='trailer'||modal==='titleNew')?titleModal():renderModal());syncTitleClip();titleThemeLabel();if(controllerActive){const old=previousData&&Object.keys(previousData).length?controllerButtons().find(b=>Object.entries(previousData).every(([k,v])=>b.dataset[k]===v)):null;(old||controllerDefault())?.focus({preventScroll:true});}return;}state.view3d=true;if(state.openingScene)modal='opening';else if(state.guildPicking)modal='guildParty';else if(state.openingVersion&&!state.openingComplete&&state.pendingStory&&state.world===0&&state.worldStage===0){state.pendingStory=false;beginOpeningScene('wake');}const focused=document.activeElement?.tagName==='BUTTON'?{...document.activeElement.dataset}:null;if(!modal&&state.phase==='battle'&&state.pendingStory&&!state.awaiting)modal='story';if(!modal&&helpBlocked())modal='help';const app=$('#app'),live=state;if(threeBusy&&threeFrame)state={...threeFrame,paused:threePaused};if(threeHost)threeHost.remove();if(serviceHost)serviceHost.remove();if(travelHost)travelHost.remove();app.innerHTML=`<main class="shell">${header()}${storyObjectiveBanner()}${state.phase==='selection'?selection():battle()}<footer class="footer">Sarko · Radiant Kingdom Studios · Free browser edition · Progress is saved on this device; rankings can be shared online.</footer></main>${renderModal()}`;state=live;if(canUse3D())sync3D();closeService3D();syncTravel3D();styleSceneModal();fitJourneyScene();syncDialogueAudio();playMusic();if(focused&&Object.keys(focused).length){const scope=modal?'#overlay button':'button';const matching=[...document.querySelectorAll(scope)].find(b=>!b.disabled&&Object.entries(focused).every(([k,v])=>b.dataset[k]===v));matching?.focus({preventScroll:true});}if(controllerActive&&!controllerButtons().includes(document.activeElement))controllerDefault()?.focus({preventScroll:true});}
 function openModal(type){if(type!=='life')lifeRound=null;modal=type;if(state.phase==='battle'&&!state.awaiting)state.paused=true;save();render();if(type==='scores'){onlineScores.mode=state.mode;onlineScores.difficulty=state.difficulty||0;loadOnlineScores();}}
 function buy(index){if(state.phase!=='battle'||state.shopBought.includes(index))return;const offer=shopOffers()[index];if(!offer||state.gold<offer.price)return;state.gold-=offer.price;state.shopBought.push(index);state.inventory.push({id:newId(),kind:'Fruit',name:offer.name,attribute:offer.attribute,rarity:offer.rarity,bonus:offer.bonus,equippedTo:null,gem:null});save();render();toast(`${offer.name} Fruit purchased.`);}
 function forgeDonors(g,inventory=state.inventory){return inventory.filter(x=>x.kind==='Fruit'&&x.id!==g.id&&x.name===g.name&&x.rarity===g.rarity&&x.equippedTo===null&&!x.locked&&!x.gem).sort((a,b)=>a.bonus-b.bonus);}
@@ -1178,15 +1288,15 @@ function unsocket(){const g=state.inventory[selectedGear];if(!g?.gem)return;cons
 function equip(id,index){const g=state.inventory[index];if(!g||g.kind!=='Fruit')return;if(state.phase==='battle'&&state.fighters.some(f=>f.id===id&&f.hp===0))return toast('A fainted hero must recover for three battles before equipping fruit.');if(g.equippedTo===id)g.equippedTo=null;else{for(const x of state.inventory)if(x.kind==='Fruit'&&x.name===g.name&&x.equippedTo===id)x.equippedTo=null;g.equippedTo=id;}for(const f of state.fighters){const max=fighterStats(f).max;f.hp=Math.min(f.hp,max);}save();render();}
 function unequipAll(id){for(const g of state.inventory)if(g.kind==='Fruit'&&g.equippedTo===id)g.equippedTo=null;for(const f of state.fighters){const max=fighterStats(f).max;f.hp=Math.min(f.hp,max);}save();render();toast(`All fruit removed from ${hero(id).name}.`);}
 function upgrade(id,index){const f=fighterById(id);if(!f||!ensureLoadout(f).purchasedNodes.includes([0,1,3,5,7,9,11,13,15][index]))return;const rank=rankFor(id,index),cost=skillUpgradeCost(index,rank);if(rank>=5||state.points<1||state.gold<cost)return;state.points--;state.gold-=cost;state.ranks[`${id}-${index}`]=(state.ranks[`${id}-${index}`]||0)+1;save();render();toast(`${skillFor(id,index).name} upgraded.`);}
-document.addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(!button)return;const a=button.dataset.action,id=Number(button.dataset.id),index=Number(button.dataset.index);if((threeBusy||threeLoading)&&!['pause','music','skillPriority','priorityHero','fullscreen','handoffSkill','handoffHeal'].includes(a)){toast('Let the current move finish before changing gear or screens.');return;}if(handoffHandle(a,button))return;if(a.startsWith('coop')){coopAction(a,button);return;}if(coopRuntime&&coopIntercept(a,button))return;if(a==='menuCategory'){menuCategory=button.dataset.category;render();return;}if(a==='battleInfo'){battleInfoPanel=battleInfoPanel===button.dataset.panel?'':button.dataset.panel;render();return;}if(a.startsWith('cloud')){cloudAction(a);return;}if(supportHandle(a,index))return;if(forgeTutorialHandle(a))return;if(a==='fullscreen'){gameFullscreen();return;}if(a==='rankingName'){renameRankingPlayer();return;}if(a==='rankPage'){onlineScores.page=Math.max(0,index);loadOnlineScores();return;}if(a==='enterSurvival'){enterSharedSurvival();return;}if(a==='returnCampaign'){returnToCampaign();return;}if(helpHandle(a))return;if(openingAction(a,id))return;if((modal==='opening'||modal==='guildParty')&&a==='close')return;if(titleHandle(a))return;if(a==='trainingStart'){trainingStart(index);return;}if(a==='training'){modal='training';render();return;}if(a==='shareFile'){shareBackup(index);return;}if(townHandle(a,id,button.dataset.place))return;if(lifeHandle(a,index,button.dataset.item))return;if(a==='autoForge')autoForge();else if(a==='autoSocket')autoSocket();else if(a==='gearLock')toggleGearLock(index);else if(a==='autoEquip')autoEquipStrongest(id);else if(a==='gearPriority')toggleGearPriority(id,index);else if(a==='skillPriority')setSkillPriority(id,index);else if(a==='priorityHero'){selectedHero=id;render();}else if(a==='skipNarrative')finishNarrative(true);else if(a==='guidedStory')finishNarrative(false,true);else if(a==='endGuide'){state.guidedIntro=false;save();render();}else if(a==='pick')pickHero(id);else if(a==='mode')toggleMode();else if(a==='view')toggleView();else if(a==='mapView'){state.mapView=button.dataset.view;save();render();}else if(a==='basic')chooseManual(-1);else if(a==='manualSkill')chooseManual(index);else if(a==='start')startRun();else if(a==='startCampaign')startRun('campaign');else if(a==='difficulty'){if(index<=state.unlockedDifficulty){state.difficulty=index;save();render();}}else if(a==='continueStory')continueStory();else if(a==='continueScene')continueScene();else if(a==='pause'){pauseBattle();}else if(a==='next')nextFight();else if(a==='reset')resetRun();else if(a==='submit')submitScore();else if(a==='refreshScores')loadOnlineScores();else if(a==='scoreMode'){onlineScores.mode=button.dataset.mode;onlineScores.page=0;onlineScores.rows=[];loadOnlineScores();}else if(a==='scoreDifficulty'){onlineScores.difficulty=index;onlineScores.page=0;onlineScores.rows=[];loadOnlineScores();}else if(a==='modal')openModal(button.dataset.modal);else if(a==='close'){if(modal==='story')continueStory();else if(modal==='scene')continueScene();else{modal='';render();}}else if(a==='switchFile')switchFile(index);else if(a==='renameFile')renameFile(index);else if(a==='deleteFile')deleteFile(index);else if(a==='downloadFile')downloadFile(index);else if(a==='chooseImport')$(`#fileImport${index}`)?.click();else if(a==='details'){selectedHero=id;openModal('details');}else if(a==='heroTab'){selectedHero=id;render();}else if(a==='enemy')openModal('enemy');else if(a==='music')toggleMusic();else if(a==='buy')buy(index);else if(a==='refresh'){if(state.gold>=100){state.gold-=100;state.shopRevision++;state.shopBought=[];save();render();}}else if(a==='selectGear'){selectedGear=index;render();}else if(a==='selectGem'){selectedGem=index;render();}else if(a==='merge')merge();else if(a==='socket')socket();else if(a==='socketInto')socketInto(index);else if(a==='unsocket')unsocket();else if(a==='equip')equip(id,index);else if(a==='unequipAll')unequipAll(id);else if(a==='upgrade')upgrade(id,index);});
+document.addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(!button)return;const a=button.dataset.action,id=Number(button.dataset.id),index=Number(button.dataset.index);if((threeBusy||threeLoading)&&!['pause','music','skillPriority','priorityHero','fullscreen','handoffSkill','handoffHeal','handoffFocus'].includes(a)){toast('Let the current move finish before changing gear or screens.');return;}if(handoffHandle(a,button))return;if(a.startsWith('coop')){coopAction(a,button);return;}if(coopRuntime&&coopIntercept(a,button))return;if(a==='menuCategory'){menuCategory=button.dataset.category;render();return;}if(a==='battleInfo'){battleInfoPanel=battleInfoPanel===button.dataset.panel?'':button.dataset.panel;render();return;}if(a.startsWith('cloud')){cloudAction(a);return;}if(supportHandle(a,index))return;if(forgeTutorialHandle(a))return;if(a==='fullscreen'){gameFullscreen();return;}if(a==='rankingName'){renameRankingPlayer();return;}if(a==='rankPage'){onlineScores.page=Math.max(0,index);loadOnlineScores();return;}if(a==='enterSurvival'){enterSharedSurvival();return;}if(a==='returnCampaign'){returnToCampaign();return;}if(helpHandle(a,index))return;if(openingAction(a,id))return;if((modal==='opening'||modal==='guildParty')&&a==='close')return;if(titleHandle(a))return;if(a==='bossBegin'){beginRoadBoss();return;}if(a==='trainingZone'){trainingZone=index;render();return;}if(a==='trainingStart'){trainingStart(index,button.dataset.elite==='true');return;}if(a==='trainingExit'){exitTraining();return;}if(a==='training'){const needed=currentMasteryGate().find(skill=>skill.zoneIndex!==undefined);if(needed)trainingZone=needed.zoneIndex;openModal('training');return;}if(a==='shareFile'){shareBackup(index);return;}if(townHandle(a,id,button.dataset.place))return;if(lifeHandle(a,index,button.dataset.item))return;if(a==='autoForge')autoForge();else if(a==='autoSocket')autoSocket();else if(a==='gearLock')toggleGearLock(index);else if(a==='autoEquip')autoEquipStrongest(id);else if(a==='gearPriority')toggleGearPriority(id,index);else if(a==='skillPriority')setSkillPriority(id,index);else if(a==='priorityHero'){selectedHero=id;render();}else if(a==='skipNarrative')finishNarrative(true);else if(a==='guidedStory')finishNarrative(false,true);else if(a==='endGuide'){state.guidedIntro=false;save();render();}else if(a==='pick')pickHero(id);else if(a==='mode')toggleMode();else if(a==='view')toggleView();else if(a==='mapView'){state.mapView=button.dataset.view;save();render();}else if(a==='basic')chooseManual(-1);else if(a==='manualSkill')chooseManual(index);else if(a==='start')startRun();else if(a==='startCampaign')startRun('campaign');else if(a==='difficulty'){if(index<=state.unlockedDifficulty){state.difficulty=index;save();render();}}else if(a==='continueStory')continueStory();else if(a==='continueScene')continueScene();else if(a==='pause'){pauseBattle();}else if(a==='next')nextFight();else if(a==='reset')resetRun();else if(a==='submit')submitScore();else if(a==='refreshScores')loadOnlineScores();else if(a==='scoreMode'){onlineScores.mode=button.dataset.mode;onlineScores.page=0;onlineScores.rows=[];loadOnlineScores();}else if(a==='scoreDifficulty'){onlineScores.difficulty=index;onlineScores.page=0;onlineScores.rows=[];loadOnlineScores();}else if(a==='modal')openModal(button.dataset.modal);else if(a==='close'){if(modal==='story')continueStory();else if(modal==='scene')continueScene();else{modal='';render();}}else if(a==='switchFile')switchFile(index);else if(a==='renameFile')renameFile(index);else if(a==='deleteFile')deleteFile(index);else if(a==='downloadFile')downloadFile(index);else if(a==='chooseImport')$(`#fileImport${index}`)?.click();else if(a==='details'){selectedHero=id;openModal('details');}else if(a==='heroTab'){selectedHero=id;render();}else if(a==='enemy')openModal('enemy');else if(a==='music')toggleMusic();else if(a==='buy')buy(index);else if(a==='refresh'){if(state.gold>=100){state.gold-=100;state.shopRevision++;state.shopBought=[];save();render();}}else if(a==='selectGear'){selectedGear=index;render();}else if(a==='selectGem'){selectedGem=index;render();}else if(a==='merge')merge();else if(a==='socket')socket();else if(a==='socketInto')socketInto(index);else if(a==='unsocket')unsocket();else if(a==='equip')equip(id,index);else if(a==='unequipAll')unequipAll(id);});
 document.addEventListener('change',event=>{const input=event.target.closest('[data-import-slot]');if(input){importFile(Number(input.dataset.importSlot),input.files?.[0]);input.value='';}});
 document.addEventListener('contextmenu',event=>{const card=event.target.closest('[data-action="details"]');if(card){event.preventDefault();selectedHero=Number(card.dataset.id);openModal('details');}});
-document.addEventListener('keydown',event=>{if(globalThis.sarkoIntroPlaying)return;if(event.key==='Escape'&&(modal==='opening'||modal==='guildParty'))return;if(event.key==='Escape'&&modal){if(modal==='story')continueStory();else if(modal==='scene')continueScene();else{modal='';render();}}else if(event.key===' '&&state.phase==='battle'&&!modal){event.preventDefault();pauseBattle();}});
+document.addEventListener('keydown',event=>{if(globalThis.sarkoIntroPlaying)return;if(event.key==='Escape'&&(modal==='opening'||modal==='guildParty'))return;if(event.key==='Escape'&&modal){if(modal==='life')document.querySelector('.lifePictureHeader button')?.click();else if(modal==='story')continueStory();else if(modal==='scene')continueScene();else{modal='';render();}}else if(event.key===' '&&state.phase==='battle'&&!modal){event.preventDefault();pauseBattle();}});
 document.addEventListener('click',event=>{if(event.target?.id==='overlay'){if(modal==='story')continueStory();else if(modal==='scene')continueScene();else{modal='';render();}}});
 fetch('assets-3d.json').then(r=>r.json()).then(manifest=>{threeManifest=manifest;state.view3d=true;if(!canUse3D())threeFailure='Arena assets unavailable';render();}).catch(()=>{threeFailure='Arena assets unavailable';render();});
 let controllerActive=false,padPrevious=[],padDirection=0,padNextMove=0;
 function controllerButtons(){const scope=padKeyboardOpen()?'#controllerKeyboard ':globalThis.sarkoIntroPlaying?'#studioIntro ':modal?'#overlay ':'';return [...document.querySelectorAll(scope+'button:not(:disabled),'+scope+'input:not(:disabled):not([readonly]):not([type=file]):not([type=hidden]),'+scope+'textarea:not(:disabled),'+scope+'summary,'+scope+'[data-dialogue-next]')].filter(b=>b.getClientRects().length&&!b.closest('[hidden]'));}
-function controllerDefault(){const all=controllerButtons();const chat=all.find(b=>b.hasAttribute('data-dialogue-next'));if(chat)return chat;return (modal==='opening'?all.find(b=>b.dataset.action==='openingNext'):modal==='guildParty'?all.find(b=>b.dataset.action==='guildPick'):modal==='story'?all.find(b=>b.dataset.action==='continueStory'):modal==='scene'?all.find(b=>b.dataset.action==='continueScene'):modal==='life'?all.find(b=>['lifeLessonDone','lifeAct','lifeStart'].includes(b.dataset.action)):null)||all[0];}
+function controllerDefault(){const all=controllerButtons();const chat=all.find(b=>b.hasAttribute('data-dialogue-next'));if(chat)return chat;return (modal==='opening'?all.find(b=>b.dataset.action==='openingNext'):modal==='guildParty'?all.find(b=>b.dataset.action==='guildPick'):modal==='story'?all.find(b=>b.dataset.action==='continueStory'):modal==='scene'?all.find(b=>b.dataset.action==='continueScene'):modal==='life'?all.find(b=>['lifeLessonDone','lifeAct','lifeStart','lifeAnswer'].includes(b.dataset.action)):null)||all[0];}
 function pollController(){
  const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);if(!pad){padPrevious=[];padDirection=0;return;}
  const pressed=i=>!!pad.buttons[i]?.pressed,edge=i=>pressed(i)&&!padPrevious[i];
@@ -1195,7 +1305,7 @@ function pollController(){
  const all=controllerButtons(),now=performance.now();if(direction||pad.buttons.some(b=>b.pressed)){controllerActive=true;document.body.classList.add("controllerMode");}
  if(direction&&(direction!==padDirection||now>=padNextMove)){controllerActive=true;const at=all.indexOf(document.activeElement);all[at<0?(direction>0?0:all.length-1):(at+direction+all.length)%all.length]?.focus();padNextMove=now+(direction!==padDirection?320:150);}
  if(edge(0)){controllerActive=true;const button=all.includes(document.activeElement)?document.activeElement:controllerDefault();button?.focus();if(button?.matches('input,textarea'))openPadKeyboard(button);else button?.click();}
- if(edge(1)){if(padKeyboardOpen())closePadKeyboard();else if(globalThis.sarkoIntroPlaying)document.querySelector('#startupSkip')?.click();else if(modal==='opening'){if(state.openingPage>0){state.openingPage--;save();render();}}else if(modal)document.querySelector('#overlay [data-action="close"]')?.click();}
+ if(edge(1)){if(padKeyboardOpen())closePadKeyboard();else if(globalThis.sarkoIntroPlaying)document.querySelector('#startupSkip')?.click();else if(modal==='opening'){if(state.openingPage>0){state.openingPage--;save();render();}}else if(modal==='life')document.querySelector('.lifePictureHeader button')?.click();else if(modal)document.querySelector('#overlay [data-action="close"]')?.click();}
  if(edge(9)&&!titleOpen&&!globalThis.sarkoIntroPlaying&&state.phase==='battle'&&!modal&&!state.awaiting)pauseBattle();
  padDirection=direction;padPrevious=pad.buttons.map(b=>!!b.pressed);
 }
@@ -1226,9 +1336,11 @@ function bookAdvance(key){
  if(key==='departure'){finishGuildDeparture();return true;}
  if(key==='fractures'){startGardenWave(0);return true;}
  if(key==='surrender'){startGardenWave(1);return true;}
+ if(key===masteryBeforeBossScene('Rex Draconum')&&state.rexPhase==='final'){beginOpeningScene('kingLies');return true;}
+ if(key===MASTERY_GARDEN_RETREAT){beginOpeningScene('rexArrival');return true;}
  if(key==='rexArrival'){startRexDemonstration();return true;}
  if(key==='breath'){returnFromBookBattle();state.bookGardenComplete=true;state.pendingStory=true;modal='story';return true;}
- if(key==='kingLies'){state.bookRexWarning=true;state.paused=false;return true;}
+ if(key==='kingLies'){state.bookRexWarning=true;if(state.rexPhase==='final')beginOpeningScene('finalStand');else state.paused=false;return true;}
  if(key==='finalStand'){state.paused=false;return true;}
  if(key==='restoration'){for(const f of state.fighters){if(f.permanentlyLost||state.lostHeroes?.includes(f.id))continue;f.hp=fighterStats(f).max;delete townData().fainted[f.id];}state.rexPhase='final';state.paused=false;note('The company is restored. Finish the battle together.');return true;}
  if(key==='cityPurpose'){townArchive();const ids=state.roadParty||state.chosen.slice(0,4);state.chosen=ids;state.fighters=ids.map(id=>townData().roster[id]||storyFighter(id));state.bookCityComplete=true;state.bookChapters=17;state.rexPhase=null;state.phase='over';state.paused=true;state.openingScene=null;modal='';return true;}
@@ -1236,16 +1348,41 @@ function bookAdvance(key){
 }
 function finishGuildDeparture(){const ids=state.roadParty||[0,2,3,5];townArchive();state.fighters=ids.map(id=>townData().roster[id]||storyFighter(id));state.chosen=ids;state.malacharPhase=null;state.rexPhase=null;state.openingComplete=true;state.pendingStory=true;state.awaiting=true;modal='story';note('The guild has become a family. The road to the Heavenly City begins.');}
 function beginGardenJourney(){state.bookGardenStarted=true;state.bookBattleReturn={enemy:state.enemy,world:state.world,worldStage:state.worldStage,regular:state.regular,awaiting:state.awaiting,chosen:[...state.chosen],fighters:JSON.parse(JSON.stringify(state.fighters)),battleId:state.battleId};townArchive();state.fighters=HEROES.map((_,id)=>townData().roster[id]||storyFighter(id));state.chosen=state.fighters.map(f=>f.id);state.malacharPhase='garden';beginOpeningScene('gardenInvite');}
-function startGardenWave(index){close3D();state.gardenWave=index;state.malacharPhase='garden-'+index;const b=index===0?BOSSES[0]:index===1?MIDWORLD_BOSSES[3]:BOSSES[6],level=Math.max(8,...state.fighters.map(f=>f.level));const hp=index===2?1500:900;state.enemy={...b,boss:true,bossId:b.name,name:'BOSS · '+b.name,world:0,level,hp,max:hp,attack:index===2?35:27,guard:10,baseGuard:10,move:0};syncEnemyKit(state.enemy);state.awaiting=false;state.paused=false;state.actor=0;state.turn=0;state.battleId=newId();for(const f of state.fighters){f.hp=Math.max(f.hp,Math.round(fighterStats(f).max*.6));f.last=Array(8).fill(-100);}note(index===2?'Malachar faces the reunited company beneath the silver tree.':'Malachar sends an allied boss. Keep the guild together.');}
+
+function startGardenWave(index){
+  close3D();
+  state.gardenWave=index;
+  state.malacharPhase='garden-'+index;
+  const type=index===0?'Shadowthorn':'HollowWretch';
+  state.enemy=makeMasteryEnemy(type,0,{elite:true});
+  state.enemy.hp=state.enemy.max=240;
+  state.awaiting=false;
+  state.paused=false;
+  state.actor=0;
+  state.turn=0;
+  state.battleId=newId();
+  for(const f of state.fighters){if(!f.permanentlyLost)f.hp=Math.max(f.hp,Math.round(fighterStats(f).max*.6));f.last=Array(9).fill(-100);}
+  note('Malachar sends a corrupted creature into the garden. Keep the guild together.');
+}
+
 function startRexDemonstration(){close3D();state.malacharPhase=null;state.rexPhase='demonstration';state.rexRounds=0;const b=BOSSES[7];state.enemy={...b,boss:true,bossId:b.name,name:'Rex Draconum · overwhelming arrival',world:0,level:20,hp:99999,max:99999,attack:45,guard:40,baseGuard:40,move:0};syncEnemyKit(state.enemy);state.awaiting=false;state.paused=false;state.actor=0;state.turn=0;state.battleId=newId();note('Rex cannot be defeated here. Protect one another for two enemy turns until he withdraws.');}
 function returnFromBookBattle(){const original=state.bookBattleReturn;if(!original)return;townArchive();Object.assign(state,original);state.bookBattleReturn=null;state.fighters=state.chosen.map(id=>townData().roster[id]||storyFighter(id));for(const f of state.fighters){if(f.permanentlyLost||state.lostHeroes?.includes(f.id))continue;f.hp=fighterStats(f).max;delete townData().fainted[f.id];}state.malacharPhase=null;state.rexPhase=null;state.paused=true;state.actor=0;state.turn=0;close3D();}
+
 function bookVictory(){
- if(state.malacharPhase?.startsWith('garden-')){townBattleFinished();townBossWon();state.gold+=100;state.loot=[];addLoot('Fruit');addLoot('Gem');unlockBookChapter();if(state.gardenWave===0)beginOpeningScene('surrender');else if(state.gardenWave===1)startGardenWave(2);else{state.malacharPhase=null;beginOpeningScene('rexArrival');}save();return true;}
- return false;
+  if(!state.malacharPhase?.startsWith('garden-'))return false;
+  townBattleFinished();
+  awardMastery(state.enemy);
+  state.gold+=60;
+  state.loot=[];
+  addLoot('Fruit');
+  if(state.gardenWave===0)beginOpeningScene('surrender');
+  else{state.malacharPhase='garden-retreat';beginOpeningScene(MASTERY_GARDEN_RETREAT);}
+  save();
+  return true;
 }
+
 function bookEnemyTurn(){if(state.rexPhase==='demonstration'){state.rexRounds=(state.rexRounds||0)+1;state.enemy.hp=state.enemy.max;if(state.rexRounds>=2){state.paused=true;beginOpeningScene('rexAfter');}}}
 function bookBattleCheck(){if(state.rexPhase==='demonstration'){state.enemy.hp=Math.max(1,state.enemy.hp);return;}if(state.rexPhase==='final'&&!state.bookRestoration&&state.enemy.hp<=state.enemy.max*.5){state.bookRestoration=true;state.enemy.hp=Math.max(1,state.enemy.hp);state.rexPhase='restoration';beginOpeningScene('restoration');}}
-function bookEncounterStart(){if(state.mode!=='campaign'||!state.openingComplete)return;if(state.world===6&&state.worldStage===9&&!state.bookRexWarning){const b=BOSSES[7];Object.assign(state.enemy,{...b,boss:true,bossId:b.name,name:'BOSS · Rex Draconum · canyon challenge'});syncEnemyKit(state.enemy);beginOpeningScene('kingLies');}if(state.world===6&&state.worldStage===19&&!state.bookFinalStarted){state.bookFinalStarted=true;state.rexPhase='final';state.roadParty=[...state.chosen];townArchive();state.fighters=HEROES.map((_,id)=>townData().roster[id]||storyFighter(id));state.chosen=state.fighters.map(f=>f.id);state.fighters.forEach(f=>f.hp=fighterStats(f).max);beginOpeningScene('finalStand');}}
 
 let titleOpen=true,titleClipTimer=null;
 let titleTheme=null,titleThemeWanted=musicOn,titleThemePending=false;
@@ -1271,31 +1408,216 @@ function titleModal(){if(modal==='trailer')return modalFrame('Sarko · official 
 function titleHandle(a){if(a==='titleSettings'){menuCategory='settings';openModal('menu');return true;}if(a==='titleTheme'){titleThemeWanted=!!titleTheme?.paused;musicOn=titleThemeWanted;localStorage.setItem('sarko-music',musicOn?'on':'off');syncTitleTheme();return true;}if(a==='title'){document.querySelector('#music')?.pause();titleOpen=true;state.paused=true;modal='';close3D();save();render();return true;}if(a==='titleContinue'){titleOpen=false;modal='';state.paused=true;render();return true;}if(a==='titleNew'){modal='titleNew';render();return true;}if(a==='titleConfirmNew'){titleOpen=false;state.campaignReturn=null;state.campaignCarry=null;state.difficulty=0;resetRun();startRun('campaign');save();return true;}if(a==='titleTrailer'){modal='trailer';render();return true;}return false;}
 async function shareBackup(index){const slot=saveFiles.slots[index];if(!slot)return;save();const name=`Sarko-${slot.name.replace(/[^a-z0-9-]+/gi,'-')}.json`,file=new File([JSON.stringify({app:'Sarko Guild Card Arena',version:1,name:slot.name,state:slot.state})],name,{type:'application/json'});try{if(globalThis.sarkoNative){await globalThis.sarkoNative.shareBackup(name,await file.text());return;}if(navigator.canShare?.({files:[file]})){await navigator.share({title:'Sarko saved-game backup',text:'Keep this Sarko backup safe. Import it from Save Files to restore the adventure.',files:[file]});return;}}catch(e){if(e.name==='AbortError')return;if(globalThis.sarkoNative){toast('Sharing was cancelled or unavailable. Your saved game is still safe on this device.');return;}}downloadFile(index);toast('Backup downloaded. Attach the JSON file to an email to keep or share it.');}
 
-function trainingRemember(){if(state.training||state.enemy?.boss||state.malacharPhase||state.rexPhase)return;const t=townData();t.encounters??=[];const key=`${state.mode}:${state.enemy.world}:${state.mode==='campaign'?state.worldStage:state.cleared}:${state.enemy.type}`;if(!t.encounters.some(e=>e.key===key))t.encounters.push({key,enemy:JSON.parse(JSON.stringify(state.enemy)),stage:state.mode==='campaign'?state.worldStage:state.regular});}
-function trainingModal(){const t=townData();return modalFrame('Guild training · familiar encounters',`<p>Replay a regular monster you have already defeated. Bosses cannot be replayed. Training grants experience and gold, but removes the guaranteed treasure from the normal reward roll. It does not advance the map, score, story or boss unlocks. Training battles count toward fainting recovery.</p><div class="townRoster">${(t.encounters||[]).map((e,i)=>`<button class="townHero" data-action="trainingStart" data-index="${i}"><img src="${img(enemyArt(e.enemy))}" alt="${esc(e.enemy.name)}"><span>${esc(e.enemy.name)} · LV ${e.enemy.level}</span><small>${WORLD_NAMES[e.enemy.world]} · practice encounter</small></button>`).join('')||'<p>Defeat a regular monster to unlock its training encounter.</p>'}</div>${lifeButton('town','FIRST LIGHT')}`);}
-function trainingStart(index){const e=townData().encounters?.[index];if(!e||e.enemy.boss||state.training||state.malacharPhase||state.rexPhase||state.openingScene||!state.awaiting||!state.fighters.some(f=>f.hp>0))return toast('Choose a rested party and finish the story encounter first.');state.training={enemy:state.enemy,world:state.world,worldStage:state.worldStage,regular:state.regular,awaiting:state.awaiting,pendingStory:state.pendingStory,pendingScene:state.pendingScene,battleId:state.battleId};state.enemy=JSON.parse(JSON.stringify(e.enemy));state.enemy.hp=state.enemy.max;state.enemy.move=0;state.enemy.guard=state.enemy.baseGuard??state.enemy.guard;state.world=e.enemy.world;state.worldStage=e.stage;state.regular=e.stage;state.pendingStory=false;state.pendingScene=null;state.awaiting=false;state.paused=true;state.actor=0;state.turn=0;state.battleId=newId();for(const f of state.fighters){f.last=Array(8).fill(-100);f.ward=false;}close3D();modal='';save();render();}
-function trainingRestore(){const original=state.training;if(!original)return;Object.assign(state,original);state.training=null;state.paused=true;state.actor=0;state.turn=0;for(const f of state.fighters){f.last=Array(8).fill(-100);f.ward=false;}close3D();}
-function trainingVictory(){const enemy=state.enemy;townBattleFinished();state.gold+=Math.round((24+enemy.level*10)*2.25*(1+state.chosen.reduce((n,id)=>n+fruitBonus(id,'Goodness'),0)));state.loot=[];if(Math.random()<.44)addLoot('Fruit');if(Math.random()<.18)addLoot('Gem');const t=townData();t.trainingWins=(t.trainingWins||0)+1;if(t.trainingWins%2===0)state.points++;for(const f of state.fighters){if(f.hp<=0)continue;f.xp+=Math.round(experienceScale(state.difficulty)*(22+enemy.level*7)*(typeof coopRuntime!=='undefined'&&coopRuntime?2:1)*(1+fruitBonus(f.id,'Joy')));while(f.xp>=60+f.level*30){f.xp-=60+f.level*30;f.level++;f.hp=fighterStats(f).max;}}if(state.life)expireMeals(state.life);townArchive();const loot=state.loot.map(g=>g.name).join(', ');trainingRestore();t.message=`Training complete: ${enemy.name}. Experience and gold earned. ${loot?'Extra treasure: '+loot+'.':'No bonus treasure this time.'} The guaranteed treasure is omitted on replays.`;modal='town';save();}
 
-// First Light: illustrated services, persistent reserves, and recoverable fainting.
+let trainingZone=0;
+
+function enemyHabitat(enemy){
+  if(!enemy)return null;
+  return enemy.boss?BOSS_HABITATS[enemy.bossId]:MONSTER_HABITATS[enemy.type];
+}
+
+function trainingModal(){
+  const zone=TRAINING_ZONES[trainingZone]||TRAINING_ZONES[0];
+  const skills=MONSTER_SKILLS.filter(s=>s.zoneIndex===trainingZone);
+  return modalFrame('First Light Training Grounds', `
+    <section class="mastery-zone" style="--habitat:url('${zone.art}')">
+      <div class="mastery-scene-head"><h2>${esc(zone.name)}</h2><p>${esc(zone.trait)}</p></div>
+      <nav class="mastery-zones" aria-label="Training grounds">${TRAINING_ZONES.map((z,i)=>lifeButton('trainingZone',z.name,`data-index="${i}" aria-pressed="${i===trainingZone}"`)).join('')}</nav>
+      <div class="mastery-creatures">${skills.map(skill=>{
+        const idx=MONSTER_SKILLS.indexOf(skill);
+        const rank=masteryRank(companyMastery(),skill.id);
+        const count=companyMastery().creature[skill.id];
+        const habitat=MONSTER_HABITATS[skill.id];
+        return `<article class="mastery-choice" style="--habitat:url('${habitat.art}')">
+          <img src="${img(enemyArt({type:skill.id}))}" alt="">
+          <div><h3>${esc(skill.monster)}</h3><p>${esc(habitat.name)} · ${esc(skill.name)}</p></div>
+          <span>${rank?'Rank '+rank:'Unlocks at 10 credits'} · ${count}/100</span>
+          <div class="actions">${lifeButton('trainingStart','STANDARD · +1',`data-index="${idx}"`)}
+          ${lifeButton('trainingStart','ELITE · +2',`data-index="${idx}" data-elite="true"`)}</div>
+        </article>`;
+      }).join('')}</div>
+      <p class="mastery-explainer">All grounds are open. Elites are twice as large and strong. Rested companions recover after each training win.</p>
+    </section>
+    <div class="actions">${lifeButton('town','FIRST LIGHT')}${lifeButton('modal','TEAM MASTERY','data-modal="mastery"')}</div>`);
+}
+
+function trainingStart(index,elite=false){
+  const skill=MONSTER_SKILLS[index];
+  if(!skill||state.training||state.openingScene||state.guildPicking||state.malacharPhase||state.rexPhase||
+      coopRuntime||!state.fighters.some(f=>f.hp>0))return toast('Choose a rested party and finish the current story scene first.');
+  const zone=TRAINING_ZONES[skill.zoneIndex];
+  trainingZone=skill.zoneIndex;
+  state.training={zoneIndex:skill.zoneIndex,original:Object.fromEntries(
+    ['enemy','world','worldStage','regular','awaiting','pendingStory','pendingScene','battleId','roadGroup','phase','actor','turn','loot'].map(key=>[key,state[key]])
+  )};
+  state.enemy=makeMasteryEnemy(skill.id,zone.world,{elite,zone});
+  state.roadGroup=null;
+  state.phase='battle';
+  state.pendingStory=false;
+  state.pendingScene=null;
+  state.awaiting=false;
+  state.paused=false;
+  state.actor=0;
+  state.turn=0;
+  state.battleId=newId();
+  for(const f of state.fighters){f.last=Array(9).fill(-100);f.ward=false;}
+  close3D();
+  modal='';
+  save();
+  render();
+}
+
+function trainingRestore(){
+  const training=state.training;
+  if(!training)return;
+  Object.assign(state,training.original||training);
+  state.training=null;
+  state.paused=true;
+  for(const f of state.fighters){f.last=Array(9).fill(-100);f.ward=false;}
+  close3D();
+}
+
+function exitTraining(){
+  if(!state.training)return;
+  trainingRestore();
+  modal='training';
+  save();
+  render();
+}
+
+function trainingVictory(){
+  const enemy=state.enemy;
+  townBattleFinished();
+  awardMastery(enemy);
+  state.gold+=Math.round((enemy.elite?32:16)*2.25);
+  state.loot=[];
+  if(Math.random()<.44)addLoot('Fruit');
+  if(Math.random()<.12)addLoot('Gem');
+  if(state.life)expireMeals(state.life);
+  for(const f of state.fighters)if(f.hp>0)f.hp=fighterStats(f).max;
+  townArchive();
+  townData().message=`Training complete: ${enemy.name}. +${enemy.elite?2:1} mastery credits.`;
+  trainingRestore();
+  modal='training';
+  if(state.masteryScenes?.length)state.masteryReturn='training';
+  if(!nextMasteryScene())save();
+}
+
+function masteryRequirementText(enemy){
+  const required=unmetMastery(companyMastery(),enemy,state.malacharPhase);
+  if(!required.length)return '<p>Your company is ready.</p>';
+  return `<ul class="mastery-requirements">${required.map(skill=>{
+    const count=skill.id===STARTER.id?companyMastery().kills:companyMastery().creature[skill.id];
+    const max=skill.id===STARTER.id?DOVE_MAX_CREDITS:100;
+    return `<li><b>${esc(skill.name)}</b> · Rank ${masteryRank(companyMastery(),skill.id)}/10 · ${Math.min(count,max)}/${max} credits${skill.zone?' · '+esc(skill.zone):' · Any monster'}</li>`;
+  }).join('')}</ul>`;
+}
+
+function bossGateScreen(){
+  const enemy=state.enemy;
+  const place=enemyHabitat(enemy);
+  const ready=currentMasteryGate().length===0;
+  return `<section class="mastery-zone mastery-gate" style="--habitat:url('${place?.art||'assets/World-Earth.jpg'}')">
+    <article class="mastery-scene-head">
+      <span class="eyebrow">${esc(place?.name||'The road to the Heavenly City')}</span>
+      <h2>${esc(enemy.bossId)}</h2>
+      ${ready?'<p>The guardian awaits.</p>':'<p>Naomi sees an opening. Reach rank 10 in the required team skills to pass.</p>'+masteryRequirementText(enemy)}
+      <div class="actions">${ready?lifeButton('bossBegin','FACE THE GUARDIAN'):lifeButton('training','TRAIN THE COMPANY')}
+      ${lifeButton('modal','TEAM MASTERY','data-modal="mastery"')}</div>
+    </article>
+  </section>`;
+}
+
+function masteryModal(){
+  const progress=companyMastery();
+  return modalFrame('Team Mastery',`
+    <p>Every companion shares these skills. Win monster encounters to unlock and strengthen them. Elites count twice.</p>
+    <div class="mastery-book">${MASTERY_SKILLS.map(skill=>{
+      const starter=skill.id===STARTER.id;
+      const rank=masteryRank(progress,skill.id),max=starter?DOVE_MAX_CREDITS:100;
+      const count=Math.min(max,starter?progress.kills:progress.creature[skill.id]);
+      return `<article class="mastery-entry"><h3>${esc(skill.name)}</h3>
+      <p>${esc(skill.description)}</p><p>${rank?'Rank '+rank:'Locked'} · ${count}/${max} credits</p>
+      <progress max="${max}" value="${count}" aria-label="${esc(skill.name)} credits"></progress>
+      <small>${starter?'Any monster':esc(skill.monster)+' · '+esc(skill.zone)} · Counters ${esc(skill.boss)}</small></article>`;
+    }).join('')}</div>${lifeButton('training','TRAINING GROUNDS','',!state.fighters.length)}`);
+}
+
+function cityEpilogue(){
+  return `<section class="mastery-zone mastery-gate" style="--habitat:url('assets/book/city-gates-anatomy-v3.png')">
+    <article class="mastery-scene-head"><h2>The Heavenly City</h2><p>The company has reached the gates together. The book ends here.</p>
+    <div class="actions">${modeSwitchButton()}${lifeButton('training','TRAINING GROUNDS')}
+    ${lifeButton('modal','BOOK LIBRARY','data-modal="library"')}</div></article></section>`;
+}
+
+function needsBossBriefing(){
+  return state.phase==='battle'&&!state.awaiting&&state.enemy?.boss&&!state.enemy.briefed&&
+    !state.openingScene&&!state.malacharPhase&&state.rexPhase!=='demonstration';
+}
+
+function beginRoadBoss(){
+  if(!needsBossBriefing()||currentMasteryGate().length)return;
+  state.enemy.briefed=true;
+  if(state.mode==='campaign'&&state.world===6&&state.worldStage===21&&state.enemy.bossId==='Rex Draconum'){
+    state.bookFinalStarted=true;
+    state.rexPhase='final';
+    state.roadParty=[...state.chosen];
+    townArchive();
+    state.fighters=HEROES.map((_,id)=>townData().roster[id]||storyFighter(id));
+    state.chosen=state.fighters.map(f=>f.id);
+    state.fighters.forEach(f=>{if(!f.permanentlyLost)f.hp=fighterStats(f).max;});
+    beginOpeningScene(masteryBeforeBossScene('Rex Draconum'));
+  }else{
+    const key=masteryBeforeBossScene(state.enemy.bossId);
+    if(STORY_OPENING[key])beginOpeningScene(key);
+    else state.paused=false;
+  }
+  save();
+  render();
+}
+
+function migrateMasterySave(save){
+  save.mastery=masteryProgress(save.mastery);
+  if(save.masteryVersion===1)return;
+  save.masteryVersion=1;
+  if(save.training){const old=save.training.original||save.training;Object.assign(save,old);save.training=null;}
+  if(save.mode==='campaign'||save.campaignReturn){
+    const campaign=save.campaignReturn||save;
+    const stage=campaign.worldStage;
+    if(stage>=20)campaign.worldStage=stage+2;
+    else if(stage>=10)campaign.worldStage=stage+(stage===19&&campaign.enemy?.boss?2:1);
+    else if(stage===9&&campaign.enemy?.boss&&!campaign.awaiting)campaign.worldStage=10;
+    if(campaign.world===6&&campaign.worldStage===10&&campaign.enemy?.bossId==='Rex Draconum'){
+      const dawn=BOSSES[8];
+      Object.assign(campaign.enemy,{...dawn,bossId:dawn.name,name:'BOSS · '+dawn.name,briefed:false});
+      syncEnemyKit(campaign.enemy);
+      if(campaign.openingScene==='kingLies'){campaign.openingScene=null;campaign.openingPage=0;}
+      campaign.bookRexWarning=false;
+    }
+    save.mastery.given=save.phase!=='selection'&&(campaign.cleared>0||campaign.churchTutorialDone||campaign.openingComplete);
+    // Keep access to bosses an older save has already reached.
+    for(let world=0;world<=campaign.world;world++){
+      for(const at of world===0?[10]:[10,21]){
+        if(world===campaign.world&&at>campaign.worldStage)continue;
+        const boss=campaignBoss(world,at);
+        const skill=MONSTER_SKILLS.find(entry=>entry.boss===boss.name);
+        if(skill)save.mastery.creature[skill.id]=100;
+        if(boss.name===STARTER.boss)save.mastery.kills=Math.max(save.mastery.kills,DOVE_MAX_CREDITS);
+      }
+    }
+  }
+  for(const fighter of [...(save.fighters||[]),...Object.values(save.town?.roster||{})]){
+    fighter.level=1;
+    fighter.xp=0;
+  }
+}
+
 let townPicks=[];
 const TOWN_PLACES=[
  ['fish','Fishing pond',16,22,0],['mine','Crystal mine',87,17,3],['guild','Guild hall',50,42],['inn','Lantern Inn',24,47],['church','Church',76,37],['shop','Market',47,71],['forge','Forge',76,72],['wood','Legendary grove',16,76,2],['tree','Fruit of the Spirit',30,88],['rankings','Rankings board',60,59]
 ];
-const BOSS_COUNTERS={
- 'Stoneheart Warden':{ids:[4,7],mechanic:'Living stone armor',hint:'Amaya’s precision or Isaac’s heavy hammer can break its stone armor.'},
- 'Tidebound Oracle':{ids:[5],mechanic:'Veil of tides',hint:'Naomi reads the tidal rhythm. Bring her crossbow and counsel to expose the Oracle.'},
- 'Frostveil Warden':{ids:[6],mechanic:'Whiteout veil',hint:'Hailey’s celestial bow finds its mark through the whiteout.'},
- 'Thunderstone Colossus':{ids:[7],mechanic:'Storm shell',hint:'Isaac can ground the storm with his fortress stance and war hammer.'},
- 'Cinder Crown':{ids:[0,8],mechanic:'Consuming embers',hint:'Sarko’s protection or Grace’s radiant support can hold back the consuming embers.'},
- 'Malachar':{ids:[1,8],mechanic:'Shadow mantle',hint:'Levi’s formation or Grace’s heavenly light can break the shadow mantle.'},
- 'Rex Draconum':{ids:[1],mechanic:'Royal dominion',hint:'Levi’s formation is the key to resisting Rex’s royal dominion.'}
-};
+
 function townData(){return state.town??={roster:{},fainted:{},battles:0,rescues:0,bossWins:[],message:'',retry:false};}
-function townBossRule(){if(!state.enemy?.boss||state.malacharPhase)return null;return bossAdvice(state.enemy.bossId);}
-function townCounterPresent(rule=townBossRule()){return !rule||state.fighters.some(f=>f.hp>0&&rule.ids.includes(f.id));}
-function legacyTownDamage(hit){return Math.max(1,Math.round(hit*(townCounterPresent()?1:.28)));}
-function legacyTownRemaining(id){return Math.max(0,townData().fainted[id]?.remaining||0);}
 function townArchive(){const t=townData();for(const f of state.fighters){if(f.hp<=0&&!t.fainted[f.id])townFaint(f.id);t.roster[f.id]=JSON.parse(JSON.stringify(f));}}
 function legacyTownFaint(id){const t=townData();if(!t.fainted[id])t.fainted[id]={remaining:3,battle:state.battleId};note(`${hero(id).name} has fainted and must sit out the next 3 battles.`);}
 function legacyTownBattleFinished(){const t=townData();t.battles++;for(const [id,f]of Object.entries(t.fainted)){if(f.battle===state.battleId)continue;if(--f.remaining<=0){delete t.fainted[id];const fighter=t.roster[id];if(fighter)fighter.hp=fighterStats(fighter).max;const active=state.fighters.find(f=>f.id===Number(id));if(active)active.hp=fighterStats(active).max;note(`${hero(Number(id)).name} has recovered at First Light.`);}}townArchive();}
@@ -1306,12 +1628,12 @@ function townPartySize(){return state.mode==='campaign'&&state.openingVersion&&!
 function townNeedsPatrol(){return HEROES.filter((_,id)=>!townRemaining(id)).length<4||!townGuildAllowed()&&state.fighters.filter(f=>f.hp>0&&!townRemaining(f.id)).length<townPartySize();}
 function townGuildAllowed(){return state.phase!=='selection'&&(state.awaiting||townData().retry)&&(state.mode!=='campaign'||!state.openingVersion||state.openingComplete);}
 function townSpot(place){const [id,name,x,y,skill]=place,locked=skill!==undefined&&!unlocked(lifeData(),skill)||id==='guild'&&!townGuildAllowed();return `<button class="townSpot ${locked?'locked':''}" style="left:${x}%;top:${y}%" data-action="townPlace" data-place="${id}" aria-label="${name}${locked?' · locked':''}"><span>${name}</span>${locked?'<small>LOCKED</small>':''}</button>`;}
-function townModal(){const t=townData();return modalFrame('First Light',`<p>Swipe or drag to explore. Tap a building to visit. Gold: <strong>${state.gold}</strong>${state.gold<0?' · Rescue debt: future earnings repay it.':''}</p>${t.message?`<p class="townNotice" role="status">${esc(t.message)}</p>`:''}<div class="townMapWrap"><div class="townMap"><img src="assets/illustrations/first-light-town.jpg" alt="First Light town with a guild hall, inn, church, market, forge, pond, crystal mine and legendary forest">${TOWN_PLACES.map(townSpot).join('')}</div></div><p class="small">All six life skills are available from the start. Practise to unlock better materials and recipes. New guild recruits begin at level 1; returning recruits keep their training.</p>${t.retry?`<div class="actions"><input id="scoreName" class="nameInput" maxlength="30" placeholder="Your high-score name" value="${esc(state.playerName)}"><button class="button" data-action="submit" ${state.scoreSent?'disabled':''}>${state.scoreSent?'SCORE SAVED':'SAVE SCORE'}</button></div><p>Choose a rested team at the Guild Hall, then return to the same encounter.</p>${lifeButton('townRetry','RETURN TO ENCOUNTER','',state.fighters.filter(f=>f.hp>0&&!townRemaining(f.id)).length<townPartySize())}`:''}`);}
-function townGuildModal(){const t=townData();return modalFrame('Guild Hall · assemble your company',`${lifeButton('coopFind','FIND A PARTY')}<p>Invite online players to join your adventure.</p><p>Select four rested heroes. New recruits start at level 1. Returning heroes keep their levels, skills and health. Swapping does not heal a hero. Your journey and inventory continue.</p><div class="townRoster">${HEROES.map((h,id)=>{const locked=id===1&&state.mode==='campaign'&&state.openingVersion&&!state.openingComplete,remaining=townRemaining(id),f=t.roster[id];return `<button class="townHero ${townPicks.includes(id)?'selected':''}" data-action="townPick" data-id="${id}" ${remaining||locked?'disabled':''}><img src="${img(h.art+'.jpg')}" alt="${h.name}"><span>${h.name} · LV ${f?.level||1}</span><small>${locked?'Not yet met':remaining?`FAINTED · ${remaining} battles remaining`:townPicks.includes(id)?'IN PARTY':f?'Rested reserve':'New recruit'}</small></button>`;}).join('')}</div><button class="townServiceImage" data-action="training"><img src="assets/book/training.jpg" alt="Guild practice grounds"><span>Training grounds · replay defeated monsters</span></button><p>${townPicks.length}/4 selected</p>${lifeButton('townConfirm','SET OUT TOGETHER','',townPicks.length!==4)}${lifeButton('town','BACK TO TOWN')}`);}
+function townModal(){const t=townData();return modalFrame('First Light',`<p>Swipe or drag to explore. Tap a building to visit. Gold: <strong>${state.gold}</strong>${state.gold<0?' · Rescue debt: future earnings repay it.':''}</p>${t.message?`<p class="townNotice" role="status">${esc(t.message)}</p>`:''}<div class="townMapWrap"><div class="townMap"><img src="assets/illustrations/first-light-town.jpg" alt="First Light town with a guild hall, inn, church, market, forge, pond, crystal mine and legendary forest">${TOWN_PLACES.map(townSpot).join('')}</div></div><p class="small">All six life skills are available from the start. Practise to unlock better materials and recipes. Team skills are shared by all guild recruits.</p>${t.retry?`<div class="actions"><input id="scoreName" class="nameInput" maxlength="30" placeholder="Your high-score name" value="${esc(state.playerName)}"><button class="button" data-action="submit" ${state.scoreSent?'disabled':''}>${state.scoreSent?'SCORE SAVED':'SAVE SCORE'}</button></div><p>Choose a rested team at the Guild Hall, then return to the same encounter.</p>${lifeButton('townRetry','RETURN TO ENCOUNTER','',state.fighters.filter(f=>f.hp>0&&!townRemaining(f.id)).length<townPartySize())}`:''}`);}
+function townGuildModal(){const t=townData();return modalFrame('Guild Hall · assemble your company',`${lifeButton('coopFind','FIND A PARTY')}<p>Invite online players to join your adventure.</p><p>Select four rested heroes. All recruits share the company’s mastery. Returning heroes keep their personal skills and equipment. Swapping does not heal a hero. Your journey and inventory continue.</p><div class="townRoster">${HEROES.map((h,id)=>{const locked=id===1&&state.mode==='campaign'&&state.openingVersion&&!state.openingComplete,remaining=townRemaining(id),f=t.roster[id];return `<button class="townHero ${townPicks.includes(id)?'selected':''}" data-action="townPick" data-id="${id}" ${remaining||locked?'disabled':''}><img src="${img(h.art+'.jpg')}" alt="${h.name}"><span>${h.name}</span><small>${locked?'Not yet met':remaining?`FAINTED · ${remaining} battles remaining`:townPicks.includes(id)?'IN PARTY':f?'Rested reserve':'New recruit'}</small></button>`;}).join('')}</div><button class="townServiceImage" data-action="training"><img src="assets/book/training.jpg" alt="Guild practice grounds"><span>Training grounds · practise team skills</span></button><p>${townPicks.length}/4 selected</p>${lifeButton('townConfirm','SET OUT TOGETHER','',townPicks.length!==4)}${lifeButton('town','BACK TO TOWN')}`);}
 function legacyTownInnModal(){const t=townData(),rest=25+10*(state.world||0),allUnavailable=townNeedsPatrol();return modalFrame('Lantern Inn',`${lifeButton('coopBrowse','FIND ONLINE PARTIES')}${lifeButton('coopFind','INVITE PLAYERS TO MY PARTY')}<div class="townInterior"><img src="assets/illustrations/life-skills.jpg" alt="First Light inn and cooking hearth"><button data-action="lifeTab" data-index="1" class="townInteriorSpot">Cooking hearth${unlocked(lifeData(),1)?'':' · LOCKED'}</button></div><p>Rest heals your conscious party. Fainted heroes recover after three other battles; ordinary rest does not skip that recovery.</p>${lifeButton('townRest',`REST · ${rest} GOLD`,'',state.gold<rest)}${allUnavailable?`<p>Too few rested heroes remain. The rescue company can cover three patrol battles while your heroes recover. No loot, experience, boss unlocks or score are awarded for these patrols.</p>${lifeButton('townPatrol','REST WHILE THE GUILD COVERS 3 PATROLS')}`:''}<h3>Recovery ward</h3>${Object.entries(t.fainted).map(([id,f])=>`<p>${hero(Number(id)).name}: ${f.permanent?'permanently lost':`fainted · ${f.remaining} battles remaining`}</p>`).join('')||'<p>Everyone is ready for adventure.</p>'}${lifeButton('town','BACK TO TOWN')}`);}
 function townVisit(id){if(id==='rankings'){openModal('scores');return;}if(id==='guild'){if(!townGuildAllowed())return toast('Locked · meet the guild first, and visit between battles.');townArchive();townPicks=state.chosen.filter(id=>!townRemaining(id));modal='townGuild';render();return;}if(id==='inn'){modal='townInn';render();return;}if(['fish','mine','wood'].includes(id)){lifeOpen({fish:0,mine:3,wood:2}[id]);return;}if(['shop','church','forge','tree'].includes(id))openModal(id);}
 function townConfirm(){if(state.malacharPhase||state.rexPhase||!townGuildAllowed())return;if(townPicks.length!==4||townPicks.some(id=>townRemaining(id)))return;townArchive();const t=townData();for(const g of state.inventory)if(g.equippedTo!==null&&!townPicks.includes(g.equippedTo))g.equippedTo=null;state.chosen=[...townPicks];state.fighters=townPicks.map(id=>JSON.parse(JSON.stringify(t.roster[id]||townNewFighter(id))));for(const f of state.fighters){f.hp=Math.min(f.hp,fighterStats(f).max);f.last=Array(8).fill(-100);f.ward=false;}selectedHero=state.chosen[0];state.actor=0;manualChoice=null;state.paused=true;if(threeView||threeHost)close3D();state.battleId=newId();modal='town';save();render();}
-function townRescue(){const t=townData();townBattleFinished();t.rescues++;const fee=80+20*(state.world||0)+10*Math.max(1,state.enemy?.level||1);state.gold-=fee;state.paused=true;state.awaiting=true;t.retry=true;const hint=townBossRule()?.hint;t.message=`Your company has fainted. Another guild team rescues you and brings you back to First Light to rest. Rescue payment: ${fee} gold.${state.gold<0?' Your balance is negative; future earnings will repay the guild.':''}${hint?' Boss hint: '+hint:''}`;note(t.message);modal='town';save();}
+function townRescue(){const t=townData();townBattleFinished();t.rescues++;const fee=80+20*(state.world||0)+10*Math.max(1,state.enemy?.level||1);state.gold-=fee;state.paused=true;state.awaiting=true;t.retry=true;const required=unmetMastery(companyMastery(),state.enemy,state.malacharPhase);const hint=required.length?'Train '+required.map(s=>s.name).join(', ')+' to rank 10.':null;t.message=`Your company has fainted. Another guild team rescues you and brings you back to First Light to rest. Rescue payment: ${fee} gold.${state.gold<0?' Your balance is negative; future earnings will repay the guild.':''}${hint?' Boss hint: '+hint:''}`;note(t.message);modal='town';save();}
 function townHandle(a,id,place){
  if(a==='town'){townOpen();return true;}if(a==='townPlace'){townVisit(place);return true;}if(a==='townPick'){if(townRemaining(id))return true;if(townPicks.includes(id))townPicks=townPicks.filter(x=>x!==id);else if(townPicks.length<4)townPicks.push(id);render();return true;}if(a==='townConfirm'){townConfirm();return true;}
  if(a==='townRest'){const fee=25+10*(state.world||0);if(state.gold>=fee){state.gold-=fee;state.fighters.filter(f=>f.hp>0).forEach(f=>f.hp=fighterStats(f).max);townArchive();save();render();}return true;}
@@ -1366,8 +1688,8 @@ function buyIngredient(life,id,gold){const info=item(id);if(!info?.buy||gold<inf
 function eatMeal(life,id,hero,hp,max){const info=item(id);if(!id.startsWith('meal-')||!info||!(life.bag[id]>0)||hp<=0)return null;life.bag[id]--;life.buffs[hero]={kind:info.bonus,power:info.power,victories:3};return {hp:Math.min(max,hp+info.heal),healed:Math.min(max-hp,info.heal)};}
 function expireMeals(life){for(const [id,buff]of Object.entries(life.buffs))if(--buff.victories<=0)delete life.buffs[id];}
 
-let lifeTab=0,lifeRound=null,lifeLesson=false,lifeResult='',lifeQuestion=0,lifeFeedback='';
-const LIFE_SCENERY=['assets/illustrations/neighbour-marra-v1.jpg','assets/illustrations/neighbour-ruthen-v1.jpg','assets/illustrations/neighbour-elian-v1.jpg','assets/illustrations/life-mining-v1.jpg','assets/Guild-Forge.jpg','assets/Guild-Church.jpg'];
+let lifeTab=0,lifeRound=null,lifeLesson=false,lifeResult='',lifeQuestion=0,lifeFeedback='',lifeSupplies=false;
+const LIFE_SCENERY=['assets/illustrations/neighbour-marra-v1.jpg','assets/illustrations/life-skills.jpg','assets/illustrations/neighbour-elian-v1.jpg','assets/illustrations/life-mining-v1.jpg','assets/Guild-Forge.jpg','assets/Guild-Church.jpg'];
 function lifeData(){
  if(!state.life)state.life=freshLife();
  if(state.mode==='campaign'&&state.openingComplete&&state.openingVersion){state.life.malachar=true;state.life.bosses=Math.max(1,state.life.bosses||0);state.life.worlds=Math.max(state.life.worlds,state.world||0);}
@@ -1375,30 +1697,60 @@ function lifeData(){
 }
 function lifeBonus(id,kind){const b=state.life?.buffs?.[id];return b?.kind===kind&&b.victories>0?b.power:0;}
 function lifeButton(action,label,extra='',disabled=false){return `<button class="button" data-action="${action}" ${extra} ${disabled?'disabled':''}>${label}</button>`;}
-function lifeOpen(index){if(!SKILLS[index])return;lifeRound=null;lifeResult='';lifeTab=index;lifeLesson=!lifeData().seen.includes(index);modal='life';state.paused=true;save();render();}
+function lifeOpen(index){if(!SKILLS[index])return;lifeRound=null;lifeResult='';lifeSupplies=false;lifeTab=index;lifeLesson=!lifeData().seen.includes(index);modal='life';state.paused=true;save();render();}
 function lifeStart(tier){const l=lifeData();lifeRound=startActivity(l,lifeTab,tier);if(!lifeRound)return toast('Check your level and ingredients.');lifeQuestion=Math.floor(Math.random()*Math.min(QUESTIONS.length,level(l.xp[5])+1));lifeFeedback='';lifeRound.answers=[0,1,2];for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[lifeRound.answers[i],lifeRound.answers[j]]=[lifeRound.answers[j],lifeRound.answers[i]];}lifeResult='';save();render();document.querySelector('#lifeAction, [data-action=lifeAnswer]')?.focus();}
 function lifeFinish(){const reward=claimActivity(lifeData(),lifeRound);if(reward){lifeResult=`${item(reward.id).name} × ${reward.count} · +${reward.xp} ${SKILLS[lifeTab]} XP`;save();}else if(lifeRound?.phase==='lost')lifeResult='Try again. Watch the timing and tension carefully.';render();}
-function lifeAct(){if(!lifeRound)return;const hits=lifeRound.hits,misses=lifeRound.misses,perfect=lifeRound.perfect;actActivity(lifeRound);lifeFeedback=lifeRound.misses>misses?'Miss — take your time and try the green band.':lifeRound.perfect>perfect?'Perfect timing!':lifeRound.hits>hits?'Good work — keep your rhythm.':'';if(['won','lost'].includes(lifeRound.phase))lifeFinish();else render();}
+function lifeAct(){
+ const round=lifeRound;
+ if(!round||['waiting','won','lost'].includes(round.phase))return;
+ if(round.skill===1&&round.step===2&&round.time<2)return;
+ const now=performance.now();
+ if(now-(round.lastInputAt??-Infinity)<120)return;
+ round.lastInputAt=now;
+ const {hits,misses,perfect}=round;
+ actActivity(round);
+ lifeFeedback=round.misses>misses?'Miss. Aim for the green band.':round.perfect>perfect?'Perfect timing!':round.hits>hits?'Good timing.':'';
+ if(['won','lost'].includes(round.phase))lifeFinish();
+ else refreshLifeHud();
+}
 function lifeAnswer(answer){if(!lifeRound||lifeRound.claimed||lifeRound.skill!==5||lifeRound.phase!=='active')return;lifeRound.phase=answer===0?'won':'lost';lifeFinish();}
 function lifeInventory(selling=false){const l=lifeData();return `<div class="inventory">${Object.entries(l.bag).filter(([id,n])=>n>0&&item(id)).map(([id,n])=>{const info=item(id);return `<div class="shopItem"><div class="grow"><strong>${esc(info.name)} × ${n}</strong><p>${info.heal?`Heals ${info.heal} HP · +${Math.round(info.power*100)}% ${info.bonus} for 3 victories.`:''} Sell value: ${info.sell} gold</p></div>${selling?lifeButton('lifeSell','SELL ONE',`data-item="${id}"`):id.startsWith('meal-')?lifeButton('lifeEat','FEED SELECTED HERO',`data-item="${id}"`):''}</div>`;}).join('')||'<p>No supplies yet. Complete a life-skill activity to earn some.</p>'}</div>`;}
 function lifeShop(){return `<section class="panel panelpad"><h3>Life-skill supplies & sales</h3><p>Buy cooking ingredients, or sell your catches, meals and crafted supplies.</p><div class="actions">${['grain','herbs'].map(id=>lifeButton('lifeBuy',`BUY ${id.toUpperCase()} · 10 GOLD`,`data-item="${id}"`,state.gold<10)).join('')}</div>${lifeInventory(true)}</section>`;}
-function lifeModal(){const l=lifeData(),allowed=unlocked(l,lifeTab),lv=level(l.xp[lifeTab]);
- const head=`<div class="lifeBanner lifeArt${lifeTab}" style="background-image:linear-gradient(0deg,#071829dd,#07182922),url('${LIFE_SCENERY[lifeTab]}')"><h2>${SKILLS[lifeTab]}</h2><span>Level ${lv} · ${l.xp[lifeTab]} total XP</span></div>${lifeButton('town','FIRST LIGHT')}`;
- if(!allowed)return modalFrame('Life skills',head+`<p class="empty">${lifeTab===0?'Fishing is LOCKED. Defeat Malachar in the story, or your first Survival boss.':SKILLS[lifeTab]+' is LOCKED. Defeat '+Math.max(1,lifeTab+1-(l.bosses||0))+' more bosses after fishing opens.'}</p><p>Fishing → Cooking → Woodcutting → Mining → Forging → Wisdom. No beast taming.</p>`);
- if(lifeLesson)return modalFrame(SKILLS[lifeTab]+' · First lesson',head+`<div class="narrativeSpeech"><img src="${img('Diago.jpg')}" alt="Diago"><div><span class="eyebrow">Diago · your guild mentor</span><p>${LESSONS[lifeTab]}</p></div></div><div data-dialogue-audio="life-${lifeTab}"></div>${lifeButton('lifeLessonDone','LET’S BEGIN')}`);
- let activity='';
- if(lifeRound&&!['won','lost'].includes(lifeRound.phase)){
- const a=lifeRound,steps=a.skill===1?['CHOP','ADD','WAIT','FLIP','REMOVE']:['HEAT','HAMMER','HAMMER','HAMMER','QUENCH'];
- activity=`<div class="lifePlay activityScene lifeSkill${lifeTab}" style="background-image:linear-gradient(#071829bb,#071829ef),url('${LIFE_SCENERY[lifeTab]}')"><h3 id="lifeStatus">${lifeStatusText()}</h3><div class="lifeMeter"><span class="lifeSafe"></span><i id="lifeMarker"></i></div><progress id="lifeProgress" max="1" value="${a.progress}"></progress><p id="lifeHint"></p>${lifeFeedback?`<p class="lifeFeedback" role="status">${esc(lifeFeedback)}</p>`:''}${a.skill===5?`<h3>${QUESTIONS[lifeQuestion][0]}</h3><p>${QUESTIONS[lifeQuestion][4]}</p><div class="actions">${(a.answers||[0,1,2]).map(i=>lifeButton('lifeAnswer',QUESTIONS[lifeQuestion][i+1],`data-index="${i}"`)).join('')}</div>`:lifeButton('lifeAct',a.skill===0?'CAST / HOOK / TOGGLE REEL':a.skill===1||a.skill===4?steps[Math.min(a.step,4)]:'STRIKE', 'id="lifeAction"')}<p>${[1,4].includes(a.skill)?'Ingredients are used when you start; leaving forfeits them. ':''}Click / tap the action button or press Xbox A. ${a.skill===0?'Toggle reeling and resting to stay in the green band.':'Three misses ends the attempt.'}</p>${lifeButton('lifeCancel','LEAVE ACTIVITY')}</div>`;
- }else{
- const max=lifeTab<2?9:lifeTab===5?1:3;
- activity=`${lifeResult?`<p role="status" class="lifeReward">${lifeResult}</p>`:''}<div class="shopGrid">${Array.from({length:max},(_,i)=>{const name=lifeTab===0?FISH[i]:lifeTab===1?MEALS[i]:lifeTab===2?item('wood-'+i).name:lifeTab===3?item('ore-'+i).name:lifeTab===4?item('ingot-'+i).name:'Scripture study',req=requiredLevel(lifeTab,i),parts=Object.entries(ingredients(lifeTab,i));return `<div class="panel panelpad"><h3>${name}</h3><p>Level ${req}${parts.length?' · '+parts.map(([id,n])=>`${n} ${item(id).name} (${l.bag[id]||0} owned)`).join(' + '):''}</p>${lifeTab===1?`<p>Heals ${item('meal-'+i).heal} HP · ${item('meal-'+i).bonus} bonus</p>`:''}${lifeButton('lifeStart',lv<req?'LEVEL '+req+' REQUIRED':'START',`data-index="${i}"`,lv<req||!canCraft(l,lifeTab,i))}</div>`;}).join('')}</div>`;
- }
- return modalFrame('Guild life skills',head+activity+`<div class="actions">${lifeButton('lifeTutorial','READ THE LESSON')}${lifeButton('town','FIRST LIGHT')}</div><h3>Meals & supplies</h3><p>Choose who eats a meal. Food heals conscious heroes; fainted heroes need three battles to recover. New bonuses replace old ones.</p>${tabs()}<p>Selected: ${hero(state.chosen.includes(selectedHero)?selectedHero:state.chosen[0]??0).name}</p>${lifeInventory()}`);
+function lifeModal(){
+ const life=lifeData(),skill=SKILLS[lifeTab],rank=level(life.xp[lifeTab]);
+ const active=lifeRound&&!['won','lost'].includes(lifeRound.phase)?lifeRound:null;
+ const names=[FISH,MEALS,['wood-0','wood-1','wood-2'].map(id=>item(id).name),['ore-0','ore-1','ore-2'].map(id=>item(id).name),['ingot-0','ingot-1','ingot-2'].map(id=>item(id).name),['Scripture study']][lifeTab];
+ const choices=names.map((name,id)=>{
+  const need=Object.entries(ingredients(lifeTab,id)).map(([itemId,count])=>`${item(itemId).name} ${life.bag[itemId]||0}/${count}`);
+  const meal=lifeTab===1?item('meal-'+id):null;
+  if(meal)need.push(`Heals ${meal.heal} HP · ${meal.bonus} bonus`);
+  const required=requiredLevel(lifeTab,id);
+  return {id,name,requirements:need.join(' · '),level:required,locked:rank<required,missing:!canCraft(life,lifeTab,id)};
+ });
+ const question=active?.skill===5?{
+  prompt:QUESTIONS[lifeQuestion][0],citation:QUESTIONS[lifeQuestion][4],
+  answers:active.answers.map(id=>({id,label:QUESTIONS[lifeQuestion][id+1]}))
+ }:null;
+ return renderLifeScene({tab:lifeTab,skill,art:LIFE_SCENERY[lifeTab],level:rank,xp:life.xp[lifeTab]||0,
+  locked:unlocked(life,lifeTab)?'':`${skill} opens after more boss victories.`,
+  lesson:lifeLesson?LESSONS[lifeTab]:'',portrait:img('Diago.jpg'),round:active,
+  marker:active?meter(active):0,status:lifeStatusText(),feedback:lifeFeedback,question,choices,result:lifeResult,
+  supplies:lifeSupplies?`<p>Choose a hero and a meal to heal and grant a bonus for three victories.</p>${tabs()}<p>Selected: ${esc(hero(state.chosen.includes(selectedHero)?selectedHero:state.chosen[0]??0).name)}</p>${lifeInventory()}`:'',
+  button:lifeButton,escape:esc});
 }
 function lifeStatusText(){const a=lifeRound;if(!a)return '';if(a.skill===5)return 'Read, reflect, and choose your answer';if(a.skill===0)return {cast:'Cast your line',waiting:'Wait for a bite…',bite:'BITE! Hook it now!',reel:a.reel?'Reeling · watch tension':'Resting · line tension easing'}[a.phase]||a.phase;return `Step ${a.step+1} · ${a.hits} good hits · ${a.misses}/3 misses`;}
-function lifeTick(){if(modal!=='life'||lifeLesson||!lifeRound||document.hidden)return;const a=lifeRound;if(['won','lost'].includes(a.phase))return;tickActivity(a,.05);if(['won','lost'].includes(a.phase)){lifeFinish();return;}const status=document.querySelector('#lifeStatus'),marker=document.querySelector('#lifeMarker'),progress=document.querySelector('#lifeProgress'),hint=document.querySelector('#lifeHint'),button=document.querySelector('#lifeAction');if(status)status.textContent=lifeStatusText();if(marker)marker.style.left=((a.skill===0?a.tension:meter(a))*100)+'%';if(progress)progress.value=a.skill===0?a.progress:a.hits/(a.skill===4?5:a.skill===1?4:3);if(hint)hint.textContent=a.skill===0?`Tension ${Math.round(a.tension*100)}% · Catch ${Math.round(a.progress*100)}%`:a.skill===1&&a.step===2?`Let it cook: ${Math.max(0,2-a.time).toFixed(1)} seconds`:'Strike in the green zone';if(button&&a.skill===0)button.textContent={cast:'CAST',waiting:'WAIT…',bite:'HOOK NOW',reel:a.reel?'REST LINE':'REEL IN'}[a.phase];}
+function refreshLifeHud(){
+ const round=lifeRound;
+ if(round)updateLifeSceneHud({round,marker:meter(round),status:lifeStatusText(),feedback:lifeFeedback});
+}
+function lifeTick(){
+ if(modal!=='life'||lifeLesson||!lifeRound||document.hidden||['won','lost'].includes(lifeRound.phase))return;
+ tickActivity(lifeRound,.05);
+ if(['won','lost'].includes(lifeRound.phase))lifeFinish();
+ else refreshLifeHud();
+}
 function lifeHandle(action,index,itemId){
+ if(action==='lifeSupplies'){lifeSupplies=!lifeSupplies;render();return true;}
  if(action==='lifeTab'){lifeOpen(index);return true;}if(action==='lifeLessonDone'){if(!lifeData().seen.includes(lifeTab))lifeData().seen.push(lifeTab);lifeLesson=false;save();render();return true;}if(action==='lifeTutorial'){lifeRound=null;lifeLesson=true;render();return true;}
  if(action==='lifeStart'){lifeStart(index);return true;}if(action==='lifeAct'){lifeAct();return true;}if(action==='lifeAnswer'){lifeAnswer(index);return true;}if(action==='lifeCancel'){lifeRound=null;render();return true;}
  if(action==='lifeSell'){state.gold=sellItem(lifeData(),itemId,state.gold);save();render();return true;}if(action==='lifeBuy'){state.gold=buyIngredient(lifeData(),itemId,state.gold);save();render();return true;}
@@ -1422,24 +1774,26 @@ document.addEventListener('change',async event=>{if(event.target.id!=='cloudReco
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(state?.phase==='battle'){state.paused=true;if(threeBusy)threePaused=true;threeView?.setPaused(true);save();}dialogueAudio?.pause();document.querySelector('#music')?.pause();document.querySelectorAll('video').forEach(v=>v.pause());});
 
 document.addEventListener('sarko-native-pause',()=>{if(state?.phase==='battle'){state.paused=true;if(threeBusy)threePaused=true;threeView?.setPaused(true);save();}titleTheme?.pause();dialogueAudio?.pause();document.querySelectorAll('audio,video').forEach(v=>v.pause());});
-document.addEventListener('sarko-native-back',()=>{if(padKeyboardOpen()){closePadKeyboard();return;}if(globalThis.sarkoIntroPlaying){document.querySelector('#startupSkip')?.click();return;}if(threeBusy||threeLoading){state.paused=true;threePaused=true;threeView?.setPaused(true);return;}if(modal==='opening'||modal==='guildParty'){toast('Use the scene controls to continue.');return;}if(modal){modal='';render();return;}if(titleOpen){if(confirm('Close Sarko Classic RPG? Your progress is saved.')){save();globalThis.sarkoNative?.exit();}return;}openModal('menu');});
+document.addEventListener('sarko-native-back',()=>{if(padKeyboardOpen()){closePadKeyboard();return;}if(globalThis.sarkoIntroPlaying){document.querySelector('#startupSkip')?.click();return;}if(threeBusy||threeLoading){state.paused=true;threePaused=true;threeView?.setPaused(true);return;}if(modal==='opening'||modal==='guildParty'){toast('Use the scene controls to continue.');return;}if(modal==='life'){document.querySelector('.lifePictureHeader button')?.click();return;}if(modal){modal='';render();return;}if(titleOpen){if(confirm('Close Sarko Classic RPG? Your progress is saved.')){save();globalThis.sarkoNative?.exit();}return;}openModal('menu');});
 
 // Consolidated handoff: shared website/native UI and progression.
 function skillNodes(id){return skillTree(id,data?.skills?.[id===7?'Magnar':hero(id).name]||[]);}
 function fighterById(id){return state.fighters.find(f=>f.id===id);}
-function loadState(){const s=legacyLoadState();s.handoffVersion=2;s.questSeed??=Math.floor(Math.random()*0xffffffff);s.campaignCompleted??=!!s.campaignCarry;s.campaignCycles??=s.campaignCompleted?1:0;s.lostHeroes??=[];s.unlockedDifficulty=s.campaignCompleted?3:2;for(const f of s.fighters||[])ensureLoadout(f);if(s.world===0&&s.worldStage>=10){s.world=1;s.worldStage=0;s.awaiting=true;s.paused=true;s.pendingScene=null;s.pendingStory=!!s.openingComplete;if(s.openingVersion&&!s.openingComplete){s.openingScene='guild';s.openingPage=0;}}return s;}
+function loadState(){const s=legacyLoadState();migrateMasterySave(s);s.handoffVersion=2;s.questSeed??=Math.floor(Math.random()*0xffffffff);s.campaignCompleted??=!!s.campaignCarry;s.campaignCycles??=s.campaignCompleted?1:0;s.lostHeroes??=[];s.unlockedDifficulty=s.campaignCompleted?3:2;for(const f of s.fighters||[])preparePractice(f,s.ranks);if(s.world===0&&s.worldStage>=11){s.world=1;s.worldStage=0;s.awaiting=true;s.paused=true;s.pendingScene=null;s.pendingStory=!!s.openingComplete;if(s.openingVersion&&!s.openingComplete){s.openingScene='guild';s.openingPage=0;}}return s;}
 function startRun(mode='campaign'){
+ if(mode==='campaign'&&!state.campaignCompleted){state.mastery=masteryProgress();state.masteryScenes=[];}
+ state.roadGroup=null;
  if(mode==='campaign'&&!mayChooseDifficulty(state.difficulty,state.campaignCompleted))return toast('Finish the Campaign to unlock Hardcore.');
  state.unlockedDifficulty=state.campaignCompleted?3:2;
  legacyStartRun(mode);
  if(state.phase!=='battle')return;
  state.handoffSeen=[];state.handoffReturn=null;state.handoffVersion=2;state.questSeed=Math.floor(Math.random()*0xffffffff);state.lostHeroes=[];state.haileyCooldown=0;state.haileyUsedBattle=null;
- for(const f of state.fighters){ensureLoadout(f);if(mode==='campaign'&&state.openingVersion&&!state.openingComplete&&f.id===0){f.purchasedNodes=[];f.equippedSkills=[];}}
- if(mode==='campaign'&&state.openingVersion&&!state.openingComplete){state.points=2;state.gold=150;state.churchTutorial=true;state.churchTutorialDone=false;}
+ for(const f of state.fighters)preparePractice(f,state.ranks);
+ if(mode==='campaign'&&state.openingVersion&&!state.openingComplete){state.points=0;state.gold=150;state.churchTutorial=true;state.churchTutorialDone=false;}
  state.fighters.forEach(f=>f.hp=fighterStats(f).max);save();render();
 }
 function skillFor(id,index){if(index<8)return legacySkillFor(id,index);const first=legacySkillFor(id,0);return {...first,name:skillNodes(id)[15].name,description:first.description+' Mastered technique: 30% greater effect.'};}
-function fighterStats(f){const s=legacyFighterStats(f),team=teamBonuses(state.fighters||[]),p=passiveBonuses(f);s.max=Math.round(s.max*team.max*(1+(p.max||0)));s.attack=Math.round(s.attack*team.attack*(1+(p.attack||0)));s.defense=Math.round(s.defense*team.defense*(1+(p.defense||0)));s.healingMultiplier=1+(p.healing||0);s.crit=Math.min(.95,s.crit+team.crit+(p.crit||0));s.resist=Math.min(.85,s.resist+(p.resist||0));return s;}
+function fighterStats(f){preparePractice(f,state.ranks);const s=legacyFighterStats(f),team=teamBonuses(state.fighters||[]),p=passiveBonuses(f),shared=masteryStats(companyMastery());s.max*=shared.max;s.attack*=shared.attack;s.defense*=shared.defense;s.healing=Math.round(s.healing*shared.healing);s.resist+=shared.resist;s.max=Math.round(s.max*team.max*(1+(p.max||0)));s.attack=Math.round(s.attack*team.attack*(1+(p.attack||0)));s.defense=Math.round(s.defense*team.defense*(1+(p.defense||0)));s.healingMultiplier=1+(p.healing||0);s.crit=Math.min(.95,s.crit+team.crit+(p.crit||0));s.resist=Math.min(.85,s.resist+(p.resist||0));return s;}
 function autoSkillIndex(f,available){const ready=available.filter(i=>ensureLoadout(f).equippedSkills.includes(i));if(f.queuedSkill===-1)return -1;if(ready.includes(f.queuedSkill))return f.queuedSkill;return ready.includes(f.prioritySkill)?f.prioritySkill:ready[0]??-1;}
 function skillWait(f,index){if(index===-1)return 0;return Math.max(0,cooldown(f.id,index)-(state.turn+(state.actor===0?1:0)-(f.last[index]??-100)));}
 function healingSkill(f,index){return f.id===0&&/heal|restore/.test(skillFor(f.id,index).description.toLowerCase());}
@@ -1455,14 +1809,37 @@ function queueHeroSkill(id,index,target=null){
 function healTargetModal(){const req=state.healRequest;return modalFrame('Sarko · choose who to heal',`<p>Select a living companion. The heal stays queued until Sarko can act.</p><div class="healChoices">${state.fighters.filter(f=>f.hp>0&&!f.permanentlyLost).map(f=>`<button class="button" data-action="handoffHeal" data-id="${f.id}"><img src="${img(hero(f.id).art+'.jpg')}" alt="${hero(f.id).name}"><b>${hero(f.id).name}</b><span>${f.hp} / ${fighterStats(f).max} HP</span></button>`).join('')}</div>`);}
 function partyBenefit(id){return ['Guardian healing; Manual chooses a target, Auto heals lowest HP.','Team attack +25%.','Team critical chance +25 percentage points.','Team defence +25%.','25% chance of one extra turn; extra turns cannot chain.','25% chance to stun after an attack.','Team maximum health +25%; revive fainted allies every 5 completed battles or quests while Hailey remains in the party.','25% chance to intercept an enemy attack.','Restores 25% of her own maximum health after attacking.'][id];}
 function heroStatus(f){ensureLoadout(f);const h=hero(f.id),stats=fighterStats(f),current=state.fighters[state.actor]?.id===f.id;
- return `<section class="partyStatus ${current?'currentTurn':''} ${transient.heal===f.id?'healing':''}" style="--hero-accent:${h.color}"><button class="partyFace" data-action="details" data-id="${f.id}" aria-label="${h.name} details"><img src="${img(h.art+'.jpg')}" alt="${h.name}"></button><div class="partyVitals"><strong>${h.name} <small>Lv ${f.level}</small></strong><div class="bar health"><span style="width:${100*Math.max(0,f.hp)/stats.max}%"></span></div><span>${f.permanentlyLost?'PERMANENTLY LOST':f.hp<=0?'FAINTED':`${f.hp} / ${stats.max} HP`}</span></div><div class="equippedSkills"><button class="skillIcon" data-action="handoffSkill" data-id="${f.id}" data-index="-1" ${f.hp<=0?'disabled':''} aria-label="${h.name} Basic Attack"><img src="${img('Weapon-'+h.art+'.png')}" alt=""><small>${f.queuedSkill===-1?'QUEUED':'ATTACK'}</small></button>${f.equippedSkills.map(i=>`<button class="skillIcon ${f.queuedSkill===i?'queued':''}" data-action="handoffSkill" data-id="${f.id}" data-index="${i}" ${f.hp<=0?'disabled':''} aria-label="${h.name}: ${esc(skillFor(f.id,i).name)}, ${skillWait(f,i)?skillWait(f,i)+' turns cooldown':current?'use skill':'Use Next'}" title="${esc(skillFor(f.id,i).name)}"><img src="${img('Skill-'+f.id+'-'+Math.min(i,7)+'.png')}" alt=""><small>${f.queuedSkill===i?'QUEUED':skillWait(f,i)?skillWait(f,i)+' TURNS':current?'USE':'USE NEXT'}</small></button>`).join('')}</div></section>`;
+ return `<section class="partyStatus ${current?'currentTurn':''} ${transient.heal===f.id?'healing':''}" style="--hero-accent:${h.color}"><button class="partyFace" data-action="details" data-id="${f.id}" aria-label="${h.name} details"><img src="${img(h.art+'.jpg')}" alt="${h.name}"></button><div class="partyVitals"><strong>${h.name}</strong><div class="bar health"><span style="width:${100*Math.max(0,f.hp)/stats.max}%"></span></div><span>${f.permanentlyLost?'PERMANENTLY LOST':f.hp<=0?'FAINTED':`${f.hp} / ${stats.max} HP`}</span></div><div class="equippedSkills"><button class="skillIcon" data-action="handoffSkill" data-id="${f.id}" data-index="-1" ${f.hp<=0?'disabled':''} aria-label="${h.name} Basic Attack"><img src="${img('Weapon-'+h.art+'.png')}" alt=""><small>${f.queuedSkill===-1?'QUEUED':'ATTACK'}</small></button>${f.equippedSkills.map(i=>`<button class="skillIcon ${f.queuedSkill===i?'queued':''}" data-action="handoffSkill" data-id="${f.id}" data-index="${i}" ${f.hp<=0?'disabled':''} aria-label="${h.name}: ${esc(skillFor(f.id,i).name)}, ${skillWait(f,i)?skillWait(f,i)+' turns cooldown':current?'use skill':'Use Next'}" title="${esc(skillFor(f.id,i).name)}"><img src="${img('Skill-'+f.id+'-'+Math.min(i,7)+'.png')}" alt=""><small>${f.queuedSkill===i?'QUEUED':skillWait(f,i)?skillWait(f,i)+' TURNS':current?'USE':'USE NEXT'}</small></button>`).join('')}</div></section>`;
 }
 function manualPanel(){
  const selected=state.fighters.find(f=>f.id===selectedHero)||state.fighters[state.actor]||state.fighters[0];if(!selected)return '';
  return `<div class="partyDock touchPartyDock" aria-label="Party health and equipped skills"><div class="partyDockHead"><span>${state.manual?'Manual':'Auto'} · ${hero(state.fighters[state.actor]?.id??0).name}’s turn</span><button class="button mini" data-action="details" data-id="${selected.id}">HERO DETAILS</button>${state.fighters.some(f=>f.id===6)?lifeButton('handoffRevive',`REVIVE ${state.haileyCooldown?'('+state.haileyCooldown+')':''}`,'',!canHaileyRevive()):''}</div><div class="partyTouchTabs" aria-label="Choose a hero’s skills">${state.fighters.map(f=>{const h=hero(f.id),stats=fighterStats(f);return `<button class="partyTouchTab" data-action="handoffFocus" data-id="${f.id}" aria-pressed="${f.id===selected.id}" style="--hero-accent:${h.color}"><span class="partyFaceCrop"><img src="${img(h.art+'.jpg')}" alt=""></span><span>${h.name}</span><div class="bar health"><span style="width:${Math.min(100,100*Math.max(0,f.hp)/stats.max)}%"></span></div><small>${f.hp<=0?'FAINTED':f.hp+' / '+stats.max}</small></button>`}).join('')}</div><div class="partyControls" aria-label="${hero(selected.id).name} skills">${heroStatus(selected)}</div></div>`;
 }
 function autoSkillPanel(){return manualPanel();}
-function churchModal(){const id=state.chosen.includes(selectedHero)?selectedHero:state.chosen[0]??0,f=fighterById(id);if(!f)return modalFrame('Church','Begin your adventure to train a hero.');ensureLoadout(f);return modalFrame('Church of First Light',`${state.churchTutorial&&!state.churchTutorialDone?`<div class="churchLesson"><img src="assets/illustrations/church-training-v2.jpg" alt="Diago teaches Sarko beside an open book in the Church of First Light"><p><strong>Diago:</strong> “A gift grows through practice, Sarko. Buy Shield Guard, then Radiant Mark. Equip both. You have two points and enough gold. In battle, watch their cooldowns; Use Next tells a companion what to do on their next turn.”</p></div>`:''}<p>Gold ${state.gold} · Skill points ${state.points} · ${f.equippedSkills.length}/4 active skills equipped. Purchase nodes in order. Passive skills work automatically.</p>${tabs()}<p class="teamBenefit">${partyBenefit(id)}</p><div class="churchTree">${skillNodes(id).map(n=>{const bought=f.purchasedNodes.includes(n.node),unlocked=n.node===0||f.purchasedNodes.includes(n.node-1),equipped=f.equippedSkills.includes(n.active);return `<article class="treeNode ${bought?'owned':''}"><img src="${img('Skill-'+id+'-'+(n.source??0)+'.png')}" alt=""><div><span>${n.node+1} · ${n.kind.toUpperCase()}</span><h3>${esc(n.name)}</h3><p>${esc(n.description)}</p></div>${bought?n.kind==='active'?lifeButton('handoffEquip',equipped?'UNEQUIP':'EQUIP',`data-id="${id}" data-index="${n.active}"`,!equipped&&f.equippedSkills.length>=4):'<strong>PASSIVE ACTIVE</strong>':lifeButton('handoffBuy',unlocked?`LEARN · ${n.cost} GOLD + 1 POINT`:'LOCKED',`data-id="${id}" data-index="${n.node}"`,!unlocked||state.gold<n.cost||state.points<1)}${bought&&n.kind==='active'?lifeButton('upgrade',`UPGRADE · ${skillUpgradeCost(n.active,rankFor(id,n.active))} GOLD + 1 POINT`,`data-id="${id}" data-index="${n.active}"`,rankFor(id,n.active)>=5||state.gold<skillUpgradeCost(n.active,rankFor(id,n.active))||state.points<1):''}</article>`;}).join('')}</div>${state.churchTutorial&&!state.churchTutorialDone?lifeButton('handoffLessonDone','RETURN TO DIAGO’S TRAINING','',![0,1].every(i=>fighterById(0)?.equippedSkills.includes(i))):''}`);}
+
+function churchModal(){
+ const id=state.chosen.includes(selectedHero)?selectedHero:state.chosen[0]??0;
+ const f=fighterById(id);
+ if(!f)return modalFrame('Church','Begin your adventure to practise techniques.');
+ preparePractice(f,state.ranks);
+ const nodes=skillNodes(id);
+ const lesson=state.churchTutorial&&!state.churchTutorialDone;
+ return modalFrame('Church of First Light',`
+   ${lesson?'<div class="churchLesson"><img src="assets/illustrations/church-training-v2.jpg" alt="Diago teaches Sarko in the Church of First Light"><p><b>Diago</b> · Choose up to four techniques. Use them in battle to grow stronger and develop the passive skills linked to them.</p></div>':''}
+   <p>${f.equippedSkills.length}/4 active skills equipped · ${state.points} skill points earned</p>
+   ${tabs()}<p class="teamBenefit">${partyBenefit(id)}</p>
+   <div class="churchTree">${nodes.filter(n=>n.kind==='active').map(n=>{
+     const i=n.active,rank=rankFor(id,i),uses=f.skillUses[i],target=PRACTICE_THRESHOLDS[rank];
+     const passive=nodes.find(row=>row.kind==='passive'&&row.node===n.node+1);
+     const equipped=f.equippedSkills.includes(i);
+     return `<article class="treeNode owned"><img src="${img('Skill-'+id+'-'+n.source+'.png')}" alt="">
+       <div><span>Rank ${rank}/5 · ${target?uses+'/'+target+' uses':'Mastered'}</span>
+       <h3>${esc(n.name)}</h3><p>${esc(n.description)}</p>
+       ${passive?`<p class="small"><b>${esc(passive.name)}</b> · +${Math.round(passive.bonus[1]*rank*20)}% ${passive.bonus[0]==='max'?'maximum health':esc(passive.bonus[0])}</p>`:''}</div>
+       ${lifeButton('handoffEquip',equipped?'UNEQUIP':'EQUIP',`data-id="${id}" data-index="${i}"`,!equipped&&f.equippedSkills.length>=4)}</article>`;
+   }).join('')}</div>
+   ${lesson?lifeButton('handoffLessonDone','RETURN TO DIAGO’S TRAINING','',!f.equippedSkills.length):''}`);
+}
 function advanceOpening(skip=false){
  const key=state.openingScene;
  legacyAdvanceOpening(skip);
@@ -1470,7 +1847,11 @@ function advanceOpening(skip=false){
  if(key==='training'&&state.churchTutorial&&!state.churchTutorialDone){beginOpeningScene('handoff-church-welcome');render();}
  else if(key==='handoff-church-welcome'){selectedHero=0;state.paused=true;modal='church';save();render();}
  else if(key==='handoff-church-equipped'){beginOpeningScene('handoff-battle-queue');render();}
- else if(key==='handoff-battle-queue'){state.paused=true;state.manual=true;save();render();}
+ else if(key==='handoff-battle-queue'){beginOpeningScene(MASTERY_TUTORIAL);render();}
+ else if(key===MASTERY_TUTORIAL){companyMastery().given=true;state.paused=true;state.manual=false;save();render();}
+ else if(key?.startsWith('mastery-')){if(key.startsWith('mastery-before-')||key===MASTERY_MALACHAR_REMATCH)state.paused=false;
+   else if(nextMasteryScene())return;else if(key.startsWith('mastery-unlock-')&&state.masteryReturn==='training')modal='training';
+   state.masteryReturn=null;save();render();}
  else if(key==='handoff-life-welcome'&&state.handoffReturn==='town'){state.handoffReturn=null;townOpen();}
  else if(HANDOFF_DIALOGUE[key]){state.paused=true;save();render();}
 }
@@ -1480,33 +1861,28 @@ function townFaint(id){if(state.difficulty!==3)return legacyTownFaint(id);state.
 function townRemaining(id){return state.lostHeroes?.includes(id)?Infinity:legacyTownRemaining(id);}
 function townBattleFinished(){const t=townData();for(const id of state.lostHeroes||[])delete t.fainted[id];legacyTownBattleFinished();for(const id of state.lostHeroes||[]){t.fainted[id]={remaining:999999,permanent:true,battle:state.battleId};const f=fighterById(id);if(f){f.hp=0;f.permanentlyLost=true;}}if(state.fighters.some(f=>f.id===6)&&state.haileyUsedBattle!==state.battleId)state.haileyCooldown=Math.max(0,(state.haileyCooldown||0)-1);}
 function defeat(){if(state.difficulty===3){state.phase='over';state.awaiting=true;state.paused=true;note('Your Hardcore company has fallen. Their lost heroes cannot return in this journey.');save();return;}legacyDefeat();}
-function townDamage(hit,id){const rule=townBossRule();const expert=rule?.ids?.[0];return Math.max(1,Math.round(hit*(expert!==undefined&&id===expert?2:1)));}
+function townDamage(hit){return currentMasteryGate().length?0:Math.max(1,Math.round(hit));}
 function monsterTurn(){if(state.enemy?.stunned){state.enemy.stunned=false;note('Naomi’s stun prevents this enemy turn.');bookEnemyTurn();malacharRound();return;}legacyMonsterTurn();}
-function soloVictory(){const already=state.awaiting,before=state.phase;legacySoloVictory();if(!already&&before==='battle'&&state.phase==='over'&&state.mode==='campaign'&&state.world===6){state.campaignCompleted=true;state.campaignCycles=(state.campaignCycles||0)+1;state.unlockedDifficulty=3;note(`Campaign complete. All modes now use ${2**state.campaignCycles}× post-campaign difficulty. Hardcore is unlocked.`);save();}}
-function difficultyModal(){return modalFrame('Choose difficulty',`<p>Change difficulty between encounters. Your heroes and equipment stay with you. Hardcore unlocks after completing Campaign; lost heroes remain lost even if you later lower the difficulty.</p><div class="difficultyOptions">${DIFFICULTY_RULES.map((d,i)=>lifeButton('handoffDifficulty',`${d.name} · ${d.combat}× enemies · +${Math.round((d.xp-1)*100)}% XP`, `data-index="${i}"`,!mayChooseDifficulty(i,state.campaignCompleted)||!state.awaiting&&state.phase==='battle')).join('')}</div><p>Post-campaign multiplier: ${2**(state.campaignCycles||0)}×.</p>`);}
+function soloVictory(){const already=state.awaiting,before=state.phase;legacySoloVictory();if(!already&&before==='battle'&&state.phase==='over'&&state.mode==='campaign'&&state.world===6){state.campaignCompleted=true;state.campaignCycles=(state.campaignCycles||0)+1;state.unlockedDifficulty=3;note('Campaign complete. Hardcore and continued play are available.');save();}}
+function difficultyModal(){return modalFrame('Choose difficulty',`<p>Change difficulty between encounters. Your heroes and equipment stay with you. Hardcore unlocks after completing Campaign; lost heroes remain lost even if you later lower the difficulty.</p><div class="difficultyOptions">${DIFFICULTY_RULES.map((d,i)=>lifeButton('handoffDifficulty',`${d.name} · ${d.combat}× enemies`, `data-index="${i}"`,!mayChooseDifficulty(i,state.campaignCompleted)||!state.awaiting&&state.phase==='battle')).join('')}</div>`);}
 function townInnModal(){return legacyTownInnModal()+'';}
 function handoffHandle(a,b){const id=Number(b.dataset.id),i=Number(b.dataset.index);if(a==='handoffFocus'){selectedHero=id;render();return true;}if(!a.startsWith('handoff'))return false;if(coopRuntime&&!['handoffSkill','handoffHeal'].includes(a)){toast('Leave the shared party before changing training or difficulty.');return true;}
  if(a==='handoffSkill')queueHeroSkill(id,i);
  if(a==='handoffHeal'){const r=state.healRequest;if(r)queueHeroSkill(r.id,r.index,id);}
- if(a==='handoffBuy'){const f=fighterById(id);if(f&&purchaseNode(f,i,state)){save();render();}}
  if(a==='handoffEquip'){const f=fighterById(id);if(f&&equipActive(f,i)){save();render();}}
- if(a==='handoffLessonDone'&&[0,1].every(k=>fighterById(0)?.equippedSkills.includes(k))){state.churchTutorialDone=true;state.manual=true;beginOpeningScene('handoff-church-equipped');render();}
+ if(a==='handoffLessonDone'&&!!fighterById(0)?.equippedSkills.length){state.churchTutorialDone=true;state.manual=true;beginOpeningScene('handoff-church-equipped');render();}
  if(a==='handoffRevive')reviveWithHailey();
  if(a==='handoffDifficulty'&&(state.awaiting||state.phase==='selection')&&mayChooseDifficulty(i,state.campaignCompleted)){if(coopRuntime){toast('Leave the shared party before changing difficulty.');return true;}state.difficulty=i;save();render();}
  return true;
 }
 
-function bossAdvice(name){
- if(name==='Stoneheart Warden'&&state.mode==='campaign'&&state.world===0)return {ids:[3],mechanic:'Stone guard',hint:'Diago’s patient teaching reveals the gap in its stone guard.'};
- const existing=BOSS_COUNTERS[name];if(existing)return existing;
- const ids={'Corrupted Wolf':2,'Stormwing Herald':6,'Ashen Dragon':8,'Crystal Sovereign':4,'Ancient Grovekeeper':3,'Duskfang Reaper':0,'Celestial Sentinel':1};
- const id=ids[name]??[3,5,6,7,8,0,1][state.world||0];
- return {ids:[id],mechanic:'A studied opening',hint:hero(id).name+' can recognize an opening in this guardian’s defences.'};
-}
 function bossHintPanel(world,stage){
- if(state.mode!=='campaign'||![8,9,18,19].includes(stage)||stage>=worldStages(world))return '';
- const boss=world!==0&&stage<10?MIDWORLD_BOSSES[world]:BOSSES[CAMPAIGN_BOSSES[world]],advice=bossAdvice(boss.name),h=hero(advice.ids[0]);
- return '<aside class="bossAdvice"><img src="'+img(h.art+'.jpg')+'" alt="'+h.name+'"><div><span class="eyebrow">Prepare for '+esc(boss.name)+'</span><p>'+esc(advice.hint)+' <strong>'+h.name+' deals double damage to this boss.</strong></p></div></aside>';
+  if(state.mode!=='campaign'||![9,10,20,21].includes(stage)||stage>=worldStages(world))return '';
+  const boss=campaignBoss(world,stage);
+  return `<aside class="bossAdvice"><img src="${img('Naomi.jpg')}" alt="Naomi"><div>
+    <span class="eyebrow">Prepare for ${esc(boss.name)}</span>
+    ${masteryRequirementText({boss:true,bossId:boss.name})}
+  </div></aside>`;
 }
 
 function showHandoffScene(type){
@@ -1525,16 +1901,16 @@ function encounterChoicePanel(q,l){
  <article class="routeChoice monsterRoute"><span class="eyebrow">Protect the road · ${esc(WORLD_NAMES[e.world??0])}</span>
  <img class="routeMonsterPortrait" src="${img(enemyArt(e))}" alt="${esc(e.name)}">
  <h2>${esc(e.name)}</h2><p>${esc(lore.bio)}</p><h3>Why it needs to be dealt with</h3><p>${esc(lore.reason)}</p>
- <p class="small">Level ${e.level} · Health ${e.max} · Attack ${e.attack} · Guard ${e.guard}</p>
- <p>Win the battle to earn gold, hero experience and treasure.</p>
+ <p class="small">Health ${e.max} · Attack ${e.attack} · Guard ${e.guard}</p>
+ <p>Win the battle to earn gold, shared mastery credits and treasure.</p>
  ${lifeButton('helpFight','FIGHT THE MONSTER')}</article>
  <article class="routeChoice neighbourRoute"><span class="eyebrow">Help a neighbour</span>
  <div class="questPortrait" role="img" aria-label="${esc(q.name)}, a ${esc(q.animal)}" style="background-position:${(q.slot%6)*20}% ${Math.floor(q.slot/6)*50}%"></div>
  <h2>${esc(q.name)}</h2><p class="small">A ${esc(q.animal)} neighbour asking the company for help.</p>
  <h3>${esc(q.title)}</h3><p>${esc(q.story)}</p><div data-dialogue-audio="quest-${q.slot}"></div>
- <h3>What they need</h3><p>One conscious hero at level ${q.characterLevel||1} or higher.</p>
+ <h3>What they need</h3><p>Bring at least one conscious hero.</p>
  <ul>${q.requirements.map(r=>`<li>${esc(SKILLS[r.skill])} level ${r.level} · ${r.count} × ${esc(item(r.id).name)} <span class="small">(You have ${l.bag[r.id]||0}; skill level ${level(l.xp[r.skill]||0)})</span></li>`).join('')}</ul>
- <p class="routeReward">Helping gives 25% extra gold and hero XP, life-skill XP, and one extra fruit chest compared with fighting.</p>
+ <p class="routeReward">Helping gives 65% extra gold, mastery credits, life-skill XP, and one extra fruit chest compared with fighting.</p>
  <p class="small">Your response: “${esc(q.reply)}”</p>${lifeButton('helpAccept','HELP THIS NEIGHBOUR')}
  <details><summary>Choose a different response</summary><p>This response turns down the request and leaves battle as the only route.</p>${lifeButton('helpDecline','Your troubles are not worth my time.')}</details>
  </article></div>`);
