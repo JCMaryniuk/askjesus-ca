@@ -1,10 +1,10 @@
 {
-  "version": "Sarko-Team-Mastery-2026-11-21",
+  "version": "Sarko-Team-Mastery-2026-11-21-r2",
   "files": [
     {
       "file": "index.html",
-      "bytes": 1341,
-      "sha256": "c531886897f98b8b32132d0838b2fd1f5ab8328fec14b04fe91a95bd2d5aa89e"
+      "bytes": 1344,
+      "sha256": "8f12ee0e18a900969cd9a8665d27436a5cf45406c90f88c48281f8dac425be6a"
     },
     {
       "file": "style.css",
@@ -83,8 +83,8 @@
     },
     {
       "file": "game.js",
-      "bytes": 302633,
-      "sha256": "3fb42cbfa198ddc6488f3f9a9b1128d7763ba6691fb1768daa479dad23a06141"
+      "bytes": 302687,
+      "sha256": "816c6ecf0bad9e4cd0c99bdca53308e25db64e0faed018d4cec72fbe670ba624"
     },
     {
       "file": "soundtrack.mjs",
