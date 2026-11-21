@@ -1,10 +1,10 @@
 {
-  "version": "Sarko-First-Light-2026-11-21-r3",
+  "version": "Sarko-First-Light-2026-11-21-r4",
   "files": [
     {
       "file": "index.html",
       "bytes": 1348,
-      "sha256": "ce4e4d0926f67954271ed81277f7b44a3ff6ae9fcb97fce83b1601a8ed76daa1"
+      "sha256": "88854126389d9d37d11ef9f078e78eb2b0236f2c0c62d3bf616a5eaf0948e216"
     },
     {
       "file": "style.css",
@@ -28,8 +28,8 @@
     },
     {
       "file": "handoff-ui.css",
-      "bytes": 39087,
-      "sha256": "acf83d68d957195755d624ebec42bfadf92a3619379106c189c26516af105682"
+      "bytes": 40089,
+      "sha256": "776f5a1e487751f89ce5c69821a27b116b19b7fbb4b4f8408171f8fcfdb77915"
     },
     {
       "file": "handoff-rules.mjs",
