@@ -508,23 +508,24 @@ function makeMasteryEnemy(type,world,{boss=null,road=false,elite=false,zone=null
   const segment=road?roadGroupSize(world,run.worldStage):1;
   const depth=road?segment-1:run.mode==='survival'&&!zone?Math.min(18,Math.floor(run.cleared/8)):0;
   const profile=boss?null:MONSTER_PROFILES[type];
-  const endurance=run.difficulty===0?1:run.difficulty===1?1.1:1.2;
+  const rule=DIFFICULTY_RULES[run.difficulty||0]||DIFFICULTY_RULES[0];
+  const endurance=rule.endurance;
   const healthSize=elite?1.65:variant.strength;
   const attackSize=elite?1.5:variant.strength;
   const hp=Math.round((boss?435+depth*66:(190+depth*9)*endurance)*healthSize*difficulty*(profile?.health||1)*(zone?.hp||1));
-  const pressure=run.difficulty===0?1:run.difficulty===1?1.15:1.45;
+  const pressure=rule.pressure;
   const attack=Math.round((boss?25+depth*2.5:16+depth*.9)*attackSize*difficulty*pressure*(profile?.attack||1)*(zone?.attack||1));
   const guard=Math.round((boss?6+depth*.60:3+depth*.22+(profile?.guard||0)+(zone?.guard||0))*variant.strength*pressure);
   const enemy={...variant,type,world,boss:!!boss,bossId:boss?.name??null,
     name:boss?'BOSS · '+boss.name:(elite?'Elite ':'')+label(type),art:boss?.art??null,
-    tuning:3,level:Math.floor(depth/2)+1,hp,max:hp,attack,guard,baseGuard:guard,move:0,moves:boss?.moves||MONSTER_MOVES[type]};
+    tuning:4,level:Math.floor(depth/2)+1,hp,max:hp,attack,guard,baseGuard:guard,move:0,moves:boss?.moves||MONSTER_MOVES[type]};
   syncEnemyKit(enemy);
   return enemy;
 }
 
 function retuneSavedEncounter(run){
   const enemy=run.enemy;
-  if(run.phase!=='battle'||run.awaiting||!enemy||enemy.hp<=0||enemy.tuning===3||run.malacharPhase||run.rexPhase)return;
+  if(run.phase!=='battle'||run.awaiting||!enemy||enemy.hp<=0||enemy.tuning===4||run.malacharPhase||run.rexPhase)return;
   const boss=enemy.boss?[...BOSSES,...MIDWORLD_BOSSES].find(entry=>entry.name===enemy.bossId):null;
   if(enemy.boss&&!boss)return;
   const size=enemy.size||1;
@@ -533,7 +534,8 @@ function retuneSavedEncounter(run){
     elite:!!enemy.elite,zone,random:()=>Math.max(0,Math.min(1,(size-.88)/.38)),run});
   const guardBonus=Math.max(0,enemy.guard-(enemy.baseGuard??enemy.guard));
   Object.assign(enemy,{max:adjusted.max,hp:Math.max(1,Math.round(adjusted.max*enemy.hp/Math.max(1,enemy.max))),
-    attack:adjusted.attack,baseGuard:adjusted.baseGuard,guard:adjusted.baseGuard+guardBonus,tuning:3});
+    attack:adjusted.attack,baseGuard:adjusted.baseGuard,guard:adjusted.baseGuard+guardBonus,tuning:4});
+  run.paused=true;
 }
 
 function currentMasteryGate(){
@@ -716,9 +718,15 @@ function battleTick(){if(typeof coopRuntime!=='undefined'&&coopRuntime&&(!coopLe
   manualChoice=null;
   if(!extra)state.actor++;else note('Amaya earns one additional turn.');
   guardMalachar();bookBattleCheck();if(state.openingScene){finishBattleTurn();return;}if(enemy.hp<=0){victory();finishBattleTurn();return;}
-  if(state.actor>=state.fighters.length){
+  if(f?.hp>0&&!extra)enemy.heroActions=(enemy.heroActions||0)+1;
+  const companyTurnEnded=state.actor>=state.fighters.length;
+  if(companyTurnEnded){
     state.actor=0;
     if(state.turn%3===0){companyMove();bookBattleCheck();if(state.openingScene){finishBattleTurn();return;}if(enemy.hp<=0){victory();finishBattleTurn();return;}}
+  }
+  const enemyEvery=state.malacharPhase||state.rexPhase==='demonstration'?0:DIFFICULTY_RULES[state.difficulty]?.enemyEvery||0;
+  if(companyTurnEnded||enemyEvery&&enemy.heroActions>=enemyEvery){
+    enemy.heroActions=0;
     monsterTurn();
   }
   finishBattleTurn();
@@ -782,7 +790,7 @@ function legacySoloVictory(){
   state.loot=[];addLoot('Fruit');if(state.helpRewarding)addLoot('Fruit');
   if(boss){addLoot('Fruit');addLoot('Fruit');addLoot('Gem');}
   else{if(Math.random()<.44)addLoot('Fruit');if(Math.random()<.18)addLoot('Gem');}
-  for(const f of state.fighters)if(f.hp>0)f.hp=Math.min(fighterStats(f).max,f.hp+Math.ceil(fighterStats(f).max*((state.difficulty>=2?.12:state.difficulty===1?.18:.22)+fruitBonus(f.id,'Joy'))));
+  for(const f of state.fighters)if(f.hp>0)f.hp=Math.min(fighterStats(f).max,f.hp+Math.ceil(fighterStats(f).max*((DIFFICULTY_RULES[state.difficulty]?.recovery??.12)+fruitBonus(f.id,'Joy'))));
   if(boss&&state.mode==='campaign'){
     state.fighters.filter(f=>f.hp>0).forEach(f=>{f.hp=fighterStats(f).max;});
     if(state.worldStage===worldStages(state.world)){lifeData().worlds=Math.max(lifeData().worlds,state.world+1);
@@ -916,7 +924,7 @@ function styleSceneModal(){
  if(narrative){const cue=document.createElement('span');cue.className='chatContinueCue';cue.setAttribute('aria-hidden','true');cue.textContent='Tap chat or press A  ▸';narrative.querySelector('.narrativeSpeech')?.append(cue);}
  panel.style.setProperty('--scene-art','url("'+src.replaceAll('"','%22')+'")');
 }
-function modalFrame(title,body){return `<div class="overlay" id="overlay"><section class="panel panelpad modal" data-screen="${esc(modal)}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modalHead"><div><span class="eyebrow">Guild of First Light</span><h2>${esc(title)}</h2></div>${['files','account','scores','coop','guide','report','library','tree','forge','church','details','partyFinder'].includes(modal)?lifeButton('modal','MENU','data-modal="menu"'):''}${modal==='town'?lifeButton('training','TRAINING GROUNDS','',!state.fighters.length):''}${modal==='opening'?'<button class="button alt" data-action="openingSkip">SKIP SCENE</button>':modal==='guildParty'?'':'<button class="button alt" data-action="close">CLOSE ✕</button>'}</div>${body}</section></div>`;}
+function modalFrame(title,body){return `<div class="overlay" id="overlay"><section class="panel panelpad modal" data-screen="${esc(modal)}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modalHead"><div><span class="eyebrow">Guild of First Light</span><h2>${esc(title)}</h2></div>${['files','account','scores','coop','guide','report','library','tree','forge','church','details','partyFinder'].includes(modal)?lifeButton('modal','MENU','data-modal="menu"'):''}${modal==='town'?lifeButton('training','TRAINING GROUNDS','',!state.fighters.length):''}${modal==='opening'?'<button class="button alt" data-action="openingSkip">SKIP SCENE</button>':modal==='guildParty'?'':modal==='help'?lifeButton('town','FIRST LIGHT'):'<button class="button alt" data-action="close">CLOSE ✕</button>'}</div>${body}</section></div>`;}
 // Short playable adaptations of the chapter material in campaign-data.json.
 // Combat, rewards and progression remain owned by the existing campaign.
 const JOURNEY_GOALS = [
@@ -1316,7 +1324,7 @@ function upgrade(id,index){const f=fighterById(id);if(!f||!ensureLoadout(f).purc
 document.addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(!button)return;const a=button.dataset.action,id=Number(button.dataset.id),index=Number(button.dataset.index);if((threeBusy||threeLoading)&&!['pause','music','skillPriority','priorityHero','fullscreen','handoffSkill','handoffHeal','handoffFocus'].includes(a)){toast('Let the current move finish before changing gear or screens.');return;}if(localHandle(a,button))return;if(handoffHandle(a,button))return;if(a.startsWith('coop')){coopAction(a,button);return;}if(coopRuntime&&coopIntercept(a,button))return;if(a==='menuCategory'){menuCategory=button.dataset.category;render();return;}if(a==='battleInfo'){battleInfoPanel=battleInfoPanel===button.dataset.panel?'':button.dataset.panel;render();return;}if(a.startsWith('cloud')){cloudAction(a);return;}if(supportHandle(a,index))return;if(forgeTutorialHandle(a))return;if(a==='fullscreen'){gameFullscreen();return;}if(a==='rankingName'){renameRankingPlayer();return;}if(a==='rankPage'){onlineScores.page=Math.max(0,index);loadOnlineScores();return;}if(a==='enterSurvival'){enterSharedSurvival();return;}if(a==='returnCampaign'){returnToCampaign();return;}if(helpHandle(a,index))return;if(openingAction(a,id))return;if((modal==='opening'||modal==='guildParty')&&a==='close')return;if(titleHandle(a))return;if(a==='bossBegin'){beginRoadBoss();return;}if(a==='trainingZone'){trainingZone=index;render();return;}if(a==='trainingStart'){trainingStart(index,button.dataset.elite==='true');return;}if(a==='trainingExit'){exitTraining();return;}if(a==='training'){const needed=currentMasteryGate().find(skill=>skill.zoneIndex!==undefined);if(needed)trainingZone=needed.zoneIndex;openModal('training');return;}if(a==='shareFile'){shareBackup(index);return;}if(townHandle(a,id,button.dataset.place))return;if(lifeHandle(a,index,button.dataset.item))return;if(a==='autoForge')autoForge();else if(a==='autoSocket')autoSocket();else if(a==='gearLock')toggleGearLock(index);else if(a==='autoEquip')autoEquipStrongest(id);else if(a==='gearPriority')toggleGearPriority(id,index);else if(a==='skillPriority')setSkillPriority(id,index);else if(a==='priorityHero'){selectedHero=id;render();}else if(a==='skipNarrative')finishNarrative(true);else if(a==='guidedStory')finishNarrative(false,true);else if(a==='endGuide'){state.guidedIntro=false;save();render();}else if(a==='pick')pickHero(id);else if(a==='mode')toggleMode();else if(a==='view')toggleView();else if(a==='mapView'){state.mapView=button.dataset.view;save();render();}else if(a==='basic')chooseManual(-1);else if(a==='manualSkill')chooseManual(index);else if(a==='start')startRun();else if(a==='startCampaign')startRun('campaign');else if(a==='difficulty'){if(index<=state.unlockedDifficulty){state.difficulty=index;save();render();}}else if(a==='continueStory')continueStory();else if(a==='continueScene')continueScene();else if(a==='pause'){pauseBattle();}else if(a==='next')nextFight();else if(a==='reset')resetRun();else if(a==='submit')submitScore();else if(a==='refreshScores')loadOnlineScores();else if(a==='scoreMode'){onlineScores.mode=button.dataset.mode;onlineScores.page=0;onlineScores.rows=[];loadOnlineScores();}else if(a==='scoreDifficulty'){onlineScores.difficulty=index;onlineScores.page=0;onlineScores.rows=[];loadOnlineScores();}else if(a==='modal')openModal(button.dataset.modal);else if(a==='close'){if(modal==='story')continueStory();else if(modal==='scene')continueScene();else{modal='';render();}}else if(a==='switchFile')switchFile(index);else if(a==='renameFile')renameFile(index);else if(a==='deleteFile')deleteFile(index);else if(a==='downloadFile')downloadFile(index);else if(a==='chooseImport')$(`#fileImport${index}`)?.click();else if(a==='details'){selectedHero=id;openModal('details');}else if(a==='heroTab'){selectedHero=id;render();}else if(a==='enemy')openModal('enemy');else if(a==='music')toggleMusic();else if(a==='buy')buy(index);else if(a==='refresh'){if(state.gold>=100){state.gold-=100;state.shopRevision++;state.shopBought=[];save();render();}}else if(a==='selectGear'){selectedGear=index;render();}else if(a==='selectGem'){selectedGem=index;render();}else if(a==='merge')merge();else if(a==='socket')socket();else if(a==='socketInto')socketInto(index);else if(a==='unsocket')unsocket();else if(a==='equip')equip(id,index);else if(a==='unequipAll')unequipAll(id);});
 document.addEventListener('change',event=>{const input=event.target.closest('[data-import-slot]');if(input){importFile(Number(input.dataset.importSlot),input.files?.[0]);input.value='';}});
 document.addEventListener('contextmenu',event=>{const card=event.target.closest('[data-action="details"]');if(card){event.preventDefault();selectedHero=Number(card.dataset.id);openModal('details');}});
-document.addEventListener('keydown',event=>{if(globalThis.sarkoIntroPlaying)return;if(event.key==='Escape'&&(modal==='opening'||modal==='guildParty'))return;if(event.key==='Escape'&&modal){if(modal==='life')document.querySelector('.lifePictureHeader button')?.click();else if(modal==='story')continueStory();else if(modal==='scene')continueScene();else{modal='';render();}}else if(event.key===' '&&state.phase==='battle'&&!modal){event.preventDefault();pauseBattle();}});
+document.addEventListener('keydown',event=>{if(globalThis.sarkoIntroPlaying)return;if(event.key==='Escape'&&(modal==='opening'||modal==='guildParty'))return;if(event.key==='Escape'&&modal){if(modal==='life')document.querySelector('.lifePictureHeader button')?.click();else if(modal==='help')townOpen();else if(modal==='story')continueStory();else if(modal==='scene')continueScene();else{modal='';render();}}else if(event.key===' '&&state.phase==='battle'&&!modal){event.preventDefault();pauseBattle();}});
 document.addEventListener('click',event=>{if(event.target?.id==='overlay'){if(modal==='story')continueStory();else if(modal==='scene')continueScene();else{modal='';render();}}});
 fetch('assets-3d.json').then(r=>r.json()).then(manifest=>{threeManifest=manifest;state.view3d=true;if(!canUse3D())threeFailure='Arena assets unavailable';render();}).catch(()=>{threeFailure='Arena assets unavailable';render();});
 let controllerActive=false,padPrevious=[],padDirection=0,padNextMove=0;
@@ -1330,7 +1338,7 @@ function pollController(){
  const all=controllerButtons(),now=performance.now();if(direction||pad.buttons.some(b=>b.pressed)){controllerActive=true;document.body.classList.add("controllerMode");}
  if(direction&&(direction!==padDirection||now>=padNextMove)){controllerActive=true;const at=all.indexOf(document.activeElement);all[at<0?(direction>0?0:all.length-1):(at+direction+all.length)%all.length]?.focus();padNextMove=now+(direction!==padDirection?320:150);}
  if(edge(0)){controllerActive=true;const button=all.includes(document.activeElement)?document.activeElement:controllerDefault();button?.focus();if(button?.matches('input,textarea'))openPadKeyboard(button);else button?.click();}
- if(edge(1)){if(padKeyboardOpen())closePadKeyboard();else if(globalThis.sarkoIntroPlaying)document.querySelector('#startupSkip')?.click();else if(modal==='opening'){if(state.openingPage>0){state.openingPage--;save();render();}}else if(modal==='life')document.querySelector('.lifePictureHeader button')?.click();else if(modal)document.querySelector('#overlay [data-action="close"]')?.click();}
+ if(edge(1)){if(padKeyboardOpen())closePadKeyboard();else if(globalThis.sarkoIntroPlaying)document.querySelector('#startupSkip')?.click();else if(modal==='opening'){if(state.openingPage>0){state.openingPage--;save();render();}}else if(modal==='life')document.querySelector('.lifePictureHeader button')?.click();else if(modal==='help')townOpen();else if(modal)document.querySelector('#overlay [data-action="close"]')?.click();}
  if(edge(9)&&!titleOpen&&!globalThis.sarkoIntroPlaying&&state.phase==='battle'&&!modal&&!state.awaiting)pauseBattle();
  padDirection=direction;padPrevious=pad.buttons.map(b=>!!b.pressed);
 }
@@ -1805,7 +1813,7 @@ document.addEventListener('change',async event=>{if(event.target.id!=='cloudReco
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(state?.phase==='battle'){state.paused=true;if(threeBusy)threePaused=true;threeView?.setPaused(true);save();}dialogueAudio?.pause();document.querySelector('#music')?.pause();document.querySelectorAll('video').forEach(v=>v.pause());});
 
 document.addEventListener('sarko-native-pause',()=>{if(state?.phase==='battle'){state.paused=true;if(threeBusy)threePaused=true;threeView?.setPaused(true);save();}titleTheme?.pause();dialogueAudio?.pause();document.querySelectorAll('audio,video').forEach(v=>v.pause());});
-document.addEventListener('sarko-native-back',()=>{if(padKeyboardOpen()){closePadKeyboard();return;}if(globalThis.sarkoIntroPlaying){document.querySelector('#startupSkip')?.click();return;}if(threeBusy||threeLoading){state.paused=true;threePaused=true;threeView?.setPaused(true);return;}if(modal==='opening'||modal==='guildParty'){toast('Use the scene controls to continue.');return;}if(modal==='life'){document.querySelector('.lifePictureHeader button')?.click();return;}if(modal){modal='';render();return;}if(titleOpen){if(confirm('Close Sarko Classic RPG? Your progress is saved.')){save();globalThis.sarkoNative?.exit();}return;}openModal('menu');});
+document.addEventListener('sarko-native-back',()=>{if(padKeyboardOpen()){closePadKeyboard();return;}if(globalThis.sarkoIntroPlaying){document.querySelector('#startupSkip')?.click();return;}if(threeBusy||threeLoading){state.paused=true;threePaused=true;threeView?.setPaused(true);return;}if(modal==='opening'||modal==='guildParty'){toast('Use the scene controls to continue.');return;}if(modal==='life'){document.querySelector('.lifePictureHeader button')?.click();return;}if(modal==='help'){townOpen();return;}if(modal){modal='';render();return;}if(titleOpen){if(confirm('Close Sarko Classic RPG? Your progress is saved.')){save();globalThis.sarkoNative?.exit();}return;}openModal('menu');});
 
 // Consolidated handoff: shared website/native UI and progression.
 function skillNodes(id){return skillTree(id,data?.skills?.[id===7?'Magnar':hero(id).name]||[]);}
@@ -1897,7 +1905,7 @@ function bossReadiness(){if(state.mode!=='campaign'||state.training||state.malac
 function townDamage(hit){return Math.max(1,Math.round(hit*(.06+.94*bossReadiness()**2)));}
 function monsterTurn(){if(state.enemy?.stunned){state.enemy.stunned=false;note('Naomi’s stun prevents this enemy turn.');bookEnemyTurn();malacharRound();return;}legacyMonsterTurn();}
 function soloVictory(){const already=state.awaiting,before=state.phase;legacySoloVictory();if(!already&&before==='battle'&&state.phase==='over'&&state.mode==='campaign'&&state.world===6){state.campaignCompleted=true;state.campaignCycles=(state.campaignCycles||0)+1;state.unlockedDifficulty=3;note('Campaign complete. Hardcore and continued play are available.');save();}}
-function difficultyModal(){return modalFrame('Choose difficulty',`<p>Change difficulty between encounters. Your heroes and equipment stay with you. Hardcore unlocks after completing Campaign; lost heroes remain lost even if you later lower the difficulty.</p><div class="difficultyOptions">${DIFFICULTY_RULES.map((d,i)=>lifeButton('handoffDifficulty',`${d.name} · ${d.combat}× enemies`, `data-index="${i}"`,!mayChooseDifficulty(i,state.campaignCompleted)||!state.awaiting&&state.phase==='battle')).join('')}</div>`);}
+function difficultyModal(){return modalFrame('Choose difficulty',`<p>Change difficulty between encounters. Your heroes and equipment stay with you. Hardcore unlocks after completing Campaign; lost heroes remain lost even if you later lower the difficulty.</p><p>Easy uses the previous Hard challenge. Medium enemies can act after three hero actions; Hard and Hardcore after two. Higher difficulties also increase enemy strength and reduce recovery after victory.</p><div class="difficultyOptions">${DIFFICULTY_RULES.map((d,i)=>lifeButton('handoffDifficulty',`${d.name} · ${d.label}`, `data-index="${i}"`,!mayChooseDifficulty(i,state.campaignCompleted)||!state.awaiting&&state.phase==='battle')).join('')}</div>`);}
 function townInnModal(){return legacyTownInnModal()+'';}
 function handoffHandle(a,b){const id=Number(b.dataset.id),i=Number(b.dataset.index);if(a==='handoffFocus'){selectedHero=id;render();return true;}if(!a.startsWith('handoff'))return false;if(coopRuntime&&!['handoffSkill','handoffHeal'].includes(a)){toast('Leave the shared party before changing training or difficulty.');return true;}
  if(a==='handoffSkill')queueHeroSkill(id,i);

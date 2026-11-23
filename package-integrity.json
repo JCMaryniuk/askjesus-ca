@@ -1,10 +1,10 @@
 {
-  "version": "Sarko-First-Light-2026-11-21-r5",
+  "version": "Sarko-Classic-Balance-2026-11-22-r1",
   "files": [
     {
       "file": "index.html",
-      "bytes": 1348,
-      "sha256": "f051e70d2de2571a54444b5f4cf014ffffe6a1ec777226d552384d2716854de5"
+      "bytes": 1352,
+      "sha256": "e2f219bc46a659487a7ff7c30b346660f9185edb7584c390a0069147db7738bb"
     },
     {
       "file": "style.css",
@@ -33,8 +33,8 @@
     },
     {
       "file": "handoff-rules.mjs",
-      "bytes": 5590,
-      "sha256": "4e0157aa30052d8e529d52d5e4d435542a3f0a0e62d266b063305a67300ac83f"
+      "bytes": 5914,
+      "sha256": "0caa9394ac0e45d3d20fd80a2773c044a3e2417986b6af5a24c4f669e1ddfbad"
     },
     {
       "file": "handoff-dialogue.mjs",
@@ -83,8 +83,8 @@
     },
     {
       "file": "game.js",
-      "bytes": 321360,
-      "sha256": "24814fa64ed1051a80473b0208c01f35a9281494786bcd14e52e8b1ab92a0d0b"
+      "bytes": 322058,
+      "sha256": "d178e32b265f7d2486a8b8f6747df03ae3cc5858871e22c0a597582cc52d4ef1"
     },
     {
       "file": "soundtrack.mjs",

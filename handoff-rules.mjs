@@ -1,8 +1,10 @@
 // Shared, deterministic rules for the website and packaged app.
-export const RULES_VERSION=2;
+export const RULES_VERSION=3;
 export const DIFFICULTY_RULES=[
- {name:'Easy',combat:1,xp:1},{name:'Medium',combat:1.5,xp:1.25},
- {name:'Hard',combat:2,xp:1.5},{name:'Hardcore',combat:2,xp:2}
+ {name:'Easy',combat:2,endurance:1.2,pressure:1.45,enemyEvery:0,recovery:.12,xp:1,label:'Baseline challenge'},
+ {name:'Medium',combat:3,endurance:1.45,pressure:1.9,enemyEvery:3,recovery:.09,xp:1.25,label:'Tougher encounters'},
+ {name:'Hard',combat:4,endurance:2.2,pressure:2.6,enemyEvery:2,recovery:.06,xp:1.5,label:'Demanding encounters'},
+ {name:'Hardcore',combat:4,endurance:2.2,pressure:2.6,enemyEvery:2,recovery:.06,xp:2,label:'Permanent losses'}
 ];
 export const worldStages=world=>world===0?11:22;
 export const isBossStage=(world,stage)=>stage===10||(world!==0&&stage===21);
