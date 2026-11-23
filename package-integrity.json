@@ -1,10 +1,45 @@
 {
-  "version": "Sarko-Classic-Balance-2026-11-22-r1",
+  "version": "Sarko-Classic-Junior-2026-11-22-r1",
   "files": [
     {
+      "file": "edition-picker.js",
+      "bytes": 5647,
+      "sha256": "3e7a4a01d2307ffc1989d896f8dd3ba6bf0912ec901969b14b88c22aa799f465"
+    },
+    {
+      "file": "edition-picker.css",
+      "bytes": 3488,
+      "sha256": "848cedda8f5b88a01c5131d182be1e55364d3a2002b9627ab51886b480947a53"
+    },
+    {
+      "file": "junior/index.html",
+      "bytes": 1458,
+      "sha256": "fbefd9b10f22f68abdf9ab7d7791b18e8643f750e6977630d9013c30f995018f"
+    },
+    {
+      "file": "junior/game.js",
+      "bytes": 335468,
+      "sha256": "f1a256e4c58a0f29189db9375a993fd04d699bd9a64c0e3e8be3ec7282164abe"
+    },
+    {
+      "file": "junior/junior-rules.mjs",
+      "bytes": 364,
+      "sha256": "63e55d32162a86ac3e953429c46411ab1772a838b9a4283dc09f9be69fb7a694"
+    },
+    {
+      "file": "junior/junior-view.js",
+      "bytes": 7818,
+      "sha256": "585a8ae413d8665d88c270bbe9db296fc1639c27328f91b49c3ee1be2f8989f8"
+    },
+    {
+      "file": "junior/junior.css",
+      "bytes": 3842,
+      "sha256": "489b487f1889c677843fd2452e33f39fca04ce9a853b3c26117a2ec5ce8836c9"
+    },
+    {
       "file": "index.html",
-      "bytes": 1352,
-      "sha256": "e2f219bc46a659487a7ff7c30b346660f9185edb7584c390a0069147db7738bb"
+      "bytes": 1445,
+      "sha256": "eb4c51ea99ab04329721f19ee45431000a38c1e0d3554bfae5655252f9ec3e4e"
     },
     {
       "file": "style.css",
@@ -3740,6 +3775,21 @@
       "file": "assets/illustrations/Rockshade.jpg",
       "bytes": 391862,
       "sha256": "03be9ca15ad1c40a6b4c9f43367213154dbcf856f76d361d910040b3d6b9b243"
+    },
+    {
+      "file": "assets/illustrations/sarko-junior-guardian.png",
+      "bytes": 2973630,
+      "sha256": "4dd9df8f4a6c7019e6cfd17e5807c7313fce9a62fda3b83e6272b8b8a98a588f"
+    },
+    {
+      "file": "assets/illustrations/sarko-junior-meadow.png",
+      "bytes": 2591264,
+      "sha256": "1595096320e2c0c7eb0241f85e8ad8dc56d4fb059064b63635c041bb53852084"
+    },
+    {
+      "file": "assets/illustrations/sarko-junior-welcome.png",
+      "bytes": 3114849,
+      "sha256": "db402014d7bb1553d9a522b32d8ef9a540fef964c22b9fc7d6b4944ebce31884"
     },
     {
       "file": "assets/illustrations/Shadowthorn.jpg",

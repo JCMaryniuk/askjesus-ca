@@ -1,0 +1,23 @@
+.choosingEdition { overflow: hidden; }
+#editionPicker { position: fixed; inset: 0; z-index: 99990; overflow-y: auto; display: grid; place-items: center; padding: max(22px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: linear-gradient(130deg, #071322f2, #122a3aeb), url('assets/Sarko-Menu-Background.jpg') center / cover; color: #fff6db; }
+.editionContent { width: min(930px, 100%); text-align: center; }
+.editionCrest { width: 62px; height: 62px; object-fit: contain; border-radius: 18px; }
+.editionEyebrow { margin: 12px 0 6px; color: #f8ce7b; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+#editionHeading { margin: 0 0 26px; font-size: clamp(27px, 4vw, 43px); line-height: 1.18; }
+.editionChoices { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.editionCard { display: flex; flex-direction: column; padding: 0; overflow: hidden; border: 1px solid #b59455; border-radius: 22px; background: #12283a; color: #fff6db; text-align: left; cursor: pointer; box-shadow: 0 18px 50px #0006; font: inherit; transition: transform .15s, border-color .15s; }
+.editionCard:hover { transform: translateY(-4px); }
+.editionCard:focus-visible { outline: 4px solid #fff; outline-offset: 5px; }
+.editionCard > img { width: 100%; height: clamp(150px, 24vh, 230px); object-fit: cover; }
+.editionCardCopy { display: flex; flex-direction: column; gap: 7px; padding: 23px; }
+.editionCardCopy > strong { font-family: Georgia, serif; font-size: clamp(26px, 3vw, 34px); line-height: 1.1; }
+.editionCardCopy > span { font-size: 17px; color: #ffd783; }
+.editionCardCopy > small { color: #d8e4eb; font-size: 15px; line-height: 1.5; }
+.editionCardCopy > b { display: flex; justify-content: space-between; margin-top: 13px; padding: 13px 17px; border-radius: 11px; background: #f1c979; color: #102536; font-size: 15px; letter-spacing: .04em; }
+.editionJunior { background: #123b3c; border-color: #8bd6bc; }
+.editionJunior .editionCardCopy > span { color: #b4f4d4; }
+.editionJunior .editionCardCopy > b { background: #9ae4bc; }
+.editionFootnote { margin: 22px 0 0; color: #d2dfe7; font-size: 14px; }
+@media (max-width: 600px) { #editionPicker { align-items: start; padding-top: 22px; } .editionCrest { width: 42px; height: 42px; } .editionEyebrow { font-size: 11px; margin-top: 8px; } #editionHeading { margin-bottom: 20px; } .editionChoices { gap: 15px; grid-template-columns: 1fr; } .editionCard { flex-direction: row; border-radius: 17px; } .editionCard > img { width: 32%; height: auto; min-height: 180px; } .editionCardCopy { flex: 1; padding: 17px; gap: 6px; } .editionCardCopy > strong { font-size: 26px; } .editionCardCopy > span { font-size: 16px; } .editionCardCopy > small { font-size: 14px; } .editionCardCopy > b { margin-top: 5px; padding: 11px 12px; font-size: 13px; } .editionFootnote { margin-top: 18px; } }
+@media (max-height: 520px) and (min-width: 601px) { .editionCrest, .editionEyebrow { display: none; } #editionHeading { font-size: 27px; margin-bottom: 14px; } .editionCard { flex-direction: row; } .editionCard > img { width: 29%; height: auto; } .editionCardCopy { padding: 16px; } .editionCardCopy > strong { font-size: 26px; } .editionCardCopy > small { font-size: 13px; } .editionCardCopy > b { margin-top: 5px; padding: 10px; } .editionFootnote { margin-top: 15px; } }
+@media (prefers-reduced-motion: reduce) { .editionCard { transition: none; } }
