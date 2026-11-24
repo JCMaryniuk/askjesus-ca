@@ -314,3 +314,6 @@ body.sceneApp.controllerMode[data-scene="battle"] :is(.partyTouchTab,.skillIcon)
 body.sceneApp[data-scene="battle"] .battleGrid.monsterHealthFallback { width:clamp(72px,10vw,140px); background:none; border:0; box-shadow:none; }
 .monsterHealthFallback .bar { border:0; height:7px; }
 #battle3d:has(canvas)~.monsterHealthFallback { display:none!important; }
+.skillIcon.cooling{opacity:.66;filter:saturate(.45)}.skillIcon.ready:hover{filter:brightness(1.2)}.skillIcon.queued{opacity:1;filter:none;outline:2px solid #83e6ad;outline-offset:2px}.hardcoreWarning{padding:14px 18px;border-left:4px solid #ee997c;background:#3b202455;border-radius:8px}.hardcoreWarning h3{margin-top:0}.treeNode:not(.owned){border-color:#826f4b}.treeNode.owned{border-color:#b9954a}.modalHead{gap:10px;flex-wrap:wrap}
+.journeyGrid{pointer-events:none}.journeyGrid button,.journeyGrid a,.journeyGrid summary,.journeyGrid input,.journeyGrid details[open]{pointer-events:auto}
+body.sceneApp .journeyGrid>.panel{pointer-events:none}body.sceneApp .journeyGrid>.panel button,body.sceneApp .journeyGrid>.panel a,body.sceneApp .journeyGrid>.panel input{pointer-events:auto}

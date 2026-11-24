@@ -24,7 +24,7 @@ export const SCORE = Object.freeze({
 });
 
 // Fishing, cooking, woodcutting, mining, forging, wisdom: quiet work, not combat.
-export const LIFE_SCORE = Object.freeze(['seeds','gathering','firstLight','cavern','journey','sanctuary']);
+export const LIFE_SCORE = Object.freeze(['seeds','gathering','firstLight','cavern','journey','sanctuary','seeds']);
 // Earth, Water, Snow, Thunder, Fire, Shadow, Light.
 export const WORLD_SCORE = Object.freeze(['firstLight','seeds','journey','shards','corridors','sanctuary','city']);
 export const BATTLE_SCORE = Object.freeze(['roots','canyon','trial','stand','furnace','lies','dragon']);

@@ -1,6 +1,7 @@
 // Reviewed dialogue with runtime artwork and recording keys.
 export const HANDOFF_DIALOGUE = {
   "handoff-church-welcome": {
+    "voiced": false,
     "title": "A gift worth practising",
     "chapter": 2,
     "art": "assets/illustrations/church-training-v2.jpg",
@@ -21,7 +22,7 @@ export const HANDOFF_DIALOGUE = {
       ],
       [
         "Diago",
-        "Every technique is ready to choose. Prepare up to four for the road. Shield Guard will help you hold the line, and Radiant Mark will help the others strike.",
+        "You have two skill points and 300 gold. Buy Shield Guard, then Radiant Mark. Equip up to four purchased techniques for the road. Shield Guard will help you hold the line, and Radiant Mark will help the others strike.",
         "warm"
       ],
       [
@@ -44,6 +45,7 @@ export const HANDOFF_DIALOGUE = {
     ]
   },
   "handoff-church-equipped": {
+    "voiced": false,
     "title": "Ready, not alone",
     "chapter": 2,
     "art": "assets/illustrations/church-training-v2.jpg",
@@ -64,7 +66,7 @@ export const HANDOFF_DIALOGUE = {
       ],
       [
         "Diago",
-        "Exactly. A skill grows as you use it in battle, all the way to rank five. Its linked passive gift grows alongside it.",
+        "Exactly. Earn gold and skill points, then return here to buy each skill in order. Purchased passive gifts work automatically. You can also upgrade learned techniques to rank five.",
         "warm"
       ],
       [
@@ -124,6 +126,7 @@ export const HANDOFF_DIALOGUE = {
     ]
   },
   "handoff-life-welcome": {
+    "voiced": false,
     "title": "More than a sword",
     "chapter": 2,
     "art": "assets/illustrations/first-light-town.jpg",
@@ -134,7 +137,7 @@ export const HANDOFF_DIALOGUE = {
     "lines": [
       [
         "Waiz",
-        "First Light has more to teach than swordplay. Fishing, cooking, woodcutting, mining, forging, and wisdom studies are open to you now.",
+        "First Light has more to teach than swordplay. Fishing, cooking, woodcutting, mining, forging, wisdom, and caring for woodland beasts are all open to you now.",
         "warm"
       ],
       [

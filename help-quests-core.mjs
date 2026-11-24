@@ -23,8 +23,8 @@ export const HELP_PEOPLE=[
 export const HELP_REGIONS=[['Greenbough','fallen branches have cut off the woodland road'],['Tidehaven','floodwater has delayed the coastal boats'],['Frostmere','a blizzard has closed the mountain pass'],['Stormwatch','lightning has damaged the hill shelters'],['Emberwell','ashfall has forced families away from their homes'],['Duskhollow','fear has kept neighbours behind locked doors'],['Dawnreach','pilgrims have arrived exhausted at the city approach']];
 export function makeHelpQuest({world=0,stage=0,bosses=0,cycle=0,seed=1}){
  if(isBossStage(world,stage))return null;
- const slot=(stage-(stage>9?1:0))%18,person=HELP_PEOPLE[slot],region=HELP_REGIONS[world%7];
- return {id:`${cycle}:${world}:${stage}`,slot,name:person[0]+' of '+region[0],animal:person[1],title:person[2],story:`In ${region[0]}, ${region[1]}. ${person[3]}`,reply:person[4],...questRequirements({world,stage,cycle,seed}),status:'offered'};
+ const slot=(stage-(stage>=10?1:0))%18,person=HELP_PEOPLE[slot],region=HELP_REGIONS[world%7];
+ return {id:`${cycle}:${world}:${stage}`,slot,name:person[0]+' of '+region[0],animal:person[1],title:person[2],story:`In ${region[0]}, ${region[1]}. ${person[3]}`,reply:person[4],...questRequirements({world,stage,cycle,seed,bosses}),status:'offered'};
 }
-export function helpReady(q,life,getLevel){return !!q&&q.status==='accepted'&&q.requirements.every(r=>getLevel(life.xp[r.skill]||0)>=r.level&&(life.bag[r.id]||0)>=r.count);}
-export function consumeHelp(q,life,getLevel){if(!helpReady(q,life,getLevel))return false;for(const r of q.requirements){life.bag[r.id]-=r.count;life.xp[r.skill]+=20+r.tier*6+r.count*4;}q.status='complete';return true;}
+export function helpReady(q,life,getLevel,characterLevel=Infinity){return !!q&&q.status==='accepted'&&characterLevel>=(q.characterLevel??1)&&Array.isArray(q.requirements)&&q.requirements.length>0&&q.requirements.every(r=>getLevel(life.xp[r.skill]||0)>=r.level&&(life.bag[r.id]||0)>=r.count);}
+export function consumeHelp(q,life,getLevel,characterLevel=Infinity){if(!helpReady(q,life,getLevel,characterLevel))return false;for(const r of q.requirements){life.bag[r.id]-=r.count;life.xp[r.skill]=(life.xp[r.skill]||0)+20+r.tier*6+r.count*4;}q.status='complete';return true;}

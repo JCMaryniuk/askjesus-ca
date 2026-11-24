@@ -1,45 +1,10 @@
 {
-  "version": "Sarko-Classic-Junior-2026-11-22-r1",
+  "version": "Sarko-Classic-Restored-2026-11-23-r1",
   "files": [
     {
-      "file": "edition-picker.js",
-      "bytes": 5647,
-      "sha256": "3e7a4a01d2307ffc1989d896f8dd3ba6bf0912ec901969b14b88c22aa799f465"
-    },
-    {
-      "file": "edition-picker.css",
-      "bytes": 3488,
-      "sha256": "848cedda8f5b88a01c5131d182be1e55364d3a2002b9627ab51886b480947a53"
-    },
-    {
-      "file": "junior/index.html",
-      "bytes": 1458,
-      "sha256": "fbefd9b10f22f68abdf9ab7d7791b18e8643f750e6977630d9013c30f995018f"
-    },
-    {
-      "file": "junior/game.js",
-      "bytes": 335468,
-      "sha256": "f1a256e4c58a0f29189db9375a993fd04d699bd9a64c0e3e8be3ec7282164abe"
-    },
-    {
-      "file": "junior/junior-rules.mjs",
-      "bytes": 364,
-      "sha256": "63e55d32162a86ac3e953429c46411ab1772a838b9a4283dc09f9be69fb7a694"
-    },
-    {
-      "file": "junior/junior-view.js",
-      "bytes": 7818,
-      "sha256": "585a8ae413d8665d88c270bbe9db296fc1639c27328f91b49c3ee1be2f8989f8"
-    },
-    {
-      "file": "junior/junior.css",
-      "bytes": 3842,
-      "sha256": "489b487f1889c677843fd2452e33f39fca04ce9a853b3c26117a2ec5ce8836c9"
-    },
-    {
       "file": "index.html",
-      "bytes": 1445,
-      "sha256": "eb4c51ea99ab04329721f19ee45431000a38c1e0d3554bfae5655252f9ec3e4e"
+      "bytes": 1353,
+      "sha256": "8f6d11be94b0dcca254035de86b524b4f2a1b54049ffb1e2f6a709f911730238"
     },
     {
       "file": "style.css",
@@ -63,18 +28,18 @@
     },
     {
       "file": "handoff-ui.css",
-      "bytes": 40904,
-      "sha256": "5d06b147bfa03da6408d79ca2504e76897b94db4e75b0acb1e5919904c067591"
+      "bytes": 41688,
+      "sha256": "fc473a2dec6a1bc7be54941cb09854e8cc6d2e368365ffd818d4c2d3d05c9ee9"
     },
     {
       "file": "handoff-rules.mjs",
-      "bytes": 5914,
-      "sha256": "0caa9394ac0e45d3d20fd80a2773c044a3e2417986b6af5a24c4f669e1ddfbad"
+      "bytes": 6988,
+      "sha256": "9990906678280a09d249b099c01ea93a9b8cce4e7713e27044bb9399ad88dac3"
     },
     {
       "file": "handoff-dialogue.mjs",
-      "bytes": 33216,
-      "sha256": "816f422e37beffb8498dab1c36eb41610dc1947ab85a8502452f4cc339b75e85"
+      "bytes": 33425,
+      "sha256": "fb82c17c5d59de6e42633b254befea9212132fd03b5c8e9dea2aac4ffd8d4f15"
     },
     {
       "file": "handoff-story.mjs",
@@ -88,28 +53,28 @@
     },
     {
       "file": "life-scene.mjs",
-      "bytes": 9149,
-      "sha256": "ba796df34296ad3150933b07e814b871a387eea148b318b8fc45f5cd854a5c48"
+      "bytes": 12615,
+      "sha256": "a9186bb5d48d949047e0c70fd5901536422ff9d45dca2d305054bc76803796d0"
     },
     {
       "file": "life-scene.css",
-      "bytes": 6834,
-      "sha256": "ef6c21c2e23cc3dfeb8a47bad974b2803662689c85277a38dcee338c7cc22bb5"
+      "bytes": 8954,
+      "sha256": "bbca421ea5e55dba1b48834e5b8154d45641634fb24201b0920c5b3793c4a893"
     },
     {
-      "file": "team-mastery.mjs",
-      "bytes": 6470,
-      "sha256": "5efa369cc85d47cf80074021004ee00b05a109a295b9d6764c802584ae623b69"
+      "file": "encounter-data.mjs",
+      "bytes": 2615,
+      "sha256": "9e3f27db1a0a8822ea65c19a59803f6ab41bc6c3497828c6fe6ea429ddcf7a69"
+    },
+    {
+      "file": "score-player.mjs",
+      "bytes": 1375,
+      "sha256": "d174b4ac2d538c15b376664a6715d1676d13b4f1187b2b590dddcfa2d8de1348"
     },
     {
       "file": "team-mastery.css",
       "bytes": 2404,
       "sha256": "6c9413efcd66f97ec2579f7ea79c0cf52b97f1729f90668c8539e8f9c4f95d48"
-    },
-    {
-      "file": "mastery-story.mjs",
-      "bytes": 14103,
-      "sha256": "809025499996125dc919cde15f173c1937795c8baa57e10323571a79312328c8"
     },
     {
       "file": "mastery-habitats.mjs",
@@ -118,13 +83,13 @@
     },
     {
       "file": "game.js",
-      "bytes": 322058,
-      "sha256": "d178e32b265f7d2486a8b8f6747df03ae3cc5858871e22c0a597582cc52d4ef1"
+      "bytes": 310611,
+      "sha256": "cd6280b2c00703b410f2c628b8bfc25e92b24b1a342e9e0ca0e8a21c0832f08b"
     },
     {
       "file": "soundtrack.mjs",
-      "bytes": 5433,
-      "sha256": "db3bd44e4385a64b452e74eb415221cfac5433019f3cb246e4702ae843c53793"
+      "bytes": 5441,
+      "sha256": "f7cff28d730ffbf2f3d7c7739660592edae44351ac1dee610490ac3760ff741a"
     },
     {
       "file": "studio-intro.js",
@@ -158,8 +123,8 @@
     },
     {
       "file": "coop-core.js",
-      "bytes": 6029,
-      "sha256": "3085aa14ab362cf583d9abc969d008ea42259e9b67b70ad90d8654b0c6e6930e"
+      "bytes": 6619,
+      "sha256": "695dc1c3204976d81b3ca107e18a7f3cc014566d2684a49e61cbace0c972bb59"
     },
     {
       "file": "supabase.bundle.js",
@@ -168,13 +133,13 @@
     },
     {
       "file": "help-quests-core.mjs",
-      "bytes": 5336,
-      "sha256": "3c1e5f6a4727975a7c5bf1912f1770d9a399bfe71d9017294ece5feef9b61932"
+      "bytes": 5524,
+      "sha256": "f5156dd913df6619e48407f70300bb2fc0cc6c9b4dcccceb06058f52f6229dac"
     },
     {
       "file": "life-skills-core.mjs",
-      "bytes": 7928,
-      "sha256": "8d7efbecf48c64206a1c063e462663ce6c48397125e69a76fbe84bfd732654d6"
+      "bytes": 11834,
+      "sha256": "d9d085439db8ab9465f1b435ebe4446f972852f3bba07457863aab93a0371dc6"
     },
     {
       "file": "rpg3d.bundle.mjs",
@@ -3687,6 +3652,11 @@
       "sha256": "572354e42c333c5dd32dde021dcc0cbad9fbaca1253a134abfe536ae60a9158d"
     },
     {
+      "file": "assets/illustrations/life-beast-taming-activity-v1.png",
+      "bytes": 3465083,
+      "sha256": "fcf81c7a2300845b1a7058d1ad724f12338f2f698900529efdd8f821a7739f94"
+    },
+    {
       "file": "assets/illustrations/life-cooking-activity-v5.jpg",
       "bytes": 568343,
       "sha256": "2377f13cdc488719e51d46f04aa67bbeb900667cccdf7b3cadd295967488e9c9"
@@ -3775,21 +3745,6 @@
       "file": "assets/illustrations/Rockshade.jpg",
       "bytes": 391862,
       "sha256": "03be9ca15ad1c40a6b4c9f43367213154dbcf856f76d361d910040b3d6b9b243"
-    },
-    {
-      "file": "assets/illustrations/sarko-junior-guardian.png",
-      "bytes": 2973630,
-      "sha256": "4dd9df8f4a6c7019e6cfd17e5807c7313fce9a62fda3b83e6272b8b8a98a588f"
-    },
-    {
-      "file": "assets/illustrations/sarko-junior-meadow.png",
-      "bytes": 2591264,
-      "sha256": "1595096320e2c0c7eb0241f85e8ad8dc56d4fb059064b63635c041bb53852084"
-    },
-    {
-      "file": "assets/illustrations/sarko-junior-welcome.png",
-      "bytes": 3114849,
-      "sha256": "db402014d7bb1553d9a522b32d8ef9a540fef964c22b9fc7d6b4944ebce31884"
     },
     {
       "file": "assets/illustrations/Shadowthorn.jpg",

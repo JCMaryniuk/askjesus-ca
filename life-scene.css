@@ -231,3 +231,23 @@ body.controllerMode .lifePicture .button:focus {
 .lifeResourceInstruction { color:#ffe6a2; }
 .lifePicture[data-mode="activity"] .lifePictureArt { object-position:var(--resource-focus) 50%; }
 .lifePictureHeader,.lifePicture .lifeDock { z-index:3; }.lifePicture .lifeTarget { z-index:1; }
+
+/* The activities share a calm HUD, but keep their own cues and physical rhythm. */
+.lifePicture[data-skill="3"] .lifeMeter { background:linear-gradient(90deg,#203f5c,#7a4931); }
+.lifePicture[data-skill="3"] .lifeMeter i { width:5px; border-radius:0; background:#d5efff; }
+.lifePicture[data-skill="4"][data-step="0"] .lifeMeter { background:linear-gradient(90deg,#32263a,#c05226,#ffe29a); }
+.lifePicture[data-skill="4"][data-step="4"] .lifeMeter { background:linear-gradient(90deg,#cb8d41,#2d7a9a); }
+.lifePicture[data-skill="6"] .lifeMeter { background:linear-gradient(90deg,#493e31,#194a3f); }
+.lifePicture[data-skill="6"] .lifeSafe { background:#7bae67; }
+.lifePicture[data-skill="6"] progress { accent-color:#a9df9d; }
+.lifePicture[data-feedback="miss"] #lifeFeedback { color:#ffc1a1; }
+.lifePicture[data-feedback="good"] #lifeFeedback { color:#dbf5a7; }
+.lifePicture[data-feedback="wait"] #lifeFeedback { color:#c5e6f6; }
+.lifeFeedbackBurst { position:absolute;top:38%;left:45%;font-size:clamp(30px,5vw,70px);color:#fff0a1;text-shadow:0 0 18px #d6ad3d;pointer-events:none;animation:lifeRewardRise .85s ease-out both; }
+.lifePicture[data-skill="6"] .lifeFeedbackBurst { color:#d0f4b4; }
+.lifePicture[data-skill="0"] .lifeTarget[data-urgent="true"] { border-radius:50%;animation:lifeBiteRipple 1s ease-out infinite; }
+.lifePicture[data-skill="1"][data-mode="activity"] .lifeTarget::after { content:'≈';position:absolute;left:48%;top:0;color:#fff4d588;font-size:40px;pointer-events:none;animation:lifeSteam 2.5s ease-in-out infinite; }
+@keyframes lifeRewardRise { from{opacity:0;transform:translateY(12px) scale(.7)}30%{opacity:1}to{opacity:0;transform:translateY(-55px) scale(1.2)} }
+@keyframes lifeBiteRipple { from{box-shadow:0 0 0 0 #daefa955}to{box-shadow:0 0 0 12px #daefa900} }
+@keyframes lifeSteam { 0%,100%{opacity:.2;transform:translateY(2px)}50%{opacity:.75;transform:translateY(-14px)} }
+@media(prefers-reduced-motion:reduce){.lifeFeedbackBurst,.lifePicture[data-skill="0"] .lifeTarget[data-urgent="true"],.lifePicture[data-skill="1"] .lifeTarget::after{animation:none}.lifeFeedbackBurst{display:none}}
