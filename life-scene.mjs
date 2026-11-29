@@ -1,3 +1,4 @@
+import {appPreferences} from './app-quality.mjs';
 import {timingWindow} from './life-skills-core.mjs';
 export const LIFE_SETTINGS = [
   {place:'First Light docks', target:'Fishing spot', x:56, y:65, action:'Cast', choose:'Choose a catch'},
@@ -70,10 +71,10 @@ function lifeFeedbackSound(round){
   if(!['good','miss'].includes(round.feedbackKind)||!globalThis.navigator?.userActivation?.hasBeenActive)return;
   try{
     if(localStorage.getItem('sarko-effects')==='off')return;
-    const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Audio)return;
+    if(appPreferences.get('effects')<=0)return;const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Audio)return;
     effectAudio??=new Audio();if(effectAudio.state==='suspended')effectAudio.resume().catch(()=>{});
     const now=effectAudio.currentTime,notes=round.feedbackKind==='miss'?[180]:round.skill===6?[392,494,587]:round.skill===3?[660,880]:[440,660];
-    notes.forEach((frequency,i)=>{const oscillator=effectAudio.createOscillator(),gain=effectAudio.createGain();oscillator.type=round.skill===3?'triangle':'sine';oscillator.frequency.value=frequency;gain.gain.setValueAtTime(0,now+i*.07);gain.gain.linearRampToValueAtTime(.025,now+i*.07+.012);gain.gain.exponentialRampToValueAtTime(.001,now+i*.07+.18);oscillator.connect(gain);gain.connect(effectAudio.destination);oscillator.start(now+i*.07);oscillator.stop(now+i*.07+.2);});
+    notes.forEach((frequency,i)=>{const oscillator=effectAudio.createOscillator(),gain=effectAudio.createGain();oscillator.type=round.skill===3?'triangle':'sine';oscillator.frequency.value=frequency;gain.gain.setValueAtTime(0,now+i*.07);gain.gain.linearRampToValueAtTime(.025*appPreferences.get('effects'),now+i*.07+.012);gain.gain.exponentialRampToValueAtTime(.001,now+i*.07+.18);oscillator.connect(gain);gain.connect(effectAudio.destination);oscillator.start(now+i*.07);oscillator.stop(now+i*.07+.2);});
   }catch{/* Effects must never interrupt resource input. */}
 }
 

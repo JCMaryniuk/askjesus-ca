@@ -1,10 +1,35 @@
 {
-  "version": "Sarko-Classic-Restored-2026-11-23-r1",
+  "version": "Sarko-Classic-Release-2026-11-29-r1",
   "files": [
     {
+      "file": "battle-effect-description.mjs",
+      "bytes": 1232,
+      "sha256": "ac1a57cf86ed1575e391f63c23f625373d0af5e32f6dd2cbe44c4ae6bef4c51a"
+    },
+    {
+      "file": "app-quality.mjs",
+      "bytes": 10453,
+      "sha256": "33a612c52a3771e53128f4b723cf6b6dc4492bfc3f0bf724ce89a8a36936f201"
+    },
+    {
+      "file": "app-quality.css",
+      "bytes": 3547,
+      "sha256": "de2ed83fa04de7ea717b798826af77654a7b4661af5488af689308f7efef210a"
+    },
+    {
+      "file": "save-safety.mjs",
+      "bytes": 8965,
+      "sha256": "7161c838662092398a7da6565488b9e669596a54b35a2130db559ff77aaf184f"
+    },
+    {
+      "file": "release-ui.css",
+      "bytes": 2879,
+      "sha256": "cd8c0e1010326453871ed1130aab3b520d5760749c6c16d6d7a05818933cf605"
+    },
+    {
       "file": "index.html",
-      "bytes": 1353,
-      "sha256": "8f6d11be94b0dcca254035de86b524b4f2a1b54049ffb1e2f6a709f911730238"
+      "bytes": 1445,
+      "sha256": "fcfe2d108aea77f46a2a64a836f7460125708bfded735da392118a907f61e1c1"
     },
     {
       "file": "style.css",
@@ -53,8 +78,8 @@
     },
     {
       "file": "life-scene.mjs",
-      "bytes": 12615,
-      "sha256": "a9186bb5d48d949047e0c70fd5901536422ff9d45dca2d305054bc76803796d0"
+      "bytes": 12738,
+      "sha256": "93ad36177ac1969df4989fb86e841035fbac373925156c4ce28c7312599d4c76"
     },
     {
       "file": "life-scene.css",
@@ -68,8 +93,8 @@
     },
     {
       "file": "score-player.mjs",
-      "bytes": 1375,
-      "sha256": "d174b4ac2d538c15b376664a6715d1676d13b4f1187b2b590dddcfa2d8de1348"
+      "bytes": 1367,
+      "sha256": "72fa075aacc9852a3c3269f59cd1a7c8471f9442241804de59ace3bffe361283"
     },
     {
       "file": "team-mastery.css",
@@ -83,8 +108,8 @@
     },
     {
       "file": "game.js",
-      "bytes": 310611,
-      "sha256": "cd6280b2c00703b410f2c628b8bfc25e92b24b1a342e9e0ca0e8a21c0832f08b"
+      "bytes": 330509,
+      "sha256": "7f84c33848aa30821cf297b67a21e1308ebb1245b11d0937b41f91c22b94440c"
     },
     {
       "file": "soundtrack.mjs",
@@ -108,8 +133,8 @@
     },
     {
       "file": "cloud-sync.js",
-      "bytes": 4604,
-      "sha256": "e0acb58ae2c4dfd835b28144f83e2acb1e4e98554a368632406a155b0c732711"
+      "bytes": 9425,
+      "sha256": "0160af63217ce8ab553e88098423744b07b82f0e5fb8b6f591eb6fa5dafbc18d"
     },
     {
       "file": "cloud-config.json",
@@ -158,8 +183,8 @@
     },
     {
       "file": "rpg3d-view.js",
-      "bytes": 6875,
-      "sha256": "96777aeca1e2907955311ab1c03c909aaf787d40003f89059449cd7a05cf6641"
+      "bytes": 7014,
+      "sha256": "6c03f91412b1a14045fe5311fd39c8559b4b1a9f557c23f04d11d47df9a26e3c"
     },
     {
       "file": "rpg3d-service.js",

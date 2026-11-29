@@ -1,3 +1,4 @@
+import {appPreferences} from './app-quality.mjs';
 import {RPGStage} from './rpg3d.bundle.js';
 export const WORLD_TINTS={Earth:'#77a95b',Water:'#35b9d3',Snow:'#e4f4ff',Thunder:'#839bff',Fire:'#ef5731',Shadow:'#a768d3',Light:'#ffe9a9'};
 export function battleFormation(heroes){
@@ -78,13 +79,13 @@ export class Game3DView {
       if(version!==this.version)return false;
       const actor=event.enemy?'enemy':`hero-${event.hero}`;
       const action=event.skillId||'attack';
-      const visual=actionPresentation(action);
+      const reduced=appPreferences.get('reducedMotion');const visual=reduced?{}:actionPresentation(action);
       const targets=(event.targets||[]).map(t=>({
         key:t.enemy?'enemy':`hero-${t.hero}`,
         kind:t.kind,critical:!!t.critical,amount:t.kind==='damage'?-Math.abs(t.amount):t.amount,
         defeated:!!t.defeated,color:t.color||event.color
       }));
-      if(!await this.stage.enqueue({actor,action,targets,participants:event.participants?.map(p=>({actor:`hero-${p.hero}`,action:p.action})),effectOnly:event.effectOnly,projectile:event.projectile||visual.projectile,effectKind:visual.effectKind,effectColor:visual.color,color:event.color,impactAt:event.impactAt,minimumDuration:1.25,advance:visual.projectile?0:event.advance||0}))
+      if(!await this.stage.enqueue({actor,action,targets,participants:event.participants?.map(p=>({actor:`hero-${p.hero}`,action:p.action})),effectOnly:event.effectOnly,projectile:reduced?undefined:event.projectile||visual.projectile,effectKind:visual.effectKind,effectColor:visual.color,color:event.color,impactAt:event.impactAt,minimumDuration:1.25,advance:reduced?0:visual.projectile?0:event.advance||0}))
         throw Error('An animation required for this move is unavailable.');
     }
     return true;
