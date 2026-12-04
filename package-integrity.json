@@ -1,6 +1,11 @@
 {
-  "version": "Sarko-Classic-Release-2026-11-29-r1",
+  "version": "Sarko-Classic-Release-2026-12-03-r1",
   "files": [
+    {
+      "file": "account-accessibility.mjs",
+      "bytes": 1859,
+      "sha256": "aca7dc24598ec037fd33467fd4b46e0454ed07ddabaebcf875a025dd55c6e251"
+    },
     {
       "file": "battle-effect-description.mjs",
       "bytes": 1232,
@@ -13,8 +18,8 @@
     },
     {
       "file": "app-quality.css",
-      "bytes": 3547,
-      "sha256": "de2ed83fa04de7ea717b798826af77654a7b4661af5488af689308f7efef210a"
+      "bytes": 3640,
+      "sha256": "15c10be59687bf33c7e2c5df4eeef1ea66dcd6a0841ce377b7dc00f8b87fe1a4"
     },
     {
       "file": "save-safety.mjs",
@@ -23,13 +28,13 @@
     },
     {
       "file": "release-ui.css",
-      "bytes": 2879,
-      "sha256": "cd8c0e1010326453871ed1130aab3b520d5760749c6c16d6d7a05818933cf605"
+      "bytes": 4705,
+      "sha256": "842621f043384ae85998607df96d3d3ba86b46fa93916b7fab90389893401fd5"
     },
     {
       "file": "index.html",
       "bytes": 1445,
-      "sha256": "fcfe2d108aea77f46a2a64a836f7460125708bfded735da392118a907f61e1c1"
+      "sha256": "9ffdcb06f6cf4dad078f7246baab8e3ce73f11d867831273fc799d4ae7a35af9"
     },
     {
       "file": "style.css",
@@ -108,8 +113,8 @@
     },
     {
       "file": "game.js",
-      "bytes": 330509,
-      "sha256": "7f84c33848aa30821cf297b67a21e1308ebb1245b11d0937b41f91c22b94440c"
+      "bytes": 330614,
+      "sha256": "5ff6b1c65b6ddfd5c278387599a666516049e95d5548210b2c3c45749c26b199"
     },
     {
       "file": "soundtrack.mjs",

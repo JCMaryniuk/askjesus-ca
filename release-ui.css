@@ -6,3 +6,31 @@
 body.sceneApp[data-scene=battle] .appSafeArena{position:absolute;inset:0;width:100%;height:100%;min-height:0}.appSafeArena .appGraphicsNote{top:auto;left:auto;right:12px;bottom:4px;z-index:5;background:#071322d9;border-radius:6px;padding:0 3px;gap:4px;flex-wrap:nowrap}
 
 @media(max-height:600px) and (min-width:601px){.sceneApp .compactNav{grid-template-columns:repeat(4,minmax(0,1fr)) auto}}
+/* Keep equipment usable on phones without changing illustrated story spacing. */
+@media(max-width:600px){.sceneApp .illustratedModal[data-screen="tree"]:not(.dialogueModal):not(.townSceneModal)>.modalHead{margin-bottom:16px}}
+.sceneApp .illustratedModal[data-screen="tree"] .treeHero{position:relative}
+.sceneApp .illustratedModal[data-screen="tree"] .heroHead[src*="hero-Sarko-model-v2.png"]{opacity:0;align-self:flex-start;object-fit:cover;object-position:50% 14%}
+.sceneApp .illustratedModal[data-screen="tree"] .heroHead[src*="hero-Sarko-model-v2.png"]+.grow{position:static}
+.sceneApp .illustratedModal[data-screen="tree"] .heroHead[src*="hero-Sarko-model-v2.png"]+.grow::before{content:'';position:absolute;top:12px;left:12px;width:74px;height:74px;box-sizing:border-box;border:3px solid var(--gold);border-radius:50%;background:url('assets/illustrations/hero-Sarko-model-v2.png') 50% 3%/235% auto no-repeat;box-shadow:0 0 18px #e4b85477;pointer-events:none}
+@supports(object-view-box:inset(2% 28% 64% 29%)){.sceneApp .illustratedModal[data-screen="tree"] .heroHead[src*="hero-Sarko-model-v2.png"]{opacity:1;object-view-box:inset(2% 28% 64% 29%)}.sceneApp .illustratedModal[data-screen="tree"] .heroHead[src*="hero-Sarko-model-v2.png"]+.grow::before{content:none}}
+
+body.sceneApp[data-scene="battle"] .shell > .storyObjective {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 4px 12px;
+  max-height: min(24dvh, 9rem);
+  padding: 5px 10px;
+  overflow: auto;
+}
+body.sceneApp[data-scene="battle"] .shell > .storyObjective > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body.sceneApp[data-scene="battle"] .shell > .storyObjective > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+@media (max-height: 600px) {
+  body.sceneApp[data-scene="battle"] .shell > .storyObjective .eyebrow { display: none; }
+}

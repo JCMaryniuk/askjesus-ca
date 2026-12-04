@@ -1,3 +1,4 @@
+import {installAccountAccessibility} from './account-accessibility.mjs';
 import {describeBattleEffect} from './battle-effect-description.mjs';
 import {SaveSafety} from './save-safety.mjs';
 import {appPreferences,applyPreferences,renderPreferences,handlePreferenceInput,installSkillInspection} from './app-quality.mjs';
@@ -1774,3 +1775,5 @@ window.addEventListener('offline',()=>render());window.addEventListener('online'
 function updateAudioPreferences(){if(titleTheme)titleTheme.volume=.28*appPreferences.get('music');if(dialogueAudio){dialogueAudio.volume=appPreferences.get('voice');if(!appPreferences.get('voice'))dialogueAudio.pause();}for(const audio of document.querySelectorAll('.storyArchive audio'))audio.volume=appPreferences.get('voice');updateScoreVolume();playMusic();}
 appPreferences.subscribe((_snapshot,key)=>{applyPreferences(document);if(key==='safeGraphics'||key===null){state.paused=true;close3D();render();}updateAudioPreferences();});
 applyPreferences(document);render();
+
+installAccountAccessibility();
