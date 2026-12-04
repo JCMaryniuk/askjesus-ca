@@ -34,3 +34,15 @@ body.sceneApp[data-scene="battle"] .shell > .storyObjective > p {
 @media (max-height: 600px) {
   body.sceneApp[data-scene="battle"] .shell > .storyObjective .eyebrow { display: none; }
 }
+
+@media (max-width: 600px) and (orientation: portrait) {
+  body.sceneApp[data-scene="battle"] .battlePartyRoster[data-party-size="9"] {
+    right: 6px;
+    width: auto;
+  }
+  body.sceneApp[data-scene="battle"] .battlePartyRoster[data-party-size="9"] .partyTouchTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 4px;
+  }
+}

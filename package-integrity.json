@@ -1,5 +1,5 @@
 {
-  "version": "Sarko-Classic-Release-2026-12-03-r1",
+  "version": "Sarko-Classic-Release-2026-12-04-r1",
   "files": [
     {
       "file": "account-accessibility.mjs",
@@ -28,13 +28,13 @@
     },
     {
       "file": "release-ui.css",
-      "bytes": 4705,
-      "sha256": "842621f043384ae85998607df96d3d3ba86b46fa93916b7fab90389893401fd5"
+      "bytes": 5070,
+      "sha256": "499fa56688b9cc5a2b058f1d5eb8a5299f637bd08f2f8a2fa4873d196eb80452"
     },
     {
       "file": "index.html",
       "bytes": 1445,
-      "sha256": "9ffdcb06f6cf4dad078f7246baab8e3ce73f11d867831273fc799d4ae7a35af9"
+      "sha256": "2575c017c8f41e933197c50f18c5ce374afb5a8b529e03d6c807fcc54b87a99a"
     },
     {
       "file": "style.css",
@@ -113,8 +113,8 @@
     },
     {
       "file": "game.js",
-      "bytes": 330614,
-      "sha256": "5ff6b1c65b6ddfd5c278387599a666516049e95d5548210b2c3c45749c26b199"
+      "bytes": 330657,
+      "sha256": "0360517bd7e560b43175943ccae885ebb5cbfe7825bf1770853cc5f33fa37450"
     },
     {
       "file": "soundtrack.mjs",
