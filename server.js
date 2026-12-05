@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const app=express();
 app.disable('x-powered-by');
+app.get(/^\/(privacy-policy|account-deletion)\/?$/, (request, response) => {
+  response.sendFile(`${request.params[0]}.html`, {root, headers:{'Cache-Control':'no-cache'}});
+});
 app.use(express.static(root,{index:'index.html',maxAge:'1h',setHeaders(response,file){if(/\.(html|m?js|json|css|webmanifest)$/.test(file))response.setHeader('Cache-Control','no-cache');}}));
 app.get('/health',(_request,response)=>response.json({status:'ok',game:'Sarko Classic RPG'}));
 app.use((_request,response)=>response.status(404).send('Not found'));
