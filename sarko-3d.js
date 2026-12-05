@@ -1,16 +1,14 @@
 const copyButton = document.getElementById('copy-feed');
-const feedAddress = document.getElementById('feed-address');
+const feedLink = document.getElementById('feed-link');
 const copyStatus = document.getElementById('copy-status');
 copyButton.hidden = false;
 
 copyButton.addEventListener('click', async () => {
   try {
-    await navigator.clipboard.writeText(feedAddress.value);
+    await navigator.clipboard.writeText(feedLink.href);
     copyStatus.textContent = 'Feed link copied.';
   } catch {
-    document.getElementById('manual-copy').hidden = false;
-    feedAddress.focus();
-    feedAddress.select();
-    copyStatus.textContent = 'Copy the selected feed address, then paste it into your feed reader.';
+    feedLink.focus();
+    copyStatus.textContent = 'Press and hold or right-click “Open updates feed,” then choose the option to copy the link.';
   }
 });

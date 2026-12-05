@@ -258,18 +258,18 @@
     },
     {
       "file": "sarko-3d.html",
-      "bytes": 2660,
-      "sha256": "22f5c8dea9b8156315b94526f580627dd3e5936b8aff9764aad56eea2f82f364"
+      "bytes": 2464,
+      "sha256": "8e49b9977069394bf368048bb0bab39f974a2fe5dbbd335e92decb4cc4bae9dd"
     },
     {
       "file": "sarko-3d.css",
-      "bytes": 2851,
-      "sha256": "65eaf79832ef0ff60bb793e5ed908254629280b9ee81714ac77ec4dfe6f43c9e"
+      "bytes": 2597,
+      "sha256": "e852aa3056e0ce556ea36788b223475eced8e479744c2cffaea1bf9976fd7031"
     },
     {
       "file": "sarko-3d.js",
-      "bytes": 605,
-      "sha256": "521b338612a3d833d9f470690987df6c785d9ffb2d77d042e7541b48119b8b65"
+      "bytes": 534,
+      "sha256": "94ff0c58f85e9c8dd776dcf7717e58abe2005aa696776f8ea64034ea41056715"
     },
     {
       "file": "sarko-3d.xml",
