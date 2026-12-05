@@ -1,5 +1,5 @@
 {
-  "version": "Sarko-Studio-Website-2026-12-05-r1",
+  "version": "Sarko-Studio-Website-2026-12-05-r2",
   "files": [
     {
       "file": "index.html",
@@ -38,8 +38,8 @@
     },
     {
       "file": "privacy-policy.html",
-      "bytes": 4741,
-      "sha256": "a51dd23df0b177dfb20eba227641209b548f54a4b3bb06e1392daa8c5a34e734"
+      "bytes": 4860,
+      "sha256": "b3d0947509ff4e12abfe1feda1acd6278b5068b0e5da470cdff638e724191b61"
     },
     {
       "file": "account-deletion.html",
