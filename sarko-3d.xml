@@ -4,7 +4,7 @@
   <title>Sarko Journey Toward The Light</title>
   <subtitle>Development news from Radiant Kingdom Studios.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://www.askjesus.ca/sarko-3d.xml"/>
-  <link rel="alternate" type="text/html" href="https://www.askjesus.ca/sarko-3d"/>
+  <link rel="alternate" type="text/html" href="https://www.askjesus.ca/"/>
   <updated>2026-12-05T21:06:26Z</updated>
   <author><name>Radiant Kingdom Studios</name></author>
   <entry>
@@ -12,7 +12,7 @@
     <title>A new adventure for Sarko</title>
     <published>2026-12-05T21:06:26Z</published>
     <updated>2026-12-05T21:06:26Z</updated>
-    <link rel="alternate" type="text/html" href="https://www.askjesus.ca/sarko-3d#a-new-adventure"/>
+    <link rel="alternate" type="text/html" href="https://www.askjesus.ca/#a-new-adventure"/>
     <content type="text">Our next game is called Sarko Journey Toward The Light. We’re building Sarko’s new adventure in 3D. If you’ve just crossed Stoneheart Bridge in Sarko Classic RPG, welcome! We’ll share progress here and post the Steam page when it’s ready.</content>
   </entry>
 </feed>

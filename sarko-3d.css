@@ -13,7 +13,6 @@ body {
 .masthead {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
   column-gap: 1rem;
   min-height: 4.5rem;
@@ -25,7 +24,6 @@ body {
   font-size: 1.12rem;
   color: #f0d696;
 }
-.masthead a { font-size: .93rem; padding: .65rem 0; }
 a { color: #f1d28d; text-underline-offset: .2em; }
 a:hover { color: #fff1c6; }
 :focus-visible { outline: 3px solid #9ee5ff; outline-offset: 4px; }
