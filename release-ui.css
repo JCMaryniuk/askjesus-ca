@@ -53,3 +53,26 @@ body.sceneApp[data-scene="battle"] .shell > .storyObjective > p {
 }
 
 .accountInformationPage { display: block; width: 100%; height: 64vh; height: 64dvh; border: 0; background: #09152a; }
+
+.wardenFollow {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 10px;
+  color: #ffdda1;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.sceneApp .dialogueModal > .wardenFollow {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 6;
+  max-width: min(19rem, calc(100% - 155px));
+  background: #0b1729ed;
+  border-radius: 6px;
+}
+.wardenFollow:focus-visible { outline: 2px solid #ffdda1; outline-offset: 2px; }

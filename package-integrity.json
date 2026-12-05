@@ -1,5 +1,5 @@
 {
-  "version": "Sarko-Classic-Release-2026-12-05-r1",
+  "version": "Sarko-Classic-Release-2026-12-05-r2",
   "files": [
     {
       "file": "privacy-policy.html",
@@ -43,13 +43,13 @@
     },
     {
       "file": "release-ui.css",
-      "bytes": 5588,
-      "sha256": "247ab89a18cd7b013909cee4a0aeeba3c8b6eba2f31fa6b2da9c88e7d9ed1224"
+      "bytes": 6116,
+      "sha256": "358758877171fcc1c3e4f15792803dd0029ea19833bd412c09820c94ac6b8b81"
     },
     {
       "file": "index.html",
       "bytes": 1445,
-      "sha256": "bb59ea98e6e9864c990428bb996226bbabb842adeef0571e0543bf4961156cbb"
+      "sha256": "b5de3f41883e61e5408c1708a50da1ba74c48b133a8f08845f76037974ed8879"
     },
     {
       "file": "style.css",
@@ -128,8 +128,8 @@
     },
     {
       "file": "game.js",
-      "bytes": 331430,
-      "sha256": "8bd77739925297c1f94ea8029299ff26dec424e19e1f155ae43f1f47846ce32d"
+      "bytes": 332204,
+      "sha256": "b4e13a69e97b46aa88536f1f2258c5e360984a1ee523d7dab1ad1c9b8139134a"
     },
     {
       "file": "soundtrack.mjs",
@@ -253,8 +253,28 @@
     },
     {
       "file": "server.js",
-      "bytes": 863,
-      "sha256": "de8e06219d454589e6b64312039a1ace6d3c3fc5d5b06a1d7f8e00b53bb07645"
+      "bytes": 1064,
+      "sha256": "697915bf18576f51b44982666bdfc1b412f88e400ce6825b7c5fde3a4b70c991"
+    },
+    {
+      "file": "sarko-3d.html",
+      "bytes": 2660,
+      "sha256": "22f5c8dea9b8156315b94526f580627dd3e5936b8aff9764aad56eea2f82f364"
+    },
+    {
+      "file": "sarko-3d.css",
+      "bytes": 2851,
+      "sha256": "65eaf79832ef0ff60bb793e5ed908254629280b9ee81714ac77ec4dfe6f43c9e"
+    },
+    {
+      "file": "sarko-3d.js",
+      "bytes": 605,
+      "sha256": "521b338612a3d833d9f470690987df6c785d9ffb2d77d042e7541b48119b8b65"
+    },
+    {
+      "file": "sarko-3d.xml",
+      "bytes": 1149,
+      "sha256": "a39f42a90a3ac0f5d2dfb5b97d46f891cb316a30652f21df6d72b9b91eb2a7f7"
     },
     {
       "file": "assets/Amaya-3D.glb",
