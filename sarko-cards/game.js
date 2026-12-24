@@ -236,9 +236,10 @@ let harm=evade?0:damage(e.name,h,incoming,e.pierce,e.move);log.push(e.move+' →
 if(e.armor)shield(e,e.armor)
 if(e.splash&&!evade){for(let x of s.party)if(x!==h&&x.hp)damage(e.name,x,1,false,"Splash");log.push('others −1')}
 }
-result.boost=boost
+result.boost=boost;result.united=united;result.enemyRoll=e.roll;result.out=evade
 if(c>=0)result.card=cards[c][0]
 s.last=result;h.last=result
+s.recent??=[];s.recent.push(result);if(s.recent.length>12)s.recent.shift()
 note(s,h.name+' · '+result.action+' · rolled '+roll+' · '+result.outcome+(result.card?' · '+result.card:'')+' / '+result.lines.join(' / '))
 if(s.duel){if(s.turn>=20&&s.turn%2===0){s.party.forEach(x=>{let loss=Math.min(2,x.hp);x.hp-=loss;add('Sudden death → '+x.name+' · '+loss+' HP lost')});note(s,'Sudden death • both lose 2 HP')}
 let live=s.party.filter(x=>x.hp);if(live.length<2)s.end=live.length?live[0].name+' wins':'Draw';else advance(s);return true}

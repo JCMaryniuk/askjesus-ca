@@ -81,7 +81,7 @@ toast('Survival restored • unranked')
 return recovered
 }}
 function saveRoom(){try{sessionStorage.setItem('sarkoSeat',room?JSON.stringify({id:room.id,token:room.token,checkpoint:room.checkpoint}):'')}catch{}}
-function menu(){watchedTurn=0;endReel();stopVoice();clearTimeout(timer);intro=null;if(mode==='Learn')mode='Survival';
+function menu(){queue.length=0;watchedTurn=0;endReel();stopVoice();clearTimeout(timer);intro=null;if(mode==='Learn')mode='Survival';
 page='home';g=null;room=null;saveRoom();serial++;ids=[];online=false
 view.innerHTML='<section class="splash"><div>'+tag('Sarko • The card game')+'<h1>First Light</h1><p>Gather your heroes in the Guild Hall.</p><div class="row">'+btn('learn','Guided battle','gold')+btn('library','View cards')+'</div></div><div class="spread">'+[0,1,2,3].map((i)=>pic(i,'--a:'+(i-1.5)*7+'deg;--y:'+(i===0||i===3?13:-6)+'px')).join('')+'</div></section><div class="columns">'+box('<label>Player name • required <input required id="nickname" maxlength="14" placeholder="Player" value="'+nickname+'"></label><p class="rotate">Try turning your phone sideways for the battle.</p>'+tag('01   /   Choose a battle')+'<div class="choices">'+['Survival','Campaign','Challenge','Duel'].map((m,i)=>btn('mode:'+m,gem([1,3,0,2][i])+m+'<small>'+['Endless waves','Online story','One boss','Head to head'][i]+'</small>',mode===m?'picked':'')).join('')+'</div>'+tag('02   /   Players')+'<div class="group">'+[1,2,3,4].map(n=>btn('size:'+n,n===1?'Solo':n+' players',size===n?'picked':'',mode==='Duel'&&n!==2||mode==='Campaign'&&n===1)).join('')+'</div>'+(mode==='Campaign'?'<h3>The lost beacon</h3><p>Five chapters • Vote on paths, rescue allies and face Malachar together. Allow one sitting.</p><div class="group">'+['Easy','Medium','Hard'].map(d=>btn('difficulty:'+d,d,d===difficulty?'picked':'')).join('')+'</div><small>'+({Easy:'Family • enemies have 20% fewer hearts and hit for 1 less.',Medium:'Standard hearts and damage.',Hard:'Enemies have 25% more hearts and hit for 1 more.'}[difficulty])+'</small>':'')+(mode==='Challenge'?'<select aria-label="Choose boss" id="pick">'+bosses.map((m,i)=>'<option value="'+i+'" '+(pick===i?'selected':'')+'>'+m+'</option>').join('')+'</select>':'')+'<p>'+(size===1?'Choose four heroes. Control each hero in turn.':mode==='Duel'?'One hero each. Two rival players.':'One hero each. United Stand unlocked.')+'</p><div class="row">'+(size===1?btn('solo','Choose heroes →','gold'):btn('create','Private room','gold')+btn('open','Public table')+(mode==='Campaign'?'':btn('local','Pass & play')))+'</div>')+box('<div class="hall">'+tag('✦   FIRST LIGHT   ✦')+'<h2>Guild Hall</h2><small>Join an open table or enter a private code</small></div><div class="row"><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code">'+btn('join','Join')+btn('refresh','Refresh','bare')+'</div><div id="tables" class="gap"></div><section id="records"></section><small class="gap">Private rooms use an invite code. Public tables are visible to everyone. No account or chat required.</small>')+'</div><p class="center">Playtest edition  •  Shared scores last for this server session. Your personal best stays on this device.</p>'
 refresh()}
@@ -113,16 +113,21 @@ Meal:'M4 22h40Q41 41 24 41T4 22z M14 15q6-4 0-10m10 10q6-4 0-10m10 10q6-4 0-10'}
 return '<svg aria-hidden="true" class="glyph" viewBox="0 0 48 48"><path d="'+shapes[k]+'"/></svg>'
 }
 function report(x){
-return '<div class="receipt" role="status">'+die(x.roll)+'<div>'+tag(x.name+' • '+x.action+' • Rolled '+x.roll)+'<b>'+x.outcome+'</b>'+(x.card?' · '+x.card:'')+x.lines.map(l=>'<div>'+l+'</div>').join('')+'</div></div>'
+return '<div class="receipt" role="status">'+die(x.roll)+'<div>'+tag((size>1?who(x.seat)+' · ':'')+x.name+' • '+x.action+' • Rolled '+x.roll)+'<b>'+x.outcome+'</b>'+(x.card?' · '+x.card:'')+x.lines.map(l=>'<div>'+l+'</div>').join('')+'</div></div>'
 }
 function tile(i,j,reward=false){let c=cards[i];return btn((reward?'prize:':'card:')+j,gem(i<8?0:i<17?6:[5,4,7,0,3,2,1][i-17])+tag(requiredAction(i)||c[1])+'<div>'+c[0]+'</div><small>'+c[2]+'</small>',(i>=8&&i<17?'fruit ':i>=20?'skill ':'')+(card===j&&!reward?'picked':''))}
 let watchedTurn=0
+const queue=[]
 function update(newGame){if(!newGame.story)stopVoice();
 clearTimeout(timer);intro=null;g=newGame;index=g.seat;ally=index;card=-1;united=false;page='fight'
 if([0,6].includes(g.party[index].id)&&!g.duel)ally=g.party.filter(x=>x.hp).sort((x,y)=>(y.max-y.hp)-(x.max-x.hp))[0]?.slot??index
 if(g.mode==='Survival'){let prev=Number(get('best'+size)||0),score=g.cleared*100000+g.kills;if(score>prev)put('best'+size,score)}
 battle()
-if(g.last&&g.turn!==watchedTurn&&get('clips')!=='off'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)playTurn(g.last)
+if(g.last&&g.turn>watchedTurn&&get('clips')!=='off'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+let events=watchedTurn||g.turn<=size?(g.recent||[g.last]).filter(x=>x.turn>watchedTurn):[g.last]
+queue.push(...events)
+if(!$('#reel'))nextReel()
+}
 watchedTurn=g.turn}
 function dodgePreview(limit,guaranteed){
 return '<div class="odds">'+[1,2,3,4,5,6].map(n=>'<span class="'+(guaranteed||n>=limit?'win':'miss')+'">'+die(n)+'</span>').join('')+'</div><small>'+(guaranteed?'Guaranteed':limit+'+')+' • Evade + hit 3<br>Miss • hit 1</small>'
@@ -163,6 +168,15 @@ let lv=(p?.level||0)+1
 out+='<section class="pet">'+beast(id)+'<div>'+tag('Tame '+petName(id)+' • '+odds(id)+'+ on D6')+info(id,lv)+'<small>'+(items.length?'Spend all, even on a miss • '+items.map(c=>cards[c][0]).join(', '):'Need an item or meal')+'</small><div class="row">'+(p?btn('tame:0','Merge • keep '+petName(p.id),'',!items.length):'')+btn('tame:1',p?'Merge • replace':'Roll to tame','gold',!items.length)+'</div></div></section>'
 }
 return out}
+function turnBanner(){
+if(g.end)return ''
+let mine=!online||size===1||room.seat===g.seat
+let h=g.party[g.seat],lead=g.story?.vote?'Vote':g.reward?'Pick a reward':'Turn '+(g.turn+1)
+return '<div class="turnBanner '+(mine?'active':'')+'" role="status">'+avatar(h.id)+'<div>'+tag(lead)+'<strong>'+(mine?'Your move':who(g.seat)+'’s move')+' · '+h.name+'</strong></div><div class="order">'+g.party.map((x,i)=>'<span class="'+(i===g.seat?'current':'')+'">'+(i===g.seat?'▶ ':'')+(size===1?x.name:who(i))+(x.hp?'':' · KO')+'</span>').join('')+'</div></div>'
+}
+function recaps(){
+return '<div class="recaps">'+(g.recent||[]).slice(-Math.max(3,size)).map(x=>btn('watch:'+x.turn,avatar(x.actor)+'<span>'+tag('#'+x.turn+' · '+(size===1?x.name:who(x.seat)))+'<strong>'+x.action+'</strong></span><span>▷</span>','rewind')).join('')+'</div>'
+}
 function battle(){
 let h=g.party[index],b=heroes[h.id],e=g.duel?g.party[1-index]:g.foe
 let mine=!online||size===1||room.seat===g.seat,seat=size===1?h.name:who(index)+' • '+h.name
@@ -184,9 +198,9 @@ let c=g.story,v=c.vote
 top=line(tag('The lost beacon • '+c.difficulty+' • '+room.title),btn('home','Leave'))+
 '<div class="story">'+tag('Chapter '+g.w+' / 5 • '+c.name)+' '+c.text+'<br><small>'+c.boons.join(' • ')+'</small></div>'
 if(v){
-view.innerHTML=top+recent+box(tag('Camp • '+v.votes.length+' / '+size+' votes')+'<h2>Which road will you take?</h2><p>Everyone recovered half health. Fallen heroes are back. Majority wins. P'+(v.leader+1)+' breaks a tie with their vote.</p><h3>'+(mine?'Choose your route':'Waiting for '+seat)+'</h3><div class="columns">'+v.options.map(([name,id,text,bonus],i)=>btn('route:'+i,beast(id)+'<h3>'+name+'</h3>'+text+'<p>'+bonus+'</p>','',!mine)).join('')+'</div>');return}
+view.innerHTML=top+turnBanner()+recent+recaps()+box(tag('Camp • '+v.votes.length+' / '+size+' votes')+'<h2>Which road will you take?</h2><p>Everyone recovered half health. Fallen heroes are back. Majority wins. P'+(v.leader+1)+' breaks a tie with their vote.</p><h3>'+(mine?'Choose your route':'Waiting for '+seat)+'</h3><div class="columns">'+v.options.map(([name,id,text,bonus],i)=>btn('route:'+i,beast(id)+'<h3>'+name+'</h3>'+text+'<p>'+bonus+'</p>','',!mine)).join('')+'</div>');return}
 }
-top+=recent
+top+=turnBanner()+recent+recaps()
 if(g.end&&g.story){
 let won=g.end==='First Light restored'
 let route=['First Light',g.story.route[0]?'Stoneheart Pass':'River of Glass','Broken Canyon',g.story.route[1]?'Cinder Peak':'Frostveil','Heaven City'].slice(0,g.w)
@@ -246,6 +260,7 @@ switch(op){
 case 'replayStory':{let id=spoken;stopVoice();voiceOn=true;syncSound();say(id);$('[data-do="voice"]').textContent='Voice on • Mute';break}
 case 'voice':toggleSound();break
 case 'clips':put('clips',get('clips')==='off'?'on':'off');battle();break
+case 'watch':playTurn(g.recent.find(x=>x.turn===i));break
 case 'replay':playTurn(g.last);break
 case 'movie':if(page==='intro'){toast('Tutorial already playing');break}movie();break
 case 'close':panel.close();break
@@ -301,20 +316,29 @@ if(join&&/^[0-9a-f]{8}$/i.test(join)){$('#code').value=join.toUpperCase();toast(
 }
 let reelTimer
 const callout=new Audio(),cries=['Let the light heal you!','Marked! Take the shot!','Stand back! My turn!','Behind my shield!','Hold the line!','One shot. Right on target!','Light, guide us home!','Stars, rain down!']
-function endReel(){clearTimeout(reelTimer);$('#reel')?.remove()}
+function endReel(){clearTimeout(reelTimer);$('#reel')?.remove();$('#handoff')?.remove();callout.pause()}
+function nextReel(){
+endReel()
+if(queue.length){playTurn(queue.shift());return}
+if(!g||g.end||page!=='fight')return
+let next=document.createElement('aside');next.id='handoff'
+next.innerHTML=turnBanner()
+next.onclick=()=>next.remove()
+document.body.append(next);setTimeout(()=>next.remove(),1600)
+}
 function playTurn(x){
-if(!x?.frames?.length)return
+if(!x?.frames?.length){if(queue.length)nextReel();return}
 endReel()
 let host=document.createElement('aside');host.id='reel';host.setAttribute('aria-live','polite')
-document.body.append(host);host.onclick=endReel
+document.body.append(host);host.onclick=event=>{if(event.target.closest('button'))nextReel()}
 if(x.skill&&voiceOn&&voice.paused){callout.src='voice/'+(32+x.actor)+'.mp3';callout.play().catch(()=>{})}
 let i=0
 function step(){
 let f=x.frames[i],enemy=f.fx==='enemy'||f.fx==='evade',aid=f.fx==='heal'
 let actor=(v,target)=>'<div class="fighter '+(target?'victim':'source')+'"><div class="art">'+(v.hero?pic(v.id):beast(v.id))+'</div><strong>'+v.name+'</strong><div class="life"><i style="--from:'+100*v.hp/v.max+'%;--to:'+100*(target?f.after:v.hp)/v.max+'%"></i></div><span>♥ '+v.hp+(target&&v.hp!==f.after?' → '+f.after:'')+'</span></div>'
 host.className='effect '+f.fx+' hero'+x.actor
-host.innerHTML='<section class="screen"><div class="reelhead">'+tag('Turn '+x.turn+'   /   '+(i+1)+' of '+x.frames.length)+'<button>Skip ×</button></div><div class="duet">'+actor(f.source,false)+'<div class="impact">'+(enemy?tag('Counter'):die(x.roll))+'<h2>'+f.label+'</h2><div class="trail"></div><p>'+(enemy?'':x.skill?'“'+cries[x.actor]+'”':x.outcome)+'</p></div>'+actor(f.dest,true)+'</div><div class="flare">'+Array.from({length:18},(_,n)=>'<i style="--angle:'+n*20+'deg;--dist:'+(55+(n%5)*14)+'px"></i>').join('')+'</div><div class="float">'+f.amount+'</div><div class="caption">'+(x.boost&&!enemy?'✦ Combo +'+x.boost+' · ':'')+f.source.name+' → '+f.dest.name+'</div></section>'
-i++;reelTimer=setTimeout(i<x.frames.length?step:endReel,enemy?1450:aid?1650:1950)
+host.innerHTML='<section class="screen"><div class="reelhead">'+tag('Turn '+x.turn+' • '+(size>1?who(x.seat)+' · ':'')+x.name+' • '+(i+1)+'/'+x.frames.length)+'<button>Skip ×</button></div><div class="duet">'+actor(f.source,false)+'<div class="impact">'+(enemy?tag(f.label==='Splash'?'Splash':'Enemy response')+die(x.enemyRoll):die(x.roll))+'<h2>'+f.label+'</h2><div class="trail"></div><p>'+(enemy?(f.fx==='evade'?'Dodged!':f.after===0?'Knocked out':f.after===f.dest.hp?'No HP lost':''):x.skill?'“'+cries[x.actor]+'”':x.outcome)+'</p></div>'+actor(f.dest,true)+'</div><div class="flare">'+Array.from({length:18},(_,n)=>'<i style="--angle:'+n*20+'deg;--dist:'+(55+(n%5)*14)+'px"></i>').join('')+'</div><div class="float">'+f.amount+'</div><div class="caption">'+(x.boost&&!enemy?'✦ Combo +'+x.boost+' · ':'')+f.source.name+' → '+f.dest.name+(f.after===0?' · KO':'')+'</div><div class="stepMeter" style="--pace:'+(enemy?1600:aid?1700:2000)+'ms"></div></section>'
+i++;reelTimer=setTimeout(i<x.frames.length?step:nextReel,enemy?1600:aid?1700:2000)
 }
 step()
 }
