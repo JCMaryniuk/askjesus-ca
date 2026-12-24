@@ -36,7 +36,7 @@ rooms.set(id,r)
 if(!r)return fail('Room no longer available.',404)
 if(op==='create'||op==='join'){
 if(r.g||r.p.length>=r.size)return fail('Table full or already playing.')
-token=key(24);r.p.push({token,seen:now,ids:[]});r.rev++
+token=key(24);r.p.push({nickname:typeof req.body.nickname==='string'?req.body.nickname.replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,14):'',token,seen:now,ids:[]});r.rev++
 }
 let seat=r.p.findIndex(x=>x.token===token)
 if(seat<0)return fail('Seat expired.',403)
@@ -73,6 +73,6 @@ row.waves=r.g.cleared;row.kills=r.g.kills;scores.sort((a,b)=>b.waves-a.waves||b.
 let seen={};for(let i=0;i<scores.length;){let k=scores[i].size;seen[k]=(seen[k]||0)+1;if(seen[k]>20)scores.splice(i,1);else i++}
 }}
 let g=r.g?{...r.g,party:r.g.party.map((h,i)=>({...h,deck:undefined,hand:r.size===1||i===seat?h.hand:[]}))}:null
-res.json({tutorial:intro&&!intro.done?{left:intro.until-now,votes:intro.votes}:null,id:r.id,difficulty:r.difficulty,token,seat,size:r.size,mode:r.mode,pick:r.pick,rev:r.rev,title:r.title,open:r.open,p:r.p.map(x=>({ids:x.ids,here:recent(x)})),g})
+res.json({tutorial:intro&&!intro.done?{left:intro.until-now,votes:intro.votes}:null,id:r.id,difficulty:r.difficulty,token,seat,size:r.size,mode:r.mode,pick:r.pick,rev:r.rev,title:r.title,open:r.open,p:r.p.map(x=>({nickname:x.nickname,ids:x.ids,here:recent(x)})),g})
 })
 }
