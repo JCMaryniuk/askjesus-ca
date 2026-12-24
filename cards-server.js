@@ -1,24 +1,24 @@
 import {randomBytes,createHash} from 'node:crypto'
-import {petLessons,lessons,sceneMs,start,act,heroes,bosses} from './sarko-cards/game.js'
+import {continueRun,petLessons,lessons,sceneMs,start,act,heroes,bosses,wild,computerMove} from './sarko-cards/game.js'
 export function cardRoutes(app,root,express){
 const rooms=new Map(),scores=[],records={},limits=new Map()
 const key=n=>randomBytes(n).toString('hex').toUpperCase()
 const seatKey=t=>createHash('sha256').update(t).digest('hex')
-const moves=['Strike','Guard','Dodge','Skill','Reward','Tame','Pet','PetSkill']
+const moves=['Strike','Guard','Dodge','Skill','Reward','Tame','Pet','PetSkill','Release','Grow','Use','Give','Vote','Gather']
 function rebuild(id,token,c){
 if(!c||typeof id!=='string'||!/^[A-F0-9]{8}$/.test(id)||typeof token!=='string'||!/^[A-F0-9]{48}$/.test(token)||rooms.size>=200)return
 let {players,history,seed,title:name,rev}=c
-if(!Array.isArray(players)||players.length<1||players.length>4||!Array.isArray(history)||history.length>4096||!Number.isSafeInteger(rev)||rev<history.length||rev>100000||typeof seed!=='string'||!/^\d{4}-\d\d-\d\d$/.test(seed)||typeof name!=='string'||!/^([A-Za-z]+ ){2}[A-F0-9]{4}$/.test(name)||name.length>40)return
-if(!players.every(p=>p&&typeof p.key==='string'&&/^[a-f0-9]{64}$/.test(p.key)&&typeof p.nickname==='string'&&/^[a-zA-Z0-9 _-]{0,14}$/.test(p.nickname)&&Array.isArray(p.ids)&&p.ids.length===(players.length===1?4:1)&&p.ids.every(n=>Number.isInteger(n)&&heroes[n]))||!players.some(p=>p.key===seatKey(token)))return
+if(!Array.isArray(players)||players.length<1||players.length>8||!Array.isArray(history)||history.length>4096||!Number.isSafeInteger(rev)||rev<history.length||rev>100000||typeof seed!=='string'||!/^\d{4}-\d\d-\d\d$/.test(seed)||typeof name!=='string'||!/^([A-Za-z]+ ){2}[A-F0-9]{4}$/.test(name)||name.length>40)return
+if(!players.every(p=>p&&[0,1,2,3].includes(p.active??0)&&typeof p.key==='string'&&/^[a-f0-9]{64}$/.test(p.key)&&typeof p.nickname==='string'&&/^[a-zA-Z0-9 _-]{0,14}$/.test(p.nickname)&&Array.isArray(p.ids)&&p.ids.length===1&&p.ids.every(n=>Number.isInteger(n)&&heroes[n]))||!players.some(p=>p.key===seatKey(token)))return
 let ids=players.flatMap(p=>p.ids)
 if(new Set(ids).size!==ids.length)return
-let g=start(ids,'Survival',players.length,seed)
+let g=start(ids,'Survival',players.length,seed,0,'Medium',true,players.map(p=>p.active??0))
 for(let row of history){
 if(!Array.isArray(row)||row.length!==5||!row.every(Number.isInteger))return
 let [seat,ally,card,i,u]=row
-if(!moves[i]||!act(g,{seat,ally,card,action:moves[i],united:u===1}))return
+if(!moves[i]||!act(g,{seat,ally,card,action:g.reward&&i===0?'Reward':moves[i],united:!!(u&1),give:!!(u&2)}))return
 }
-return {id,mode:'Survival',difficulty:'Medium',size:players.length,pick:0,rev:rev+1,time:Date.now(),title:name,open:false,p:players.map(({key,nickname,ids})=>({key,nickname,ids,seen:0})),g,intro:{done:true},history,restored:true}
+return {id,mode:'Survival',difficulty:'Medium',size:players.length,pick:0,rev:rev+1,time:Date.now(),title:name,open:false,p:players.map(({key,nickname,ids,active})=>({key,nickname,ids,active,seen:0})),g,intro:{done:true},history,restored:true}
 }
 const code=()=>key(4)
 const title=()=>['Dawn','Amber','Cedar','Silver','Golden','Sapphire','Jade','Olive'][Math.floor(Math.random()*8)]+' '+['Watch','Keep','Vale','Gate','Light','Guard','Star','Grove'][Math.floor(Math.random()*8)]+' '+key(2)
@@ -32,7 +32,7 @@ for(let [k,v] of limits)if(v.until<Date.now())limits.delete(k)
 setInterval(tidy,30000).unref()
 app.get(['/','/sarko-cards'],(req,res)=>res.sendFile('sarko-cards/index.html',{root,headers:{'Cache-Control':'no-cache'}}))
 app.use('/sarko-cards/voice',express.static(root+'/sarko-cards/voice',{index:false,maxAge:'1d'}))
-for(let file of ['vista.png','hall.png','powers.png','game.js','app.js','style.css','night.png','light.png','dawn.png','bosses.png'])app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('png')?'public, max-age=86400':'no-cache'}}))
+for(let file of ['vista.png','hall.png','powers.png','game.js','app.js','style.css','night.png','light.png','dawn.png','bosses.png',...["Skill-0-4.png","Skill-0-2.png","Skill-3-3.png","Skill-7-5.png","Skill-1-2.png","Skill-6-3.png","Skill-5-5.png","Skill-6-2.png","Skill-8-0.png","Skill-2-1.png","Skill-1-1.png","Skill-7-1.png","Skill-8-4.png","Skill-4-1.png","Skill-5-1.png","Skill-6-1.png","Skill-5-4.png","Skill-5-6.png","Skill-8-2.png","Skill-3-7.png","Skill-0-5.png","Skill-0-6.png","Skill-0-7.png","Skill-8-5.png","Skill-8-1.png","Skill-0-1.png","Skill-3-2.png","Skill-1-4.png","Skill-1-5.png","Skill-1-6.png","Skill-1-7.png","Skill-8-6.png","Skill-7-4.png","Skill-4-6.png","Skill-7-6.png","Skill-5-7.png","Skill-7-7.png","Skill-4-4.png","Skill-6-7.png","Skill-4-5.png","Skill-7-2.png","Skill-2-2.png","Skill-4-2.png","Skill-2-3.png","Skill-3-1.png","Skill-7-3.png","Skill-4-3.png","Skill-4-7.png","Skill-2-6.png","Skill-2-5.png","Skill-5-3.png","Skill-3-6.png","Skill-1-3.png","Skill-8-3.png","Skill-5-2.png","Skill-6-5.png","Skill-3-5.png","Skill-2-7.png","Skill-6-6.png","Skill-2-4.png","Skill-6-4.png","Skill-0-3.png","World-Earth.jpg","World-Snow.jpg","World-Water.jpg","World-Shadow.jpg","World-Light.jpg","World-Fire.jpg","World-Thunder.jpg"],...'party guardians wilds garden'.split(' ').map(x=>x+'.webp'),...wild.map(x=>x[1]+'.webp')])app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':/\.(png|jpg|webp)$/.test(file)?'public, max-age=86400':'no-cache'}}))
 app.post('/sarko-cards/api',express.json({limit:'96kb'}),(req,res)=>{
 res.set('Cache-Control','no-store')
 const fail=(e,status=400)=>res.status(status).json({error:e})
@@ -41,11 +41,11 @@ let {difficulty="Medium",op,token,id,size,mode,hero,rev,action,pick}=req.body
 const now=Date.now(),ip=req.ip
 if(!limits.has(ip)||limits.get(ip).until<now)limits.set(ip,{until:now+60000,n:0})
 if(++limits.get(ip).n>900)return fail('Too many requests. Try again shortly.',429)
-if(op==='list')return res.json({tables:[...rooms.values()].filter(r=>r.open&&!r.g&&r.p.some(recent)&&r.p.length<r.size).map(r=>({id:r.id,size:r.size,count:r.p.length,mode:r.mode,title:r.title,pick:r.pick,difficulty:r.difficulty})),scores,records})
+if(op==='list')return res.json({tables:[...rooms.values()].filter(r=>r.open&&!r.g&&r.p.some(recent)&&r.p.length<r.size).map(r=>({id:r.id,size:r.size,count:r.p.length,p:r.p.map(x=>({nickname:x.nickname,hero:x.ids[0]??x.preview})),mode:r.mode,title:r.title,pick:r.pick,difficulty:r.difficulty})),scores,records})
 if((op==='create'||op==='join')&&(typeof req.body.nickname!=='string'||!/[A-Za-z0-9]/.test(req.body.nickname.slice(0,14))))return fail('Enter a player name.')
 let r=rooms.get(id)
 if(op==='create'){
-if(![1,2,3,4].includes(size)||!['Duel','Survival','Challenge','Campaign'].includes(mode)||mode==='Campaign'&&size<2||mode==='Duel'&&size!==2||!Number.isInteger(pick)||!bosses[pick])return fail('Choose a valid table.')
+if(![1,2,3,4,5,6,7,8].includes(size)||!['Duel','Survival','Challenge','Campaign'].includes(mode)||mode==='Duel'&&size!==2||!Number.isInteger(pick)||!bosses[pick])return fail('Choose a valid table.')
 if(mode==='Campaign'&&!['Easy','Medium','Hard'].includes(difficulty))return fail('Choose a difficulty.')
 if(rooms.size>=200)return fail('Tables full. Try later.')
 id=code();while(rooms.has(id))id=code()
@@ -70,15 +70,28 @@ if(r.g?.end){p.left=true;if(r.p.every(x=>x.left))rooms.delete(id)}
 else if(!r.g){r.p.splice(seat,1);if(!r.p.length)rooms.delete(id)}
 else {r.g.end='Table closed • player left';r.time=now}
 r.rev++;return res.json({left:true})}
+if(op==='resize'){
+if(r.g||seat!==0||r.mode==='Duel'||!Number.isInteger(size)||size<Math.max(2,r.p.length)||size>8)return fail('Keep enough seats for everyone at the table.')
+r.size=size;r.rev++
+}
+if(op==='preview'&&!r.g&&!p.ids.length&&Number.isInteger(hero)&&heroes[hero]){p.preview=hero;r.rev++}
+if(op==='continue'){
+if(r.g?.end!=='First Light restored'||r.mode!=='Campaign'||!['yes','no'].includes(req.body.choice))return fail('Vote after campaign victory.',409)
+p.choice=req.body.choice;r.rev++
+if(r.p.every(x=>x.choice==='yes'&&!x.left)&&continueRun(r.g)){
+r.mode='Survival';r.time=now;r.history=[]
+}
+}
 if(op==='choose'){
-if(r.g||!Array.isArray(hero)||hero.length!==(r.size===1?4:1)||new Set(hero).size!==hero.length||hero.some(i=>!Number.isInteger(i)||!heroes[i]||r.p.some(x=>x!==p&&x.ids.includes(i))))return fail('Choose an available hero.')
-p.ids=hero;r.rev++;r.time=now
-if(r.size===1)r.g=start(r.p.flatMap(x=>x.ids),r.mode,r.size,r.mode==='Survival'?new Date().toISOString().slice(0,10):key(8),r.pick)
+if(r.g||!Array.isArray(hero)||hero.length!==1||new Set(hero).size!==hero.length||hero.some(i=>!Number.isInteger(i)||!heroes[i]||r.p.some(x=>x!==p&&x.ids.includes(i))))return fail('Choose an available hero.')
+let active=req.body.active??0;if(![0,1,2,3].includes(active))return fail('Choose one active skill.')
+p.active=active;p.ids=hero;r.rev++;r.time=now
+if(r.size===1)r.g=start(r.p.flatMap(x=>x.ids),r.mode,r.size,r.mode==='Survival'?new Date().toISOString().slice(0,10):key(8),r.pick,r.difficulty,true,r.p.map(x=>x.active??0))
 }
 if(op==='unready'&&!r.g){p.ids=[];r.rev++}
 if(op==='begin'){
 if(r.g||seat!==0||r.rev!==rev||r.p.length!==r.size||!r.p.every(x=>x.ids.length&&recent(x)))return fail('Only the host can start once everyone is ready.',409)
-r.g=start(r.p.flatMap(x=>x.ids),r.mode,r.size,r.mode==='Survival'?new Date().toISOString().slice(0,10):key(8),r.pick,r.difficulty)
+r.g=start(r.p.flatMap(x=>x.ids),r.mode,r.size,r.mode==='Survival'?new Date().toISOString().slice(0,10):key(8),r.pick,r.difficulty,true,r.p.map(x=>x.active??0))
 r.rev++;r.time=now
 }
 if(r.g&&!r.intro)r.intro={until:now+sceneMs*lessons(r.mode).length,votes:[]}
@@ -91,15 +104,23 @@ if(!r.g.end&&!intro.pet&&pet.length){intro.pet=true;intro.until=now+sceneMs*pet.
 else intro.done=true
 r.rev++}
 }
-if(op==='play'){
+if(r.g&&!r.g.end&&r.mode!=='Duel'){
+for(let i=0;i<r.p.length;i++){
+let h=r.g.party[i],away=now-r.p[i].seen>30000
+if(away!==h.cpu){h.cpu=away;r.rev++;r.nextCPU=now+1000}
+}
+}
+let cpu=op==='poll'&&intro?.done&&r.g&&!r.g.end&&r.g.party[r.g.seat].cpu&&now>=(r.nextCPU||0)
+if(cpu){action=computerMove(r.g);rev=r.rev}
+if(op==='play'||cpu){
 if(!intro?.done)return fail('Wait for the tutorial or a unanimous skip.',409)
-if(!r.g||r.rev!==rev||r.size>1&&seat!==r.g.seat||!Number.isInteger(action?.ally)||!act(r.g,action))return fail('Turn changed. Refreshing the table.',409)
-r.rev++;r.time=now
+if(!r.g||!cpu&&r.rev!==rev||!cpu&&(seat!==r.g.seat||action?.seat!==seat)||!Number.isInteger(action?.ally)||!act(r.g,action))return fail('Turn changed. Refreshing the table.',409)
+r.rev++;r.time=now;r.nextCPU=now+2100
 if(r.mode==='Survival'){
 r.history??=[]
-r.history.push([action.seat,action.ally,action.card,Math.max(0,moves.indexOf(action.action)),action.united?1:0])
+r.history.push([action.seat,action.ally,action.card,Math.max(0,moves.indexOf(action.action)),(action.united?1:0)+(action.give===true?2:0)])
 }
-if(!r.restored&&r.mode==='Survival'&&r.g.total){
+if(!r.restored&&!r.g.expedition&&r.mode==='Survival'&&r.g.total){
 let row=scores.find(x=>x.title===r.title)
 if(!row){row={title:r.title,size:r.size,date:r.g.seed,heroes:r.g.party.map(x=>x.name)};scores.push(row)}
 let board=records[r.size]??={}
@@ -107,8 +128,8 @@ for(let stat of ['damage','help','plans'])for(let h of r.g.party)if(h[stat]>(boa
 row.waves=r.g.cleared;row.kills=r.g.kills;scores.sort((a,b)=>b.waves-a.waves||b.kills-a.kills)
 let seen={};for(let i=0;i<scores.length;){let k=scores[i].size;seen[k]=(seen[k]||0)+1;if(seen[k]>20)scores.splice(i,1);else i++}
 }}
-let g=r.g?{...r.g,party:r.g.party.map((h,i)=>({...h,deck:undefined,hand:r.size===1||i===seat?h.hand:[]}))}:null
-let checkpoint=r.mode==='Survival'&&intro?.done&&!r.g.end&&(r.history?.length||0)<=4096?{players:r.p.map(x=>({ids:x.ids,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
-res.json({checkpoint,restored:r.restored,tutorial:intro&&!intro.done?{pet:!!intro.pet,left:intro.until-now,votes:intro.votes}:null,id:r.id,difficulty:r.difficulty,token,seat,size:r.size,mode:r.mode,pick:r.pick,rev:r.rev,title:r.title,open:r.open,p:r.p.map(x=>({nickname:x.nickname,ids:x.ids,here:recent(x)})),g})
+let g=r.g?{...r.g,party:r.g.party.map((h,i)=>({...h,deck:undefined,hand:i===seat?h.hand:[]}))}:null
+let checkpoint=r.mode==='Survival'&&!r.g?.expedition&&intro?.done&&!r.g.end&&(r.history?.length||0)<=4096?{players:r.p.map(x=>({ids:x.ids,active:x.active,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
+res.json({checkpoint,restored:r.restored,tutorial:intro&&!intro.done?{pet:!!intro.pet,left:intro.until-now,votes:intro.votes}:null,id:r.id,difficulty:r.difficulty,token,seat,size:r.size,mode:r.mode,pick:r.pick,rev:r.rev,title:r.title,open:r.open,p:r.p.map(x=>({nickname:x.nickname,choice:x.left?'no':x.choice,preview:x.preview,active:x.active,ids:x.ids,here:recent(x)})),g})
 })
 }
