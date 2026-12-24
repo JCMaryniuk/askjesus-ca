@@ -99,12 +99,48 @@ self:id===4?(link?4:2):0,block:id===0?3:id===6?2:0,mark:id===1||id===6&&link,
 pierce:id===5&&link,spend}
 }
 export function requiredAction(c){return ({20:'Strike',22:'Dodge',23:'Guard'})[c]}
+export const petSkills=[
+['Moon bite',3,0,0,'mark'],['River rush',3,2,0],['Stone wall',1,0,5],['Tidal spring',2,4,0],['Frost armor',2,0,4],['Thunder dive',5,0,0,'pierce'],['Ice veil',3,0,4],['Ember fang',4,3,0],['Quake',5,0,0,'open'],['Inferno',6,0,0,'mark'],['Dawn song',2,5,3],['Dragon roar',7,0,0,'pierce'],['Eclipse',8,3,0,'pierce'],['Pack bite',2,0,0,'mark'],['Antler guard',1,0,3],['Sky dive',3,0,0,'pierce']]
+export const petName=id=>bosses[id]||monsters[id-13]
+export const odds=id=>id>=13?id-11:id<3?4:id<8?5:6
+export const offering=c=>c>=17&&c<=19
+export function petPower(id,level){
+let [name,hit,hp,armor,effect]=petSkills[id]
+return {name,hit:hit+level-1,hp:hp?hp+level-1:0,armor:armor?armor+level-1:0,effect}
+}
+function companion(s,a){
+if(!['Campaign','Survival'].includes(s.mode)||!legal(s).includes(a.seat))return false
+let h=s.party[a.seat],e=s.foe,p=h.pet
+if(a.action==='Tame'){
+let id=h.offer
+if(!Number.isInteger(id)||!h.hand.some(offering)||![0,1].includes(a.card))return false
+let roll=1+Math.floor(rand(s,'pet-'+s.total+'-'+h.slot)*6),won=roll>=odds(id)
+h.hand=h.hand.filter(c=>!offering(c));delete h.offer
+if(won)h.pet={id:p&&a.card===0?p.id:id,level:(p?.level||0)+1}
+let msg=won?petName(h.pet.id)+' • Level '+h.pet.level:'Escaped • '+petName(id)
+s.petResult={roll,msg,owner:h.name};note(s,h.name+' rolled '+roll+' • '+msg);return true
+}
+if(!p||h.petTurn===s.turn||a.action==='PetSkill'&&h.petWave===s.w)return false
+let special=a.action==='PetSkill',q=special?petPower(p.id,p.level):{name:'Bite',hit:1,hp:0,armor:0}
+h.petTurn=s.turn;if(special)h.petWave=s.w
+let before=e.hp,aid=h.hp+h.shield
+heal(h,q.hp);shield(h,q.armor);hurt(e,q.hit,q.effect==='pierce')
+if(q.effect==='mark')e.mark=true
+if(q.effect==='open')e.open=true
+let msg=petName(p.id)+' • '+q.name+' → '+e.name+' −'+(before-e.hp)+' HP'
+h.damage+=before-e.hp
+if(h.hp+h.shield>aid)msg+=' • +'+(h.hp+h.shield-aid)+' aid'
+s.petResult={msg,owner:h.name};note(s,msg)
+if(!e.hp)return resolveFoe(s,e)
+return true
+}
 export function act(s,a){
 if(s.end||!a||!Number.isInteger(a.seat)||!Number.isInteger(a.card))return false
 if(s.story?.vote)return vote(s,a)
 if(s.reward){if(a.seat!==s.seat||a.card<0||a.card>=3)return false
 let h=actor(s);h.hand.push(s.reward[a.card]);note(s,h.name+' kept '+cards[s.reward[a.card]][0]);s.seat++
 if(s.seat===s.party.length){s.seat=0;s.reward=null;s.w++;wave(s)}else prizes(s);return true}
+if(['Pet','PetSkill','Tame'].includes(a.action))return companion(s,a)
 if(!legal(s).includes(a.seat)||!['Strike','Guard','Dodge','Skill'].includes(a.action))return false
 let h=s.party[a.seat],b=heroes[h.id],ally=s.party[a.ally],skill=a.action==='Skill'
 if(!Number.isInteger(a.ally)||!ally||!ally.hp||(s.duel&&ally!==h)||skill&&h.cd||a.card< -1||a.card>=h.hand.length)return false
@@ -112,14 +148,18 @@ let item=h.hand[a.card]
 if(item===18&&ally.hp>=ally.max||item===19&&ally.shield>=8)return false
 let required=requiredAction(item)
 if(required&&required!==a.action)return false
-s.seat=a.seat;let e=target(s),link=canLink(s,h),c=h.hand[a.card]??-1,log=[],united=!!(s.united&&a.united&&s.party.filter(x=>x.hp).length>1)
+s.petResult=null;s.seat=a.seat;let e=target(s),link=canLink(s,h),c=h.hand[a.card]??-1,log=[],united=!!(s.united&&a.united&&s.party.filter(x=>x.hp).length>1)
 let dodge=a.action==='Dodge',roll=1+Math.floor(rand(s,(dodge?'dodge':'hero')+s.turn)*6)
 let result={name:h.name,seat:h.slot,turn:s.turn+1,roll,action:skill?b[6]:a.action,lines:[]}
+let actorInfo=x=>({id:x.id,name:x.name,hp:x.hp,max:x.max,hero:x.slot!==undefined})
+result.frames=[];result.skill=skill;result.actor=h.id
 let add=msg=>result.lines.push(msg)
 function damage(from,to,value,piercing,move){
+ let source=actorInfo(from===h.name?h:e),dest=actorInfo(to)
  let before=to.hp,armor=to.shield,temp=to.bonus||0
  hurt(to,value,piercing)
  let lost=before-to.hp,blocked=armor-to.shield,used=temp-(to.bonus||0)
+ result.frames.push({source,dest,after:to.hp,fx:from===h.name?(skill?'skill':a.action):'enemy',label:move,amount:lost?'−'+lost+' HP':blocked?'Shielded':used?'Protected':'Blocked'})
  add(from+' → '+to.name+' · '+move+' · '+lost+' HP lost'+(blocked?' · '+blocked+' absorbed by shields':'')+(used?' · '+used+' bonus hearts used':'')+(!to.hp?' · KO':''))
  return lost
 }
@@ -164,6 +204,9 @@ let [hp,sh,temp]=initial[x.slot],effects=[]
 if(x.hp>hp)effects.push('+'+(x.hp-hp)+' HP')
 if(x.shield>sh)effects.push('+'+(x.shield-sh)+' shield')
 if(x.bonus>temp)effects.push('+'+(x.bonus-temp)+' bonus hearts')
+if(effects.length&&(x!==h||x.hp>hp||skill&&[0,3].includes(h.id)||[17,18,19].includes(c))){
+result.frames.push({source:actorInfo(h),dest:{...actorInfo(x),hp},after:x.hp,fx:'heal',label:c>=17&&c<=19?cards[c][0]:result.action,amount:effects.join(' · ')})
+}
 if(effects.length)add(h.name+' → '+x.name+' · '+effects.join(' · '))
 else if(skill&&x===ally&&[0,3,6].includes(h.id))add(x.name+(h.id===3?' · Shields full':' · Health full'))
 }
@@ -186,12 +229,14 @@ e.open=true;add('Opening · next hit +3')
 }
 if(united&&!evade)h.help+=Math.min(3,Math.max(0,e.power-def-(f===10?1:0)))
 if(counter)add(e.name+' countered · +2')
+if(evade)result.frames.push({source:actorInfo(e),dest:actorInfo(h),after:h.hp,fx:'evade',label:e.move,amount:'Evaded!'})
 if(evade)add(h.name+' dodged '+e.name+' · 0 damage')
 else if(incoming<e.power)add(h.name+' blocked '+(e.power-incoming)+' of '+e.power)
 let harm=evade?0:damage(e.name,h,incoming,e.pierce,e.move);log.push(e.move+' → '+h.name+' −'+harm)
 if(e.armor)shield(e,e.armor)
 if(e.splash&&!evade){for(let x of s.party)if(x!==h&&x.hp)damage(e.name,x,1,false,"Splash");log.push('others −1')}
 }
+result.boost=boost
 if(c>=0)result.card=cards[c][0]
 s.last=result;h.last=result
 note(s,h.name+' · '+result.action+' · rolled '+roll+' · '+result.outcome+(result.card?' · '+result.card:'')+' / '+result.lines.join(' / '))
@@ -199,7 +244,10 @@ if(s.duel){if(s.turn>=20&&s.turn%2===0){s.party.forEach(x=>{let loss=Math.min(2,
 let live=s.party.filter(x=>x.hp);if(live.length<2)s.end=live.length?live[0].name+' wins':'Draw';else advance(s);return true}
 if(!s.party.some(x=>x.hp)){s.end='Party defeated';return true}
 advance(s)
+return resolveFoe(s,e)}
+function resolveFoe(s,e){
 if(!e.hp){s.kills++;s.total++
+if(s.story||s.mode==='Survival')for(let hero of s.party)hero.offer=e.id
 if(s.kills<s.count)spawn(s)
 else {s.cleared=s.w;s.kills=0;note(s,'Wave '+s.w+' cleared')
 if(s.story){camp(s);return true}
@@ -214,7 +262,10 @@ return [['MVP','impact',h=>h.damage+2*h.help+3*h.plans],['Strongest','damage',h=
 let best=Math.max(...g.party.map(score))
 return {name,unit,best,winners:best?g.party.filter(h=>score(h)===best):[]}
 })}
-export const sceneMs=9500
+export const sceneMs=11500
+export function petLessons(mode){return ['Survival','Campaign','Learn'].includes(mode)?[
+['Tame a pet',13,14,'Offer all meals and items after a win. Roll the target or higher. A miss costs the cards.'],
+['Command and merge',15,13,'Move your pet before your hero. One special per wave. Merge to level up the pet you keep.']]:[]}
 export function lessons(mode){
 const rules=[
 ['Your company',0,3,'Solo controls four chosen heroes. With friends, take one each. A living partner unlocks the link on your card.'],
@@ -237,5 +288,7 @@ Survival:[['Survive the waves',13,15,'Fight 1, 2, then 3 monsters, then a boss. 
 Challenge:[['Defeat the guardian',10,12,'Take down your chosen boss before the whole party falls. One guardian, one battle.']],
 Learn:[['Your first fight',1,2,'Follow the hints. Start with Waiz, equip Twin blades and use Radiant Mark. Defeat the wolf together.']],
 Duel:[['Face your rival',2,4,'One hero each. Player two starts with two shields. Guard or Dodge defends against the next move. Last survivor wins. From turn 20 both lose 2 health every two turns.']]}
+rules.push(['Healing items',0,3,'Balm restores 4 HP. Stew gives 2 HP and 3 temporary hearts. Pick a portrait.'],['Turn replay',1,2,'Gold is your roll. Blue is the enemy. Replay or skip a turn animation.'])
+if(mode!=='Duel')rules.push(['Linked skills',1,2,'Use skills back to back. Partners gain +3 damage or shield instead of +1.'])
 return [...rules.filter((_,i)=>mode!=='Duel'||![0,5,9,10].includes(i)),...extra[mode]]
 }
