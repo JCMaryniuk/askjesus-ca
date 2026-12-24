@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+import {cardRoutes} from './cards-server.js';
 const app = express();
 app.disable('x-powered-by');
 
@@ -25,6 +26,7 @@ app.get('/classic', (_request, response) => response.redirect(302, '/#classic-an
 app.get(['/privacy-policy', '/privacy-policy.html'], send('privacy-policy.html'));
 app.get(['/account-deletion', '/account-deletion.html'], send('account-deletion.html'));
 app.get('/sarko-3d.xml', send('sarko-3d.xml', {'Content-Type': 'application/atom+xml; charset=utf-8'}));
+cardRoutes(app, root, express);
 for (const file of publicFiles) app.get('/' + file, send(file));
 app.get('/health', (_request, response) => response.json({status: 'ok', game: 'Sarko Classic RPG'}));
 app.use((_request, response) => response.status(404).send('Not found'));
