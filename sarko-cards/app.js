@@ -1,4 +1,4 @@
-import {requiredAction,lessons,sceneMs,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
+import {power,requiredAction,lessons,sceneMs,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
 const $=q=>document.querySelector(q),view=$('#view'),panel=$('#panel')
 const get=k=>{try{return localStorage.getItem('sarkoCCG.'+k)}catch{}}
 const put=(k,v)=>{try{localStorage.setItem('sarkoCCG.'+k,v)}catch{}}
@@ -8,7 +8,7 @@ const who=i=>room?.p[i]?.nickname||'Player '+(i+1)
 let difficulty='Easy',mode='Survival',size=1,pick=0,ids=[],room=null,g=null,page='',busy=false,index=0,ally=0,card=-1,united=false,clock,msg,filter=1,online=false,serial=0,loading=false
 const btn=(action,text,cls='',off=false)=>'<button data-do="'+action+'" class="'+cls+'" '+(off?'disabled':'')+'>'+text+'</button>'
 const tag=t=>'<div class="tag">'+t+'</div>', box=t=>'<section class="box">'+t+'</section>', line=(a,b)=>'<div class="line">'+a+b+'</div>'
-const pic=(i,extra='')=>'<div role="img" aria-label="'+heroes[i][0]+' hero card" class="portrait" style="background-image:url('+(i<4?'dawn':'light')+'.png);--x:'+i%4*100/3+'%;'+extra+'"></div>'
+const pic=(i,extra='')=>'<div role="img" aria-label="'+heroes[i][0]+' hero card" class="portrait" style="background-image:url('+(i<4?'dawn':'light')+'.png);--x:'+i%4*100/3+'%;'+extra+'"><span class="ability"><strong>'+heroes[i][6]+'</strong>'+heroes[i][7]+'</span></div>'
 const beast=i=>'<div role="img" aria-label="'+(bosses[i]||monsters[i-13])+'" class="foe" style="background-image:url('+(i>=12?'night':'bosses')+'.png);background-size:400% '+(i>=12?'100':'300')+'%;background-position:'+(i===12?100:i>=13?(i-13)*100/3:i%4*100/3)+'% '+(i>=12?50:Math.floor(i/4)*50)+'%;aspect-ratio:'+(i>=12?'2/3':'1')+'"></div>'
 function die(n){return '<span class="die" aria-label="Rolled '+n+'">'+Array.from({length:9},(_,i)=>'<i class="'+(['','4','08','048','0268','02468','023568'][n].includes(i)?'pip':'')+'"></i>').join('')+'</span>'}
 function toast(t){clearTimeout(msg);$('#notice').textContent=t;msg=setTimeout(()=>$('#notice').textContent='',4500)}
@@ -93,18 +93,16 @@ return '<div class="odds">'+[1,2,3,4,5,6].map(n=>'<span class="'+(guaranteed||n>
 }
 function skillPreview(h,e,f){
 let x=g.party[ally],link=canLink(g,h),marked=e.mark||h.hand[card]===21
-let attack=[0,link?3:2,4+(link&&marked?2:0),0,3,4,0,4+(link&&marked?2:0)][h.id]
-let hp=[3,0,0,link?1:0,0,0,2,0][h.id]+Number(f===12)
-let sh=h.id===3?2:h.id===0&&link?1:0
+let p=power(h.id,link,marked),attack=p.hit,hp=p.hp+Number(f===12),sh=p.shield
 let bits=[]
 if(attack)bits.push('Hit '+(attack+Number(f===13)+(e.open?3:0)))
 let roomHP=Math.max(0,x.max-x.hp-(h.hand[card]===18?4:h.hand[card]===17?2:0))
 if(hp)bits.push(!roomHP?'Full HP':'+'+Math.min(hp,roomHP)+' ♥ '+x.name)
-if([0,6].includes(h.id))bits.push('Block '+heroes[h.id][3])
+if(p.block)bits.push('Block '+p.block)
 if(sh)bits.push('+'+Math.min(sh,8-x.shield)+' shield '+x.name)
-if(h.id===4)bits.push('+'+(link?2:1)+' shield')
-if(h.id===5&&link)bits.push('Pierce')
-if(h.id===1||h.id===6&&link)bits.push('Mark')
+if(p.self)bits.push('+'+p.self+' shield')
+if(p.pierce)bits.push('Pierce')
+if(p.mark)bits.push('Mark')
 if(f===8)bits.push('Self heal 1')
 return bits.join(' • ')
 }

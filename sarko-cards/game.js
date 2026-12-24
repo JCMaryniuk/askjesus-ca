@@ -1,11 +1,11 @@
 export const heroes=[
-['Sarko',15,3,3,5,3,'Miraculous Heal','Heal 3 and block 3. With Isaac, add 1 shield.','Sword & shield'],
-['Waiz',12,3,2,3,2,'Radiant Mark','Hit 2 and mark. With Diago, hit 3.','Twin blades'],
-['Diago',18,4,3,5,1,'Resolute Strike','Hit 4. With Waiz, spend a mark for +2.','Greatsword'],
-['Isaac',20,3,4,6,0,'Stand Firm','Give 2 shields. With Sarko, also heal 1.','Warhammer'],
-['Levi',14,4,2,4,5,'Hold Formation','Hit 3 and gain 1 shield. With Amaya, gain 2.','Longsword'],
-['Amaya',13,4,2,4,4,'Precision','Hit 4. With Levi, bypass shields.','Spear'],
-['Naomi',12,3,2,4,7,'Guiding Light','Heal 2 and block 2. With Hailey, also mark.','Crossbow'],
+['Sarko',15,3,3,5,3,'Miraculous Heal','Heal 5 and block 3. Isaac adds 2 shields.','Sword & shield'],
+['Waiz',12,3,2,3,2,'Radiant Mark','Hit 5 and mark. Hit 6 with Diago.','Twin blades'],
+['Diago',18,4,3,5,1,'Resolute Strike','Hit 7. With Waiz, spend a mark for +3.','Greatsword'],
+['Isaac',20,3,4,6,0,'Stand Firm','Hit 3 and give 4 shields. Sarko adds 2 HP.','Warhammer'],
+['Levi',14,4,2,4,5,'Hold Formation','Hit 6 and gain 2 shields. Gain 4 with Amaya.','Longsword'],
+['Amaya',13,4,2,4,4,'Precision','Hit 7. With Levi, hit 8 through shields.','Spear'],
+['Naomi',12,3,2,4,7,'Guiding Light','Hit 3, heal 4 and block 2. Hailey adds a mark.','Crossbow'],
 ['Hailey',11,4,1,3,6,'Starfall','Hit 4. With Naomi, spend a mark for +2.','Bow']]
 export const bosses=['Corrupted Wolf','Floodfang','Stoneheart Warden','Tidebound Oracle','Frostveil Warden','Stormwing Herald','Icewing','Cinder Crown','Thunderstone Colossus','Ashhorn Inferno','Dawn Guardian','Rex Draconum','Malachar']
 export const monsters=['Shadow Wolf','Ashhorn Stag','Dreadwing Vulture']
@@ -65,7 +65,7 @@ return s}
 function wave(s){s.kills=0;s.step=0;s.united=s.people>1;if(s.story)return chapter(s);s.isBoss=s.mode==='Challenge'||s.w%4===0;s.count=s.isBoss?1:s.w-Math.floor(s.w/4);for(let h of s.party)h.bonus=0;spawn(s)}
 function spawn(s){let id=s.story?s.story.foes[s.kills]:s.mode==='Learn'?13:s.mode==='Challenge'?s.pick:s.isBoss?boss(s,s.w):13+Math.floor(rand(s,'mob'+s.w+'-'+s.kills)*3)
 let tier=s.mode==='Challenge'?[0,1,2,3,4].indexOf(Math.floor(id/3)):Math.floor((s.w-1)/4)
-let hp=s.isBoss?Math.round((30+7*tier)*(.5+.125*s.party.length)):s.mode==='Learn'?12:Math.ceil((7+(id===14?2:0)+tier)*(.6+.1*s.party.length))
+let hp=s.isBoss?Math.round((30+7*tier)*(.5+.125*s.party.length)):s.mode==='Learn'?19:Math.ceil((7+(id===14?2:0)+tier)*(.6+.1*s.party.length))
 if(s.story)hp=Math.round([10,21,10,26,34][s.w-1]*(.5+.125*s.people)*({Easy:.8,Medium:1,Hard:1.25}[s.story.difficulty]))
 s.foe={name:(s.isBoss?bosses[id]:monsters[id-13]),id,hp,max:hp,shield:0,mark:false,tier}
 intent(s)}
@@ -84,6 +84,13 @@ function advance(s){
 if(s.duel){s.seat=1-s.seat;return}
 if(s.party.every(h=>h.hp===0||h.spent))s.party.forEach(h=>h.spent=false)
 do{s.seat=(s.seat+1)%s.party.length}while(!s.party[s.seat].hp||s.party[s.seat].spent)
+}
+export function power(id,link,marked){
+let spend=(id===2||id===7)&&link&&marked
+return {hit:[0,link?6:5,7,3,6,link?8:7,3,7][id]+(spend?3:0),
+hp:[5,0,0,link?2:0,0,0,4,0][id],shield:id===3?4:id===0&&link?2:0,
+self:id===4?(link?4:2):0,block:id===0?3:id===6?2:0,mark:id===1||id===6&&link,
+pierce:id===5&&link,spend}
 }
 export function requiredAction(c){return ({20:'Strike',22:'Dodge',23:'Guard'})[c]}
 export function act(s,a){
@@ -127,14 +134,11 @@ result.outcome=(c===22?'Quickstep':roll+(f===16?' + 1':'')+' vs '+b[4]+'+')+(eva
 }
 let prior=ally.hp+ally.shield,wasMarked=e.mark
 if(skill){h.cd=1
-switch(h.id){
-case 0:def=b[3];heal(ally,3);if(link)shield(ally,1);break
-case 1:hit=link?3:2;e.mark=true;break
-case 2:case 7:hit=4;if(link&&e.mark){hit+=2;e.mark=false}break
-case 3:shield(ally,2);if(link)heal(ally,1);break
-case 4:hit=3;shield(h,link?2:1);break
-case 5:hit=4;pierce=link;break
-case 6:def=b[3];heal(ally,2);if(link)e.mark=true;break}
+let p=power(h.id,link,e.mark)
+hit=p.hit;def=p.block;pierce=p.pierce
+heal(ally,p.hp);shield(ally,p.shield);shield(h,p.self)
+if(p.mark)e.mark=true
+if(p.spend)e.mark=false
 if(f===8)heal(h,1);if(f===12)heal(ally,1);if(f===13&&hit)hit++
 log.push(b[6]+(link?' • linked':''))}else h.cd=0
 if(skill&&ally!==h)h.help+=Math.max(0,ally.hp+ally.shield-prior)
@@ -152,7 +156,7 @@ if(effects.length)add(h.name+' → '+x.name+' · '+effects.join(' · '))
 else if(skill&&x===ally&&[0,3,6].includes(h.id))add(x.name+(h.id===3?' · Shields full':' · Health full'))
 }
 if(e.mark&&(!wasMarked||c===21))add(h.name+' marked '+e.name)
-if(wasMarked&&!e.mark)add(h.name+' used the mark · +2 damage')
+if(wasMarked&&!e.mark)add(h.name+' used the mark · +3 damage')
 if(skill&&wasMarked&&!e.mark)h.plans+=2
 s.turn++;s.step++;h.spent=true
 if(united&&a.action==='Guard')hit+=2
@@ -210,7 +214,7 @@ const rules=[
 ['Read the enemy',14,4,'The game rolls a six-sided die for the enemy. Check the incoming move and damage before acting. Expand the die table for all three outcomes.'],
 ['Strike or Guard',2,14,'Strike deals your attack plus bonuses. Guard blocks your defense and counters for 1. Defeat the enemy to cancel its attack. Otherwise it hits the acting hero.'],
 ['Dodge',1,5,'Roll at least your Dodge number to avoid the hit and deal 3. A miss deals 1 and takes the hit. Waiz succeeds on 3 or more.'],
-['Use a skill',1,2,'Skills rest for your next turn. Pick a living target for support. Waiz can mark a foe and linked Diago can spend that mark to hit for 6.'],
+['Use a skill',1,2,'Skills rest for your next turn. Pick a living target for support. Waiz can mark a foe and linked Diago can spend that mark to hit for 10.'],
 ['Stand together',0,3,'With two living teammates in co-op, United Stand blocks 3 extra damage and adds 2 to a Guard counter. Share one use per wave.'],
 ['Enemy tricks',3,6,'Check warnings for shield piercing, splash damage to others or armor. Bosses hit harder at half health. Dragging out a battle raises incoming damage.'],
 ['Hearts and honors',0,6,'Gold hearts count as five. At zero health a hero falls. A party wipe ends the run. Damage, tactical plays and ally aid earn awards and contribute to MVP.']]
