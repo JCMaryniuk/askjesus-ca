@@ -13,7 +13,7 @@ if(!r.p.length||Date.now()-r.time>3600000)rooms.delete(k)}
 for(let [k,v] of limits)if(v.until<Date.now())limits.delete(k)
 }
 setInterval(tidy,30000).unref()
-app.get('/sarko-cards',(req,res)=>res.sendFile('sarko-cards/index.html',{root,headers:{'Cache-Control':'no-cache'}}))
+app.get(['/','/sarko-cards'],(req,res)=>res.sendFile('sarko-cards/index.html',{root,headers:{'Cache-Control':'no-cache'}}))
 app.use('/sarko-cards/voice',express.static(root+'/sarko-cards/voice',{index:false,maxAge:'1d'}))
 for(let file of ['game.js','app.js','style.css','night.png','light.png','dawn.png','bosses.png'])app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('png')?'public, max-age=86400':'no-cache'}}))
 app.post('/sarko-cards/api',express.json({limit:'2kb'}),(req,res)=>{
@@ -43,7 +43,8 @@ let seat=r.p.findIndex(x=>x.token===token)
 if(seat<0)return fail('Seat expired.',403)
 let p=r.p[seat];p.seen=now
 if(op==='leave'){
-if(!r.g||r.g.end){r.p.splice(seat,1);if(!r.p.length)rooms.delete(id)}
+if(r.g?.end){p.left=true;if(r.p.every(x=>x.left))rooms.delete(id)}
+else if(!r.g){r.p.splice(seat,1);if(!r.p.length)rooms.delete(id)}
 else {r.g.end='Table closed • player left';r.time=now}
 r.rev++;return res.json({left:true})}
 if(op==='choose'){

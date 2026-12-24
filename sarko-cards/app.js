@@ -128,6 +128,13 @@ if(v){
 view.innerHTML=top+recent+box(tag('Camp • '+v.votes.length+' / '+size+' votes')+'<h2>Which road will you take?</h2><p>Everyone recovered half health. Fallen heroes are back. Majority wins. P'+(v.leader+1)+' breaks a tie with their vote.</p><h3>'+(mine?'Choose your route':'Waiting for '+seat)+'</h3><div class="columns">'+v.options.map(([name,id,text,bonus],i)=>btn('route:'+i,beast(id)+'<h3>'+name+'</h3>'+text+'<p>'+bonus+'</p>','',!mine)).join('')+'</div>');return}
 }
 top+=recent
+if(g.end&&g.story){
+let won=g.end==='First Light restored'
+let route=['First Light',g.story.route[0]?'Stoneheart Pass':'River of Glass','Broken Canyon',g.story.route[1]?'Cinder Peak':'Frostveil','Heaven City'].slice(0,g.w)
+view.innerHTML=line(tag('The lost beacon • '+g.story.difficulty),btn('home','Lobby'))+
+'<section class="finale '+(won?'dawn':'')+'">'+tag(won?'✦ Victory • Malachar defeated ✦':'Campaign results')+'<h1>'+g.end+'</h1><p>'+(won?'The beacon shines again. Bells ring across Heaven City as your party returns home.':route.at(-1)+' • '+g.cleared+' chapters cleared')+'</p><b>'+g.cleared+'/5 chapters · '+g.total+' foes · '+g.turn+' turns</b><small>'+route.join(' → ')+'</small></section>'+
+'<h2>Party results</h2><div class="results">'+g.party.map((x,i)=>'<div class="box">'+avatar(x.id)+tag(who(i))+'<h3>'+x.name+'</h3><b>'+x.damage+' damage</b><div>'+x.help+' aid · '+x.plans+' tactics</div>'+tokens(x)+'</div>').join('')+'</div>'+honors()+recent+log()+btn('home','Return to lobby','gold')
+return}
 if(g.end){view.innerHTML=top+box('<div class="center"><h1>'+g.end+'</h1><p>'+g.cleared+(g.story?' chapters':' waves')+' cleared • '+g.total+' enemies defeated • '+g.turn+' turns</p>'+btn('home','Return to lobby','gold')+' '+btn('scores','Leaderboard')+'</div>')+honors()+log();return}
 if(g.reward){view.innerHTML=top+box('<h2>Victory • '+seat+'</h2><p>Half health restored. '+(mine?'Choose one reward.':'Waiting for the next reward choice.')+'</p>'+(mine?'<div class="deck">'+g.reward.map((i,j)=>tile(i,j,true)).join('')+'</div>':''));return}
 let warning=g.duel?'<p>Opponent defense • '+(e.block===99?'Evade':e.block)+'</p>':'<div class="row gap">'+die(e.roll)+'<div>'+tag('Enemy roll '+e.roll+' • Incoming → '+h.name)+'<h3>'+e.move+' · '+e.power+'</h3></div></div><p>'+(e.splash?'Also hits each other hero for 1. ':e.armor?'Gains 2 shields after attacking. ':e.pierce?'Bypasses shields. ':'')+'</p><details><summary>Enemy die table</summary>'+moves[e.id].map((m,i)=>'<p>'+(i*2+1)+'–'+(i*2+2)+'  •  '+m+'</p>').join('')+'</details>'
