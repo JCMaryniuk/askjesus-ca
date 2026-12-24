@@ -67,7 +67,7 @@ h.hp=Math.min(h.max,h.hp+Math.ceil(h.max/2)+(s.story?.heal||s.expedition?.heal?2
 }
 note(s,'Team bonus · '+blessing(e.id)+' for the rest of the run')
 }
-function draw(s,h){if(!h.deck.length)h.deck=shuffled(s,'draw'+h.slot+'-'+h.pack++,24);return h.deck.pop()}
+function draw(s,h){if(!h.deck.length)h.deck=shuffled(s,'draw'+h.slot+'-'+h.pack++,24).filter(c=>!offering(c));return h.deck.pop()}
 function note(s,msg){s.log.unshift(msg);s.log.length=Math.min(s.log.length,12)}
 function heal(h,n){if(h.hp)h.hp=Math.min(h.max,h.hp+n)}
 function shield(h,n){h.shield=Math.min(8,h.shield+n)}
@@ -116,17 +116,17 @@ ids=ids.slice()
 while(ids.length<4)ids.push([...ids.map(id=>heroes[id][5]),0,1,2,3,4,5,6,7].find(id=>!ids.includes(id)))
 }
 let s={mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,active:loadout[slot]??0,cpu:slot>=humanSeats,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
-for(let h of s.party){h.hand=[draw(s,h),draw(s,h),draw(s,h)];if(mode==='Learn')h.hand=[h.id,10,18]
-else if(!h.hand.includes(18)){h.deck[h.deck.indexOf(18)]=h.hand[2];h.hand[2]=18}}
+for(let h of s.party)h.hand=mode==='Learn'?[h.id,10,18]:[draw(s,h),draw(s,h)]
 if(mode==='Campaign')s.story={difficulty,route:[],boons:[]}
 if(s.duel){s.party[1].shield=2;note(s,'Player 2 starts with 2 shields.')}else wave(s)
+supplyTurn(s)
 return s}
 export function continueRun(s){
 if(!s.story||s.end!=='First Light restored'||s.mode!=='Campaign')return false
-s.mode='Survival';s.expedition={smith:s.story.smith,frost:s.story.frost,river:s.story.river,heal:s.story.heal,boons:s.story.boons};s.w=1;s.total=0;s.cleared=0;s.seat=0;s.turn=0
+s.mode='Survival';s.expedition={smith:s.story.smith,frost:s.story.frost,river:s.story.river,heal:s.story.heal,boons:s.story.boons};s.w=1;s.total=0;s.cleared=0;s.seat=0;s.turn=0;s.suppliedTurn=null
 s.end=null;s.story=null;s.last=null;s.recent=[];s.defeated=[];s.chosenBoss=null
 for(let h of s.party){h.spent=false;h.last=null;h.petTurn=-1;h.cd=0;h.damage=0;h.help=0;h.plans=0}
-wave(s);note(s,'Campaign party • carried gear, pets and bonuses • unranked')
+wave(s);supplyTurn(s);note(s,'Campaign party • carried gear, pets and bonuses • unranked')
 return true
 }
 export const trips=[['Fishing','🐟','🐠','🐡','🦀','🦐','🐙'],['Mining','💎','🪨','🔮','🪙','💠','🧊'],['Foraging','🌿','🌻','🍄','🫐','🍓','🌷']]
@@ -300,7 +300,20 @@ record(s,{turn:s.turn+1,seat:h.slot,actor:h.id,name:h.name,pet:p.id,special,acti
 if(!e.hp)return finishKill(s,h)
 return true
 }
+function supplyTurn(s){
+if(s.mode==='Learn'||s.end||s.suppliedTurn===s.turn||s.trip||s.ballot||s.growth||s.release||s.reward||s.story?.vote||s.bossOffer)return
+let h=actor(s),id=17+Math.floor(rand(s,'supply'+s.mode+s.turn)*3)
+s.suppliedTurn=s.turn
+s.supplyId=id
+h.hand.push(id)
+note(s,h.name+' drew '+cards[id][0])
+}
 export function act(s,a){
+if(!resolveAction(s,a))return false
+supplyTurn(s)
+return true
+}
+function resolveAction(s,a){
 if(s.end||!a||!Number.isInteger(a.seat)||!Number.isInteger(a.card))return false
 if(s.trip)return gather(s,a)
 if(s.ballot)return ballot(s,a)
@@ -380,12 +393,9 @@ let [hp,sh,temp]=initial[ally.slot]
 h.help+=ally.hp-hp+ally.shield-sh+ally.bonus-temp
 }
 if(h.hand.filter(v=>!offering(v)).length<4){
-let next=draw(s,h)
-while(offering(next))next=draw(s,h)
-h.hand.push(next)
+h.hand.push(draw(s,h))
 }
-result.used=c;result.item=17+Math.floor(rand(s,'supply'+s.turn)*3)
-h.hand.push(result.item);add(h.name+' drew '+cards[result.item][0])
+result.used=c
 let hit=0,def=0,evade=false,pierce=false,f=h.fruit
 if(a.action==='Strike'){hit=b[2]+(h.atk||0)+(s.story?.smith||s.expedition?.smith||0)+weaponBonus(h.id,h.weapon)+(c===20?3:0);if(f===9)heal(h,1);if(f===14)shield(h,1)}
 if(a.action==='Guard'){def=b[3]+(h.def||0)+(s.story?.frost||s.expedition?.frost?1:0)+(f===15?2:0);hit=1+(f===11?2:0)+(c===23?3:0);log.push('block '+def)}
@@ -486,7 +496,7 @@ if(s.isBoss){s.seat=0;prizes(s)}
 else if(s.w%5===4)council(s)
 else{s.w++;wave(s)}}}else intent(s)
 return true}
-function prizes(s){s.reward=shuffled(s,'prize'+s.w+'-'+s.seat,24).slice(0,3)}
+function prizes(s){s.reward=shuffled(s,'prize'+s.w+'-'+s.seat,24).filter(c=>!offering(c)).slice(0,3)}
 
 export function awards(g){
 return [['MVP','impact',h=>h.damage+2*h.help+3*h.plans],['Strongest','damage',h=>h.damage],['Most Strategic','tactics',h=>h.plans],['Best Support','aid',h=>h.help]].map(([name,unit,score])=>{
@@ -502,7 +512,7 @@ const rules=[
 ['Your company',0,3,'Choose one hero. Computer allies fill parties to four. Up to eight people can team up. Choose one of four skills for the run. Your living partner boosts both your skill and passive.'],
 ['Take turns',1,2,'Each living hero acts once per round. Computer allies take their own turns. Follow seat order. Knocked-out heroes wait.'],
 ['Your die',2,6,'Every action rolls a gold die. On Strike, Guard or Skill, a six grants one shield. Dodge uses the roll to evade instead. Read the arrows from attacker to target.'],
-['Your hand',4,5,'Start with three cards from your own deck of 24. Use or give any number of items before acting. Play one other card. Draw a meal or item every turn plus a regular card if below four regular cards. Give an item instead of using it. Empty decks reshuffle.'],
+['Your hand',4,5,'Start with two regular cards. At the start of your turn, get one random meal or item. Use or give as many as you like. After acting, draw a regular card if you have fewer than four.'],
 ['Equip your hero',1,0,'Keep one weapon and one Fruit of the Spirit. New gear replaces old gear. Fruit grants its printed bonus. A weapon adds 1 to Strike, or 2 if matched.'],
 ['Time your cards',6,7,'Items and skill cards work once. Pair a skill card with its listed action. Meals give temporary hearts for this wave. Shields absorb damage first, up to eight.'],
 ['Read the enemy',14,4,'The game rolls a six-sided die for the enemy. Check the incoming move and damage before acting. Expand the die table for all three outcomes.'],
