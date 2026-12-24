@@ -1,4 +1,4 @@
-import {power,requiredAction,lessons,sceneMs,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
+import {combo,power,requiredAction,lessons,sceneMs,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
 const $=q=>document.querySelector(q),view=$('#view'),panel=$('#panel')
 const get=k=>{try{return localStorage.getItem('sarkoCCG.'+k)}catch{}}
 const put=(k,v)=>{try{localStorage.setItem('sarkoCCG.'+k,v)}catch{}}
@@ -49,11 +49,20 @@ else if(online)poll()
 else update(intro.game)},delay)
 }
 panel.onclose=()=>{clearTimeout(clock);if(panel.querySelector('.scene')){stopVoice();if(g?.story&&page==='fight')battle()}}
-function help(){show(line(tag('Field guide'),btn('close','Close ×'))+'<h2>One card. One action.</h2><p>Each hero draws three cards from a personal 24-card deck. Choose up to one before acting. Gear replaces the previous card of its type. Meals last one wave. Items and skill cards resolve once. Choose the matching action for a skill card. Draw one after acting, up to four. Empty decks reshuffle.</p><p>Solo players choose a ready hero. In a group, seats take turns. Once every living hero acts, everyone readies. A skill rests for the hero’s next turn. Living partners activate the bonus printed on the card. Choose a living portrait for support. Stew, balm and buckler go to that target before your action. Sarko and Naomi also block with their defense while healing. Shields absorb damage before bonus hearts and health. You can hold 8 shields.</p><p>Every action rolls a die. A six grants one shield on Strike, Guard or Skill. Dodge uses the roll to evade instead. Arrows point from attacker to target. A selected card highlights its required move. Green dice evade. A braced enemy reduces ordinary Strikes by 3, to a minimum of 1, and counters them for 2 extra damage. Guard against a brace, fully block or dodge to earn +3 on the next hit in Campaign, Challenge or Survival. A Strike spends a mark for +2 and bypasses a brace.</p><p><b>Strike</b> uses ATK plus weapon mastery. <b>Guard</b> blocks DEF and deals 1. <b>Dodge</b> rolls a die against your threshold. Success deals 3 and avoids the attack, failure deals 1. Defeating an enemy cancels its move. United Stand blocks 3 extra and adds 2 to a Guard counter once a wave with two living teammates.</p><p><b>Survival</b> carries health forward. Fight 1, 2, 3 monsters, then a boss, then 4, 5, 6 and another boss. The front enemy attacks, gaining 1 damage per two waiting monsters up to 3. Bosses gain 1 damage at half health. Stalling increases damage. Boss victories revive and heal half maximum health, rounded up, and give each hero a reward. Malachar guards wave 20. Daily UTC encounter order is shared.</p><p><b>Campaign</b> is an online adventure for 2–4. Clear five chapters together. After each victory, keep gear, cards and bonuses, revive fallen heroes and restore half health. Vote twice to choose your route. The first voter breaks ties. Only a full party knockout loses the fight. Finish in one session. Leaving closes the table.</p><p><b>Duel</b> pits two chosen heroes against each other. Guard or Dodge protects against the next turn. Player two starts with 2 shields. From turn 20, both lose 2 HP every two turns. Last standing wins.</p>'+btn('movie','Replay tutorial','gold'))}
+function help(){show(line(tag('Field guide'),btn('close','Close ×'))+'<h2>One card. One action.</h2><p>Each hero starts with Healing Balm and two other cards from a personal 24-card deck. Choose up to one before acting. Gear replaces the previous card of its type. Meals last one wave. Items and skill cards resolve once. Choose the matching action for a skill card. Draw one after acting, up to four. Empty decks reshuffle.</p><p>Solo players choose a ready hero. In a group, seats take turns. Once every living hero acts, everyone readies. A skill rests for the hero’s next turn. Living partners activate the bonus printed on the card. Use skills back to back with different heroes in one wave for +1 damage, or +3 with linked partners. Sarko grants shields instead. Choose a living portrait for support. Stew, balm and buckler go to that target before your action. Sarko and Naomi also block with their defense while healing. Shields absorb damage before bonus hearts and health. You can hold 8 shields.</p><p>Every action rolls a die. A six grants one shield on Strike, Guard or Skill. Dodge uses the roll to evade instead. Arrows point from attacker to target. A selected card highlights its required move. Green dice evade. A braced enemy reduces ordinary Strikes by 3, to a minimum of 1, and counters them for 2 extra damage. Guard against a brace, fully block or dodge to earn +3 on the next hit in Campaign, Challenge or Survival. A Strike spends a mark for +2 and bypasses a brace.</p><p><b>Strike</b> uses ATK plus weapon mastery. <b>Guard</b> blocks DEF and deals 1. <b>Dodge</b> rolls a die against your threshold. Success deals 3 and avoids the attack, failure deals 1. Defeating an enemy cancels its move. United Stand blocks 3 extra and adds 2 to a Guard counter once a wave with two living teammates.</p><p><b>Survival</b> carries health forward. Fight 1, 2, 3 monsters, then a boss, then 4, 5, 6 and another boss. The front enemy attacks, gaining 1 damage per two waiting monsters up to 3. Bosses gain 1 damage at half health. Stalling increases damage. Boss victories revive and heal half maximum health, rounded up, and give each hero a reward. Malachar guards wave 20. Daily UTC encounter order is shared.</p><p><b>Campaign</b> is an online adventure for 2–4. Clear five chapters together. After each victory, keep gear, cards and bonuses, revive fallen heroes and restore half health. Vote twice to choose your route. The first voter breaks ties. Only a full party knockout loses the fight. Finish in one session. Leaving closes the table.</p><p><b>Duel</b> pits two chosen heroes against each other. Guard or Dodge protects against the next turn. Player two starts with 2 shields. From turn 20, both lose 2 HP every two turns. Last standing wins.</p>'+btn('movie','Replay tutorial','gold'))}
 async function api(op,data={}){
 let r=await fetch('api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,nickname,id:room?.id,token:room?.token,...data}),signal:AbortSignal.timeout(9000)})
 let result=await r.json();if(!r.ok)throw Object.assign(new Error(result.error),{status:r.status});return result}
-function saveRoom(){try{sessionStorage.setItem('sarkoSeat',room?JSON.stringify({id:room.id,token:room.token}):'')}catch{}}
+async function resume(seat){
+let {id,token,checkpoint}=seat
+try{return await api('poll',{id,token})}
+catch(e){
+if(e.status!==404||!checkpoint)throw e
+let recovered=await api('recover',{id,token,checkpoint})
+toast('Survival restored • unranked')
+return recovered
+}}
+function saveRoom(){try{sessionStorage.setItem('sarkoSeat',room?JSON.stringify({id:room.id,token:room.token,checkpoint:room.checkpoint}):'')}catch{}}
 function menu(){stopVoice();clearTimeout(timer);intro=null;if(mode==='Learn')mode='Survival';
 page='home';g=null;room=null;saveRoom();serial++;ids=[];online=false
 view.innerHTML='<section class="splash"><div>'+tag('Sarko • The card game')+'<h1>First Light</h1><p>Build your party. Read the enemy. Survive the next wave.</p><div class="row">'+btn('learn','Guided battle','gold')+btn('library','View cards')+'</div></div><div class="spread">'+[0,1,2,3].map((i)=>pic(i,'--a:'+(i-1.5)*7+'deg;--y:'+(i===0||i===3?13:-6)+'px')).join('')+'</div></section><div class="columns">'+box('<label>Nickname • optional <input id="nickname" maxlength="14" placeholder="Player" value="'+nickname+'"></label><p class="rotate">Try turning your phone sideways for the battle.</p>'+tag('01   /   Choose a battle')+'<div class="choices">'+['Survival','Campaign','Challenge','Duel'].map((m,i)=>btn('mode:'+m,m+'<small>'+['Endless waves','Online story','One boss','Head to head'][i]+'</small>',mode===m?'picked':'')).join('')+'</div>'+tag('02   /   Players')+'<div class="group">'+[1,2,3,4].map(n=>btn('size:'+n,n===1?'Solo':n+' players',size===n?'picked':'',mode==='Duel'&&n!==2||mode==='Campaign'&&n===1)).join('')+'</div>'+(mode==='Campaign'?'<h3>The lost beacon</h3><p>Five chapters • Vote on paths, rescue allies and face Malachar together. Allow one sitting.</p><div class="group">'+['Easy','Medium','Hard'].map(d=>btn('difficulty:'+d,d,d===difficulty?'picked':'')).join('')+'</div><small>'+({Easy:'Family • enemies have 20% fewer hearts and hit for 1 less.',Medium:'Standard hearts and damage.',Hard:'Enemies have 25% more hearts and hit for 1 more.'}[difficulty])+'</small>':'')+(mode==='Challenge'?'<select aria-label="Choose boss" id="pick">'+bosses.map((m,i)=>'<option value="'+i+'" '+(pick===i?'selected':'')+'>'+m+'</option>').join('')+'</select>':'')+'<p>'+(size===1?'Choose four heroes. Control each hero in turn.':mode==='Duel'?'One hero each. Two rival players.':'One hero each. United Stand unlocked.')+'</p><div class="row">'+(size===1?btn('solo','Choose heroes →','gold'):btn('create','Private room','gold')+btn('open','Public table')+(mode==='Campaign'?'':btn('local','Pass & play')))+'</div>')+box('<div class="hall">'+tag('✦   FIRST LIGHT   ✦')+'<h2>Guild Hall</h2><small>Join an open table or enter a private code</small></div><div class="row"><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code">'+btn('join','Join')+btn('refresh','Refresh','bare')+'</div><div id="tables" class="gap"></div><small class="gap">Private rooms use an invite code. Public tables are visible to everyone. No account or chat required.</small>')+'</div><p class="center">Playtest edition  •  Shared scores last for this server session. Your personal best stays on this device.</p>'
@@ -94,6 +103,8 @@ return '<div class="odds">'+[1,2,3,4,5,6].map(n=>'<span class="'+(guaranteed||n>
 function skillPreview(h,e,f){
 let x=g.party[ally],link=canLink(g,h),marked=e.mark||h.hand[card]===21
 let p=power(h.id,link,marked),attack=p.hit,hp=p.hp+Number(f===12),sh=p.shield
+let boost=combo(g,h)
+if(attack)attack+=boost;else sh+=boost
 let bits=[]
 if(attack)bits.push('Hit '+(attack+Number(f===13)+(e.open?3:0)))
 let roomHP=Math.max(0,x.max-x.hp-(h.hand[card]===18?4:h.hand[card]===17?2:0))
@@ -110,6 +121,7 @@ function battle(){
 let h=g.party[index],b=heroes[h.id],e=g.duel?g.party[1-index]:g.foe
 let mine=!online||size===1||room.seat===g.seat,seat=size===1?h.name:who(index)+' • '+h.name
 let top=line(tag(g.mode+'   /   '+(g.duel?'Turn '+(g.turn+1):'Wave '+g.w+' • '+(g.isBoss?'Boss':(g.kills+1)+' of '+g.count))+(room?'   /   '+room.title:'')),btn('home',g.end?'Lobby':'Leave'))
+if(room?.restored)top+=tag('Restored Survival • unranked')
 let recent=g.last?report(g.last):''
 let own=online&&size>1?g.party[room.seat]?.last:null
 if(own&&own.turn!==g.last?.turn)recent+='<details><summary>Your last roll • '+own.roll+'</summary>'+report(own)+'</details>'
@@ -147,7 +159,8 @@ let mark=e.mark||selected===21
 strike=Math.max(1,strike-(e.braced&&!e.open&&!mark?3:0))+(e.open?3:0)+(mark?2:0)
 let aid=selected>=17&&selected<=19,recipient=g.party[ally]
 let ineffective=selected===18&&recipient.hp===recipient.max||selected===19&&recipient.shield===8
-let controls=mine?tag('Optional card')+'<div class="deck">'+h.hand.map((v,j)=>tile(v,j)).join('')+'</div>'+tag(need?'Use '+need:'Choose your move')+
+let chain=combo(g,h)
+let controls=mine?tag('Optional card')+'<div class="deck">'+h.hand.map((v,j)=>tile(v,j)).join('')+'</div>'+tag(need?'Use '+need:'Choose your move')+(chain?'<div class="goldtxt">✦ '+g.party[g.chain].name+' + '+h.name+' • Skill +'+chain+(h.id===0?' shield':' damage')+'</div>':'')+
 (([0,3,6].includes(h.id)||fruitId===12||aid)&&!g.duel?'<div class="aim">'+tag((aid?'Give to ':'Skill target • ')+recipient.name)+g.party.map((x,i)=>btn('aim:'+i,avatar(x.id)+x.name+' ♥ '+x.hp+'/'+x.max+(x.shield?' ⛨ '+x.shield:''),ally===i?'picked':'',!x.hp)).join('')+'</div>':'')+
 (g.united&&g.party.filter(x=>x.hp).length>1?'<p><label><input style="width:auto" type="checkbox" id="united" '+(united?'checked':'')+'> United Stand • block 3 more, Guard +2 damage, once this wave</label></p>':'')+
 (ineffective?'<p class="goldtxt">'+recipient.name+' is full. Change target or tap the card to deselect.</p>':'')+'<div class="actions">'+['Strike','Guard','Dodge','Skill'].map((a,i)=>btn('action:'+a,(i===2?'':icon(a))+(i===3?b[6]:a)+'<small>'+['Hit '+strike+(e.braced&&!mark&&!e.open?' • Counter +2':''),'Block '+(b[3]+(g.story?.frost?1:0)+(fruitId===15?2:0)),dodgePreview(b[4]-(fruitId===16?1:0),selected===22),h.cd?'Skill rests this turn':skillPreview(h,e,fruitId)][i]+'</small>',(need?need===a:i===0)?'gold':'',ineffective||i===3&&h.cd||need&&a!==need)).join('')+'</div>':'<div class="story">Waiting for '+seat+' to act. You are P'+(room.seat+1)+'.</div>'
@@ -156,7 +169,7 @@ view.innerHTML=top+hint+'<div class="stage"><div>'+enemy+'<details><summary>Batt
 function honors(){
 return '<section class="gap">'+tag('First Light • Honors')+'<div class="grid gap">'+awards(g).map((a,i)=>box('<div class="center"><span class="big goldtxt">'+['♛','⚔','✦','♥'][i]+'</span><h3>'+a.name+'</h3><b>'+(a.winners.map(x=>x.name+(size>1?' · '+who(x.slot):'')).join(' & ')||'Unclaimed')+'</b><small>'+a.best+' '+a.unit+'</small></div>')).join('')+'</div><p>Damage counts health removed. A full defense earns 1 tactic and a mark combo earns 2. Aid counts ally health restored, shields and temporary hearts given and United Stand prevention. Impact = damage + 2 × aid + 3 × tactics. Tied heroes share honors.</p></section>'}
 function log(){return box(tag('Battle log')+g.log.slice(0,4).map(l=>'<div class="log"><small>'+l+'</small></div>').join(''))}
-function receive(r){if(room?.id===r.id&&room.rev>r.rev)return;let pending=room?.id===r.id&&!room.p[room.seat].ids.length?ids:[];let changed=room?.rev!==r.rev||room?.id!==r.id;room=r;online=true;size=r.size;mode=r.mode;pick=r.pick;saveRoom()
+function receive(r){if(room?.id===r.id&&room.rev>r.rev&&!r.restored)return;let pending=room?.id===r.id&&!room.p[room.seat].ids.length?ids:[];let changed=room?.rev!==r.rev||room?.id!==r.id;room=r;online=true;size=r.size;mode=r.mode;pick=r.pick;saveRoom()
 if(!changed&&r.g)return;if(!changed&&page==='pick')return
 if(r.tutorial){if(page!=='intro')scrollTo(0,0);page='intro';lesson(r.tutorial.left,r.tutorial.votes);return}
 if(r.g){if(page==='intro'||page==='pick'||r.g.end||r.g.story?.vote)scrollTo(0,0);update(r.g)}else{ids=r.p[r.seat].ids.length?r.p[r.seat].ids.slice():pending.filter(i=>!r.p.some(p=>p.ids.includes(i)));choose()}}
@@ -168,7 +181,7 @@ if(busy||document.hidden)return
 if(page==='home'){refresh();return}
 if(!room||g?.end)return
 if(loading)return;let lock=serial
-try{let r=await api('poll');if(lock===serial)receive(r)}catch(e){if(lock!==serial)return;if(e.status===403||e.status===404){menu();toast('Table closed or server restarted.')}else toast('Reconnecting…')}}
+try{let r=await resume(room);if(lock===serial)receive(r)}catch(e){if(lock!==serial)return;if(e.status===403||e.status===404){menu();toast('Table closed or server restarted.')}else toast('Reconnecting…')}}
 async function scores(){show(line(tag('Survival • Session scores'),btn('close','Close ×'))+'<h2>Leaderboard</h2><div class="group">'+[1,2,3,4].map(i=>btn('filter:'+i,i===1?'Solo':i+' players',i===filter?'picked':'')).join('')+'</div><div id="ranks">Checking records…</div><p>Ranked by waves cleared, then enemies defeated in the unfinished wave. Equal results tie. Online records reset with the server.</p>')
 let f=filter,rec=+get('best'+f)||0
 try{let {scores}=await api('list');if(!$('#ranks')||filter!==f)return
@@ -192,6 +205,7 @@ case 'library':library();break
 case 'inspect':show(line(tag('Hero • '+heroes[i][8]),btn('close','Close ×'))+'<div class="zoom">'+pic(i)+'</div>'+btn('library','View all cards'));break
 case 'scores':filter=size;scores();break
 case 'filter':filter=i;scores();break
+case 'retry':location.reload();break
 case 'home':if((room||g)&&!g?.end&&!confirm('Leave this table? An active match will end for everyone.'))return
 if(room)api('leave').catch(()=>{});menu();break
 case 'size':size=i;menu();break
@@ -222,7 +236,7 @@ scrollTo(0,0);break}
 async function boot(){
 let join=new URLSearchParams(location.search).get('join'),old
 try{old=JSON.parse(sessionStorage.getItem('sarkoSeat'))}catch{}
-if(old?.id&&(!join||join===old.id)){try{receive(await api('poll',old));return}catch{}}
+if(old?.id&&(!join||join===old.id)){try{receive(await resume(old));return}catch(e){if(old.checkpoint){view.innerHTML=box('<h2>Survival saved</h2><p>Unable to reconnect. Try again or leave this run.</p>'+btn('retry','Reconnect','gold')+btn('home','Leave'));return}}}
 menu()
 if(join&&/^[0-9a-f]{8}$/i.test(join)){$('#code').value=join.toUpperCase();toast('Invite loaded. Select Join to take a seat.')}
 

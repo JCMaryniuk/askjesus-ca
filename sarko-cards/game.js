@@ -58,14 +58,15 @@ return true
 }
 export function start(ids,mode,people,seed,pick=0,difficulty="Medium"){
 let s={mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
-for(let h of s.party){h.hand=[draw(s,h),draw(s,h),draw(s,h)];if(mode==='Learn')h.hand=[h.id,10,18]}
+for(let h of s.party){h.hand=[draw(s,h),draw(s,h),draw(s,h)];if(mode==='Learn')h.hand=[h.id,10,18]
+else if(!h.hand.includes(18)){h.deck[h.deck.indexOf(18)]=h.hand[2];h.hand[2]=18}}
 if(mode==='Campaign')s.story={difficulty,route:[],boons:[]}
 if(s.duel){s.party[1].shield=2;note(s,'Player 2 starts with 2 shields.')}else wave(s)
 return s}
-function wave(s){s.kills=0;s.step=0;s.united=s.people>1;if(s.story)return chapter(s);s.isBoss=s.mode==='Challenge'||s.w%4===0;s.count=s.isBoss?1:s.w-Math.floor(s.w/4);for(let h of s.party)h.bonus=0;spawn(s)}
+function wave(s){s.chain=null;s.kills=0;s.step=0;s.united=s.people>1;if(s.story)return chapter(s);s.isBoss=s.mode==='Challenge'||s.w%4===0;s.count=s.isBoss?1:s.w-Math.floor(s.w/4);for(let h of s.party)h.bonus=0;spawn(s)}
 function spawn(s){let id=s.story?s.story.foes[s.kills]:s.mode==='Learn'?13:s.mode==='Challenge'?s.pick:s.isBoss?boss(s,s.w):13+Math.floor(rand(s,'mob'+s.w+'-'+s.kills)*3)
 let tier=s.mode==='Challenge'?[0,1,2,3,4].indexOf(Math.floor(id/3)):Math.floor((s.w-1)/4)
-let hp=s.isBoss?Math.round((30+7*tier)*(.5+.125*s.party.length)):s.mode==='Learn'?19:Math.ceil((7+(id===14?2:0)+tier)*(.6+.1*s.party.length))
+let hp=s.isBoss?Math.round((30+7*tier)*(.5+.125*s.party.length)):s.mode==='Learn'?22:Math.ceil((7+(id===14?2:0)+tier)*(.6+.1*s.party.length))
 if(s.story)hp=Math.round([10,21,10,26,34][s.w-1]*(.5+.125*s.people)*({Easy:.8,Medium:1,Hard:1.25}[s.story.difficulty]))
 s.foe={name:(s.isBoss?bosses[id]:monsters[id-13]),id,hp,max:hp,shield:0,mark:false,tier}
 intent(s)}
@@ -84,6 +85,11 @@ function advance(s){
 if(s.duel){s.seat=1-s.seat;return}
 if(s.party.every(h=>h.hp===0||h.spent))s.party.forEach(h=>h.spent=false)
 do{s.seat=(s.seat+1)%s.party.length}while(!s.party[s.seat].hp||s.party[s.seat].spent)
+}
+export function combo(s,h){
+let prev=s.party[s.chain]
+if(s.duel||!prev?.hp||prev===h||h.cd)return 0
+return heroes[h.id][5]===prev.id?3:1
 }
 export function power(id,link,marked){
 let spend=(id===2||id===7)&&link&&marked
@@ -133,10 +139,16 @@ if(dodge){evade=roll+(f===16?1:0)>=b[4]||c===22;log.push('rolled '+roll+(evade?'
 result.outcome=(c===22?'Quickstep':roll+(f===16?' + 1':'')+' vs '+b[4]+'+')+(evade?' · Evaded':' · Missed')
 }
 let prior=ally.hp+ally.shield,wasMarked=e.mark
+let boost=skill?combo(s,h):0
+if(boost){
+add(s.party[s.chain].name+' + '+h.name+(boost===3?' · Linked combo':' · Combo')+' +'+boost+(h.id===0?' shield':' damage'))
+h.plans++;s.party[s.chain].plans++
+}
+s.chain=skill?h.slot:null
 if(skill){h.cd=1
 let p=power(h.id,link,e.mark)
-hit=p.hit;def=p.block;pierce=p.pierce
-heal(ally,p.hp);shield(ally,p.shield);shield(h,p.self)
+hit=p.hit+(p.hit?boost:0);def=p.block;pierce=p.pierce
+heal(ally,p.hp);shield(ally,p.shield+(p.hit?0:boost));shield(h,p.self)
 if(p.mark)e.mark=true
 if(p.spend)e.mark=false
 if(f===8)heal(h,1);if(f===12)heal(ally,1);if(f===13&&hit)hit++
