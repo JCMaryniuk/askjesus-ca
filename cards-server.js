@@ -13,7 +13,8 @@ if(!r.p.length||Date.now()-r.time>3600000)rooms.delete(k)}
 for(let [k,v] of limits)if(v.until<Date.now())limits.delete(k)
 }
 setInterval(tidy,30000).unref()
-app.get(['/','/sarko-cards'],(req,res)=>res.sendFile('sarko-cards/index.html',{root,headers:{'Cache-Control':'no-cache'}}))
+app.get('/sarko-cards',(req,res)=>res.sendFile('sarko-cards/index.html',{root,headers:{'Cache-Control':'no-cache'}}))
+app.use('/sarko-cards/voice',express.static(root+'/sarko-cards/voice',{index:false,maxAge:'1d'}))
 for(let file of ['game.js','app.js','style.css','night.png','light.png','dawn.png','bosses.png'])app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('png')?'public, max-age=86400':'no-cache'}}))
 app.post('/sarko-cards/api',express.json({limit:'2kb'}),(req,res)=>{
 res.set('Cache-Control','no-store')
