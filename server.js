@@ -20,9 +20,9 @@ function send(file, headers = {}) {
   });
 }
 
-app.get(['/', '/sarko-3d', '/sarko-3d.html'], send('sarko-3d.html'));
+app.get(['/studio', '/sarko-3d', '/sarko-3d.html'], send('sarko-3d.html'));
 app.get('/index.html', (_request, response) => response.redirect(302, '/'));
-app.get('/classic', (_request, response) => response.redirect(302, '/#classic-android'));
+app.get('/classic', (_request, response) => response.redirect(302, '/studio#classic-android'));
 app.get(['/privacy-policy', '/privacy-policy.html'], send('privacy-policy.html'));
 app.get(['/account-deletion', '/account-deletion.html'], send('account-deletion.html'));
 app.get('/sarko-3d.xml', send('sarko-3d.xml', {'Content-Type': 'application/atom+xml; charset=utf-8'}));
