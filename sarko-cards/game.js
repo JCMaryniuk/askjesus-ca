@@ -20,21 +20,60 @@ function note(s,msg){s.log.unshift(msg);s.log.length=Math.min(s.log.length,12)}
 function heal(h,n){if(h.hp)h.hp=Math.min(h.max,h.hp+n)}
 function shield(h,n){h.shield=Math.min(8,h.shield+n)}
 function hurt(h,n,pierce=false){let absorb=pierce?0:Math.min(h.shield,n);h.shield-=absorb;n-=absorb;let t=Math.min(h.bonus||0,n);if(t)h.bonus-=t;n-=t;h.hp=Math.max(0,h.hp-n);return n}
-export function start(ids,mode,people,seed,pick=0){
+const paths=[
+[['River of Glass',3,'Free the ferryman from the Tidebound Oracle.','Every hero gains 2 shields each chapter.'],['Stoneheart Pass',2,'Rescue the smith trapped beneath the mountain.','Every hero gains +1 Strike damage.']],
+[['Frostveil',4,'Carry the lantern through the frozen grove.','Every hero gains +1 Guard defense.'],['Cinder Peak',7,'Save the healer from the burning watchtower.','Restore 2 extra hearts after battles, including this one.']]]
+function chapter(s){
+let c=s.story,i=s.w-1
+let [name,id,text]=i===0?['First Light',13,'The beacon has gone dark. Drive the wolf from the bridge and follow the last spark.']:
+i===2?['The broken canyon',14,'Guard the caravan against the stag and the vulture. Keep the spark alive.']:
+i===4?['Heaven City',12,'Malachar stands between you and the beacon. Bring the light home.']:paths[(i-1)/2][c.route.at(-1)]
+c.name=name;c.text=text;c.foes=i===2?[14,15]:[id]
+s.isBoss=id<13;s.count=c.foes.length;s.seat=i%s.people
+for(let h of s.party){h.bonus=0;h.spent=false;h.cd=0;if(c.river)shield(h,2)}
+note(s,'Chapter '+s.w+' • '+name);spawn(s)
+}
+function camp(s){
+let c=s.story
+if(s.w===5){s.end='First Light restored';return}
+for(let h of s.party)h.hp=Math.min(h.max,h.hp+Math.ceil(h.max/2)+(c.heal?2:0))
+if(s.w===1||s.w===3){
+s.seat=c.route.length%s.people
+c.vote={options:paths[c.route.length],votes:[],leader:s.seat}
+}else{s.w++;wave(s)}
+}
+function vote(s,a){
+let c=s.story,v=c.vote
+if(a.action!=='Route'||a.seat!==s.seat||![0,1].includes(a.card))return false
+v.votes.push(a.card);s.seat=(s.seat+1)%s.people
+if(v.votes.length===s.people){
+let n=v.votes.filter(Boolean).length*2
+let choice=n===s.people?v.votes[0]:Number(n>s.people)
+c.route.push(choice);c.boons.push(v.options[choice][3])
+if(s.w===1){c.river=!choice;c.smith=choice}
+else {c.frost=!choice;c.heal=choice;if(c.heal)for(let h of s.party)heal(h,2)}
+c.vote=null;s.w++;wave(s)
+}
+return true
+}
+export function start(ids,mode,people,seed,pick=0,difficulty="Medium"){
 let s={mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
 for(let h of s.party){h.hand=[draw(s,h),draw(s,h),draw(s,h)];if(mode==='Learn')h.hand=[h.id,10,18]}
+if(mode==='Campaign')s.story={difficulty,route:[],boons:[]}
 if(s.duel){s.party[1].shield=2;note(s,'Player 2 starts with 2 shields.')}else wave(s)
 return s}
-function wave(s){s.kills=0;s.step=0;s.united=s.people>1;s.isBoss=s.mode==='Challenge'||s.w%4===0;s.count=s.isBoss?1:s.w-Math.floor(s.w/4);for(let h of s.party)h.bonus=0;spawn(s)}
-function spawn(s){let id=s.mode==='Learn'?13:s.mode==='Challenge'?s.pick:s.isBoss?boss(s,s.w):13+Math.floor(rand(s,'mob'+s.w+'-'+s.kills)*3)
+function wave(s){s.kills=0;s.step=0;s.united=s.people>1;if(s.story)return chapter(s);s.isBoss=s.mode==='Challenge'||s.w%4===0;s.count=s.isBoss?1:s.w-Math.floor(s.w/4);for(let h of s.party)h.bonus=0;spawn(s)}
+function spawn(s){let id=s.story?s.story.foes[s.kills]:s.mode==='Learn'?13:s.mode==='Challenge'?s.pick:s.isBoss?boss(s,s.w):13+Math.floor(rand(s,'mob'+s.w+'-'+s.kills)*3)
 let tier=s.mode==='Challenge'?[0,1,2,3,4].indexOf(Math.floor(id/3)):Math.floor((s.w-1)/4)
 let hp=s.isBoss?Math.round((30+7*tier)*(.5+.125*s.party.length)):s.mode==='Learn'?12:Math.ceil((7+(id===14?2:0)+tier)*(.6+.1*s.party.length))
+if(s.story)hp=Math.round([10,21,10,26,34][s.w-1]*(.5+.125*s.people)*({Easy:.8,Medium:1,Hard:1.25}[s.story.difficulty]))
 s.foe={name:(s.isBoss?bosses[id]:monsters[id-13]),id,hp,max:hp,shield:0,mark:false,tier}
 intent(s)}
 function intent(s){let e=s.foe,d=s.mode==='Learn'?[2,4,6][s.step%3]:1+Math.floor(rand(s,'hit'+s.w+'-'+s.step)*6),k=Math.floor((d-1)/2)
 let dmg=(s.isBoss?[3,5,7]:[2,3,5])[k]+Math.floor(e.tier/2)+Math.min(3,Math.floor((s.count-s.kills-1)/2))
 if(s.isBoss&&e.hp<=e.max/2)dmg++
 if(s.step>=12+s.count*4)dmg+=Math.floor((s.step-12-s.count*4)/3)+1
+if(s.story)dmg=Math.max(1,dmg+({Easy:-1,Medium:0,Hard:1}[s.story.difficulty]))
 let move=moves[e.id][k];e.roll=d;e.power=dmg;e.move=move;e.armor=/Guard|Ward/.test(move)?2:0;e.splash=/Wave|Breath|Sweep|Burst|Quaking/.test(move);e.pierce=/Lance|Dive|Thunderstrike|Pounce/.test(move)}
 export function actor(s){return s.party[s.seat]}
 export function target(s){return s.duel?s.party[1-s.seat]:s.foe}
@@ -47,6 +86,7 @@ do{s.seat=(s.seat+1)%s.party.length}while(!s.party[s.seat].hp||s.party[s.seat].s
 }
 export function act(s,a){
 if(s.end||!a||!Number.isInteger(a.seat)||!Number.isInteger(a.card))return false
+if(s.story?.vote)return vote(s,a)
 if(s.reward){if(a.seat!==s.seat||a.card<0||a.card>=3)return false
 let h=actor(s);h.hand.push(s.reward[a.card]);note(s,h.name+' kept '+cards[s.reward[a.card]][0]);s.seat++
 if(s.seat===s.party.length){s.seat=0;s.reward=null;s.w++;wave(s)}else prizes(s);return true}
@@ -59,8 +99,8 @@ if(c>=0){h.hand.splice(a.card,1);log.push(cards[c][0])
 if(c<8)h.weapon=c;else if(c<17)h.fruit=c;else if(c===17)h.bonus+=3;else if(c===18)heal(h,4);else if(c===19)shield(h,3);else if(c===21)e.mark=true}
 if(h.hand.length<4)h.hand.push(draw(s,h))
 let hit=0,def=0,evade=false,pierce=false,f=h.fruit
-if(a.action==='Strike'){hit=b[2]+(h.weapon===h.id?2:h.weapon>=0?1:0)+(c===20?3:0);if(f===9)heal(h,1);if(f===14)shield(h,1)}
-if(a.action==='Guard'){def=b[3]+(f===15?2:0);hit=1+(f===11?2:0)+(c===23?3:0);log.push('block '+def)}
+if(a.action==='Strike'){hit=b[2]+(s.story?.smith||0)+(h.weapon===h.id?2:h.weapon>=0?1:0)+(c===20?3:0);if(f===9)heal(h,1);if(f===14)shield(h,1)}
+if(a.action==='Guard'){def=b[3]+(s.story?.frost?1:0)+(f===15?2:0);hit=1+(f===11?2:0)+(c===23?3:0);log.push('block '+def)}
 if(a.action==='Dodge'){let roll=1+Math.floor(rand(s,'dodge'+s.turn)*6);evade=roll+(f===16?1:0)>=b[4]||c===22;log.push('rolled '+roll+(evade?' • evaded':' • missed'));hit=evade?3:1}
 let prior=ally.hp+ally.shield,wasMarked=e.mark
 if(skill){h.cd=1
@@ -96,6 +136,7 @@ advance(s)
 if(!e.hp){s.kills++;s.total++
 if(s.kills<s.count)spawn(s)
 else {s.cleared=s.w;s.kills=0;note(s,'Wave '+s.w+' cleared')
+if(s.story){camp(s);return true}
 if(s.mode!=='Survival'){s.end='Victory';return true}
 if(s.isBoss){for(let x of s.party){x.hp=Math.min(x.max,x.hp+Math.ceil(x.max/2));x.spent=false} s.seat=0;prizes(s)}
 else{s.w++;wave(s)}}}else intent(s)
@@ -107,3 +148,26 @@ return [['MVP','impact',h=>h.damage+2*h.help+3*h.plans],['Strongest','damage',h=
 let best=Math.max(...g.party.map(score))
 return {name,unit,best,winners:best?g.party.filter(h=>score(h)===best):[]}
 })}
+export const sceneMs=10500
+export function lessons(mode){
+const rules=[
+['Your company',0,3,'Solo controls four chosen heroes. With friends, take one each. A living partner unlocks the link on your card.'],
+['Take turns',1,2,'Each living hero acts once per round. Solo can choose any ready hero. Online, follow seat order. Knocked-out heroes wait.'],
+['Your hand',4,5,'Start with three cards from your own deck of 24. Play up to one before acting. Draw one afterward up to four. Empty decks reshuffle.'],
+['Equip your hero',1,0,'Keep one weapon and one Fruit of the Spirit. New gear replaces old gear. Fruit grants its printed bonus. A weapon adds 1 to Strike, or 2 if matched.'],
+['Time your cards',6,7,'Items and skill cards work once. Pair a skill card with its listed action. Meals give temporary hearts for this wave. Shields absorb damage first, up to eight.'],
+['Read the enemy',14,4,'The game rolls a six-sided die for the enemy. Check the incoming move and damage before acting. Expand the die table for all three outcomes.'],
+['Strike or Guard',2,14,'Strike deals your attack plus bonuses. Guard blocks your defense and counters for 1. Defeat the enemy to cancel its attack. Otherwise it hits the acting hero.'],
+['Dodge',1,5,'Roll at least your Dodge number to avoid the hit and deal 3. A miss deals 1 and takes the hit. Waiz succeeds on 3 or more.'],
+['Use a skill',1,2,'Skills rest for your next turn. Pick a living target for support. Waiz can mark a foe and linked Diago can spend that mark to hit for 6.'],
+['Stand together',0,3,'With two living teammates in co-op, United Stand blocks 3 extra damage and adds 2 to a Guard counter. Share one use per wave.'],
+['Enemy tricks',3,6,'Check warnings for shield piercing, splash damage to others or armor. Bosses hit harder at half health. Dragging out a battle raises incoming damage.'],
+['Hearts and honors',0,6,'Gold hearts count as five. At zero health a hero falls. A party wipe ends the run. Damage, tactical plays and ally aid earn awards and contribute to MVP.']]
+const extra={
+Campaign:[['The lost beacon',13,12,'Clear five chapters to rekindle the beacon. After each victory, revive fallen heroes and restore half maximum health. Gear and cards carry forward.'],['Choose together',3,2,'At two crossroads, vote in turn. Majority wins, with the first voter breaking ties. The road changes your enemy and grants a lasting team bonus. Finish in one sitting.']],
+Survival:[['Survive the waves',13,15,'Fight 1, 2, then 3 monsters, then a boss. Next come 4, 5, 6 and a boss. Health carries over. Every two waiting monsters add 1 damage, up to 3.'],['Climb the ladder',12,4,'Boss wins revive and restore half health. Pick a card each. Face Malachar on wave 20. Rank by waves cleared, then extra kills, against the same player count.']],
+Challenge:[['Defeat the guardian',10,12,'Take down your chosen boss before the whole party falls. One guardian, one battle.']],
+Learn:[['Your first fight',1,2,'Follow the hints. Start with Waiz, equip Twin blades and use Radiant Mark. Defeat the wolf together.']],
+Duel:[['Face your rival',2,4,'One hero each. Player two starts with two shields. Guard or Dodge defends against the next move. Last survivor wins. From turn 20 both lose 2 health every two turns.']]}
+return [...rules.filter((_,i)=>mode!=='Duel'||![0,5,9,10].includes(i)),...extra[mode]]
+}
