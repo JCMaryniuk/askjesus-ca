@@ -44,3 +44,88 @@ header{background:#080f1cf5;border-bottom:1px solid #cfa35b;box-shadow:0 3px 18p
 
 .turnBanner{display:flex;align-items:center;gap:10px;padding:9px 16px;border:1px solid #c29a57;border-radius:8px;margin-top:8px;background:linear-gradient(100deg,#193752,#071322);box-shadow:0 4px 14px #0005}.turnBanner.active{background:linear-gradient(105deg,#0c574c,#092635);border-color:#89f3d0}.turnBanner>.avatar{width:46px;height:46px;flex:none}.turnBanner strong{font:700 clamp(17px,2vw,25px) Georgia;color:#fff1ce;overflow-wrap:anywhere}.order,.recaps{display:flex;gap:8px;flex-wrap:wrap}.order{margin-left:auto}.order span{font:600 13px system-ui;padding:6px;color:#bbcadb}.order .current{color:#ffdd8b;border-bottom:2px solid}.recaps{margin:9px 0}.rewind{display:flex;align-items:center;text-align:left;gap:6px;flex:1;padding:7px;background:#091a2ced;min-width:0}.rewind .avatar{flex:none}.rewind .tag{font-size:10px;letter-spacing:.6px}.rewind>span:last-child{margin-left:auto}.rewind strong,.rewind .tag{overflow-wrap:anywhere}.rewind:last-child{border-color:#e7c078}.stepMeter{position:absolute;bottom:0;height:4px;width:100%;background:#f1c076;transform-origin:left;animation:drain var(--pace) linear forwards}@keyframes drain{to{transform:scaleX(0)}}#handoff{position:fixed;top:10%;left:50%;transform:translateX(-50%);width:min(590px,93vw);z-index:19;pointer-events:none;animation:hand 1.6s both}#handoff .turnBanner{box-shadow:0 0 45px #000;font-size:20px}#handoff .order{display:none}@keyframes hand{0%,100%{opacity:0;translate:0 -12px}15%,85%{opacity:1;translate:none}}.effect.enemy .die,.effect.evade .die{background:#a4d7ff;box-shadow:0 4px #4282b4}.reelhead .tag{font-size:clamp(11px,1.4vw,17px);text-shadow:0 2px 6px #000}.screen .impact .tag{margin-bottom:9px}.caption{text-shadow:0 1px 5px #000}
 @media(max-width:760px){.order{display:none}.recaps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.rewind{display:block;text-align:center;font-size:12px;padding:4px}.rewind .avatar{margin:0}.rewind>span:last-child{display:none}.recaps:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.turnBanner{padding:7px}.reelhead{gap:3px}.reelhead button{flex:none}}
+
+/* First Light command board */
+main:has(.warRoom){padding:8px 2% 38px;max-width:1410px}
+.warRoom>.line button,.warRoom>.line .row button{padding:8px 12px}
+.warRoom>.story{margin:5px 0;font-size:15px}
+.warRoom>.story>.tag{display:inline}
+.warRoom>.story small:empty,.warRoom>.story br:last-of-type:has(+small:empty){display:none}
+.warRoom .turnBanner{padding:5px 12px;margin:4px 0;background:linear-gradient(105deg,#253957,#0b1528)}
+.warRoom .turnBanner.active{background:linear-gradient(105deg,#116153,#092635 74%);box-shadow:inset 4px 0 #8dffdd}
+.quick,.lastMove{display:flex;align-items:center;gap:10px}
+.lastMove{flex:1;padding:4px 10px;background:#071324d9;border-radius:8px;overflow-wrap:anywhere}
+.lastMove button{margin-left:auto}
+.lastMove .die{flex:none;width:34px;height:34px;padding:4px}
+.toMoves{display:none}
+.warRoom .stage{margin-top:7px;align-items:start;gap:10px}
+.warRoom .stage .box{padding:12px}
+.command{background:linear-gradient(145deg,#193649ed,#09152af7 50%);border-top:2px solid #e6bb72}
+.command .enemy .zoomBtn{width:65px}
+.command .enemy h3{margin:0;font-size:19px}
+.command .party{margin:4px 0 8px}
+.command .party button:disabled{opacity:.84}
+.command .party button.picked{opacity:1;background:linear-gradient(125deg,#115452,#103041);border-color:#baf2d7}
+.command .party .avatar{float:left;margin:2px 3px 0;width:40px;height:40px}
+.commander{display:block;font:600 12px system-ui;color:#ffd887}
+.command .gear{margin:3px 0 7px}
+.command .deck{margin:3px 0 8px}
+.command .deck button{min-height:84px;padding:8px}
+.command .deck button.picked{background:linear-gradient(135deg,#694829,#202538)}
+.command .deck small{margin-top:3px;font-size:13px}
+.command .aim,.command p{margin:4px 0}
+.command .aim button{font-size:13px;padding:4px;margin:2px}
+.command .aim .avatar{width:26px;height:26px}
+.command .actions{margin-top:6px}
+.command .actions button .gem{width:38px}
+.command .actions button[data-do="action:Skill"]:enabled{background:linear-gradient(155deg,#4e4195,#112c53);border-color:#c2acff}
+.command .actions button:enabled:hover{border-color:#ffdd95;box-shadow:0 0 12px #ffbe5455}
+@media(max-width:1000px){
+.command .party .avatar{float:none;display:block;margin:auto;width:28px;height:28px}
+.warRoom .stage .box{padding:7px}
+.command .aim .avatar{display:none}
+.warRoom .order{display:flex;gap:2px}
+.warRoom .order span{font-size:12px;padding:3px;overflow-wrap:anywhere}
+.command .deck{grid-template-columns:repeat(3,minmax(0,1fr))}
+.command .deck button{padding:5px}
+.command .actions button .gem{width:30px}
+}
+@media(max-width:760px),(max-height:600px){
+.toMoves{display:block;margin-left:auto;background:#ffd78d;color:#231b16;min-height:44px;padding:6px 9px}
+.warRoom .turnBanner{flex-wrap:wrap}
+.warRoom .order{margin:0}
+.lastMove{font-size:14px;gap:5px;padding:4px}
+.lastMove button{display:none}
+.lastMove .tag{letter-spacing:.5px}
+.command .aim button{min-height:42px}
+}
+@media(max-width:540px){
+.warRoom .stage{grid-template-columns:minmax(0,1fr)}
+.warRoom .stage>div:first-child{display:contents}
+.warRoom .stage>div:first-child>details{grid-row:3}
+.warRoom .order{width:100%;justify-content:space-evenly}
+.warRoom .stage .encounter .foe{width:72px}
+.warRoom .stage .encounter h3{margin:2px}
+.command .deck small{font-size:12px}
+.command .party button{padding:4px 1px}
+.command .actions{display:grid;grid-template-columns:1fr 1fr}
+}
+
+nav [aria-pressed=true]{background:#145143;color:#fff1bc;border:1px solid #81d6bc}
+.itemPic{display:inline-grid;place-items:center;font-size:24px;border:1px solid #b28e52;background:radial-gradient(#374972,#0b1222);border-radius:50%;width:38px;height:38px;vertical-align:middle}
+.deck .itemPic{float:right;margin:0 0 3px 3px}
+.gear .itemPic{width:22px;height:22px;font-size:14px}
+.easyDeck,.easyHeals,.kit{display:flex;gap:8px;margin:10px 0}
+.easyDeck button,.easyHeals button,.kit>span{flex:1;min-width:0;text-align:center;overflow-wrap:anywhere;padding:6px}
+.easyDeck button{font:bold 21px Georgia;border:2px solid #f1cc88}
+.easyDeck .gem{width:68px;margin:0 auto 4px;display:block}
+.rush{background:linear-gradient(#953f28,#431424)}
+.protect{background:linear-gradient(#255787,#0d2346)}
+.helpHero{background:linear-gradient(#146745,#053233);border:2px solid #a2ffcf}
+.helpHero .avatar{width:clamp(42px,6vw,68px);height:auto;aspect-ratio:1;display:block;margin:auto}
+.helpHero>span:nth-child(2){font-size:29px;color:#ff697d;line-height:1}
+.helpHero b,.kit small{display:block}
+.helpHero:disabled{filter:grayscale(1)}
+.kit>span{background:#0b1a2f;border-radius:8px}
+.kit small{font-size:12px}
+@media(max-width:850px){.deck .itemPic{width:28px;height:28px;font-size:18px}.easyHeals,.easyDeck,.kit{gap:4px}.easyHeals button{padding:4px 1px;font-size:12px}.easyDeck .gem{width:48px}}

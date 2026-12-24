@@ -115,7 +115,54 @@ return '<svg aria-hidden="true" class="glyph" viewBox="0 0 48 48"><path d="'+sha
 function report(x){
 return '<div class="receipt" role="status">'+die(x.roll)+'<div>'+tag((size>1?who(x.seat)+' · ':'')+x.name+' • '+x.action+' • Rolled '+x.roll)+'<b>'+x.outcome+'</b>'+(x.card?' · '+x.card:'')+x.lines.map(l=>'<div>'+l+'</div>').join('')+'</div></div>'
 }
-function tile(i,j,reward=false){let c=cards[i];return btn((reward?'prize:':'card:')+j,gem(i<8?0:i<17?6:[5,4,7,0,3,2,1][i-17])+tag(requiredAction(i)||c[1])+'<div>'+c[0]+'</div><small>'+c[2]+'</small>',(i>=8&&i<17?'fruit ':i>=20?'skill ':'')+(card===j&&!reward?'picked':''))}
+let autoMode=false
+const autoSwitch=document.createElement('button')
+autoSwitch.dataset.do='auto'
+function showMode(){
+autoSwitch.textContent='Auto Mode '+(autoMode?'✓ On':'Off')
+autoSwitch.setAttribute('aria-pressed',String(autoMode))
+}
+showMode()
+$('nav').prepend(autoSwitch)
+function assist(s,seat,intent){
+let h=s.party[seat],enemy=s.duel?s.party[1-seat]:s.foe
+if(s.end||s.reward||s.story?.vote||!legal(s).includes(seat)||!h?.hp)return null
+let skill=power(h.id,canLink(s,h),enemy.mark)
+function move(action,id,target=seat){
+return {seat,action,ally:target,card:id==null?-1:h.hand.indexOf(id),united:false}
+}
+let has=id=>h.hand.includes(id)
+if(intent==='attack'){
+if(!h.cd&&skill.hit+combo(s,h)>heroes[h.id][2]+(h.weapon===h.id?2:h.weapon>=0?1:0))
+return move('Skill',!enemy.mark&&has(21)&&!skill.mark?21:h.fruit<0&&has(13)?13:null)
+return move('Strike',[20,h.id,21,9,14,...h.hand.filter(id=>id<8)].find(id=>has(id)&&(id!==21||!enemy.mark)&&(id>=8||h.weapon!==h.id)&&(id!==9&&id!==14||h.fruit<0)))
+}
+if(intent==='defend'){
+if(has(22)&&(enemy.pierce||enemy.power>heroes[h.id][3]))return move('Dodge',22)
+return move('Guard',[19,15,10,23,11].find(id=>has(id)&&(id!==19||h.shield<8)&&(id>=17||h.fruit<0)))
+}
+let target=Number(intent),x=s.party[target]
+if(!Number.isInteger(target)||!x?.hp||x.hp>=x.max||s.duel&&target!==seat)return null
+if(!h.cd&&(skill.hp||h.fruit===12||has(12)))return move('Skill',h.fruit!==12&&has(12)?12:null,target)
+if(has(18)||has(17))return move('Guard',has(18)?18:17,target)
+if(target===seat){
+if(h.fruit===9||has(9))return move('Strike',h.fruit===9?null:9)
+if(!h.cd&&(h.fruit===8||has(8)))return move('Skill',h.fruit===8?null:8)
+}
+return null
+}
+
+const itemIcons=['🗡️','⚔️','🗡️','🔨','⚔️','🔱','🏹','🏹','❤️','☀️','🕊️','⌛','🤲','✨','⭐','🪶','🎯','🍲','🧴','🛡️','⚔️','🌟','💨','🛡️']
+function itemPic(id){return '<span class="itemPic" aria-hidden="true">'+itemIcons[id]+'</span>'}
+function focusEasy(){
+if(autoMode&&matchMedia('(max-width:760px),(max-height:600px)').matches)
+$('.easyDeck')?.parentElement.scrollIntoView({block:'center'})
+}
+function easyDeck(h){
+let heal=g.party.map((x,j)=>g.duel&&j!==index?'':btn('assist:'+j,avatar(x.id)+'<span>♥</span><b>'+(index===j?'Heal me':size===1?x.name:who(j))+'</b><small>'+x.hp+' / '+x.max+'</small>','helpHero',!assist(g,index,j))).join('')
+return '<div class="easyDeck">'+btn('assist:attack',gem(0)+'Attack','rush')+btn('assist:defend',gem(1)+'Defend','protect')+'</div><div class="easyHeals">'+heal+'</div><div class="kit">'+h.hand.map(id=>'<span title="'+cards[id][0]+'">'+itemPic(id)+'<small>'+cards[id][0]+'</small></span>').join('')+'</div>'
+}
+function tile(i,j,reward=false){let c=cards[i];return btn((reward?'prize:':'card:')+j,itemPic(i)+tag(requiredAction(i)||c[1])+'<div>'+c[0]+'</div><small>'+c[2]+'</small>',(i>=8&&i<17?'fruit ':i>=20?'skill ':'')+(card===j&&!reward?'picked':''))}
 let watchedTurn=0
 const queue=[]
 function update(newGame){if(!newGame.story)stopVoice();
@@ -128,7 +175,9 @@ let events=watchedTurn||g.turn<=size?(g.recent||[g.last]).filter(x=>x.turn>watch
 queue.push(...events)
 if(!$('#reel'))nextReel()
 }
-watchedTurn=g.turn}
+watchedTurn=g.turn
+if(autoMode)requestAnimationFrame(focusEasy)
+}
 function dodgePreview(limit,guaranteed){
 return '<div class="odds">'+[1,2,3,4,5,6].map(n=>'<span class="'+(guaranteed||n>=limit?'win':'miss')+'">'+die(n)+'</span>').join('')+'</div><small>'+(guaranteed?'Guaranteed':limit+'+')+' • Evade + hit 3<br>Miss • hit 1</small>'
 }
@@ -200,7 +249,8 @@ top=line(tag('The lost beacon • '+c.difficulty+' • '+room.title),btn('home',
 if(v){
 view.innerHTML=top+turnBanner()+recent+recaps()+box(tag('Camp • '+v.votes.length+' / '+size+' votes')+'<h2>Which road will you take?</h2><p>Everyone recovered half health. Fallen heroes are back. Majority wins. P'+(v.leader+1)+' breaks a tie with their vote.</p><h3>'+(mine?'Choose your route':'Waiting for '+seat)+'</h3><div class="columns">'+v.options.map(([name,id,text,bonus],i)=>btn('route:'+i,beast(id)+'<h3>'+name+'</h3>'+text+'<p>'+bonus+'</p>','',!mine)).join('')+'</div>');return}
 }
-top+=turnBanner()+recent+recaps()
+const heading=top+turnBanner()
+top=heading+recent+recaps()
 if(g.end&&g.story){
 let won=g.end==='First Light restored'
 let route=['First Light',g.story.route[0]?'Stoneheart Pass':'River of Glass','Broken Canyon',g.story.route[1]?'Cinder Peak':'Frostveil','Heaven City'].slice(0,g.w)
@@ -212,8 +262,8 @@ if(g.end){view.innerHTML=top+box('<div class="center"><h1>'+g.end+'</h1><p>'+g.c
 if(g.reward){view.innerHTML=top+box('<h2>Victory • '+seat+'</h2><p>Half health restored. '+(mine?'Choose one reward.':'Waiting for the next reward choice.')+'</p>'+(mine?'<div class="deck">'+g.reward.map((i,j)=>tile(i,j,true)).join('')+'</div>':''));return}
 let warning=g.duel?'<p>Opponent defense • '+(e.block===99?'Evade':e.block)+'</p>':'<div class="row gap">'+die(e.roll)+'<div>'+tag('Enemy roll '+e.roll+' • Incoming → '+h.name)+'<h3>'+e.move+' · '+e.power+'</h3></div></div><p>'+(e.splash?'Also hits each other hero for 1. ':e.armor?'Gains 2 shields after attacking. ':e.pierce?'Bypasses shields. ':'')+'</p>'+fold('enemy','Enemy die table')+moves[e.id].map((m,i)=>'<div class="diePair '+(Math.ceil(e.roll/2)===i+1?'current':'')+'">'+die(i*2+1)+die(i*2+2)+'<span>'+m+'</span></div>').join('')+'</details>'
 let enemy='<section class="box encounter"><div class="enemy">'+(g.duel?pic(e.id):beast(e.id))+'<div>'+tag(g.duel?'Opponent':g.isBoss?'Guardian':'Monster')+'<h3>'+e.name+'</h3><div class="bar"><div style="width:'+100*e.hp/e.max+'%"></div></div><b>♥ '+e.hp+' / '+e.max+'</b> '+(e.shield?'⛨ '+e.shield:'')+(e.mark?' ✦ Marked':'')+'</div></div>'+(e.open?'<b class="goldtxt">✦ Opening • next hit +3</b>':e.braced?'<b class="goldtxt">⛨ Braced • Guard for +3 next hit</b>':'')+warning+(g.mode==='Survival'&&g.w%4===3?'<p>Next boss • '+bosses[boss(g,g.w+1)]+'</p>':'')+'</section>'
-let hint=g.mode==='Learn'?'<div class="story">'+(['Choose Waiz below. Select Twin blades, then use Radiant Mark. The mark stays on the wolf.','Pick Diago. Use Resolute Strike to spend Waiz’s mark for extra damage.','Try Guard to block with DEF, or Dodge to roll. The acting hero takes the hit.'][g.turn]||'Choose a ready hero. Finish the wolf with Strike. Hearts worth 5 are gold.')+'</div>':''
-let squad='<div class="party">'+g.party.map((x,i)=>btn('seat:'+i,avatar(x.id)+x.name+'<span class="pool" style="display:block">'+(x.hp?'♥ '+x.hp+(x.shield?' ⛨'+x.shield:''):'KO')+'</span>',i===index?'picked':'',!mine||!legal(g).includes(i))).join('')+'</div>'
+let hint=g.mode==='Learn'&&!autoMode?'<div class="story">'+(['Choose Waiz below. Select Twin blades, then use Radiant Mark. The mark stays on the wolf.','Pick Diago. Use Resolute Strike to spend Waiz’s mark for extra damage.','Try Guard to block with DEF, or Dodge to roll. The acting hero takes the hit.'][g.turn]||'Choose a ready hero. Finish the wolf with Strike. Hearts worth 5 are gold.')+'</div>':''
+let squad='<div class="party">'+g.party.map((x,i)=>btn('seat:'+i,avatar(x.id)+(online&&size>1?'<span class="commander">'+who(i)+'</span>':'')+x.name+'<span class="pool" style="display:block">'+(x.hp?'♥ '+x.hp+(x.shield?' ⛨'+x.shield:''):'KO')+'</span>',i===index?'picked':'',!mine||!legal(g).includes(i))).join('')+'</div>'
 let selected=h.hand[card],need=requiredAction(selected),fruitId=selected>=8&&selected<17?selected:h.fruit
 let strike=b[2]+(g.story?.smith||0)+((selected<8?selected:h.weapon)===h.id?2:(selected<8||h.weapon>=0)?1:0)+(selected===20?3:0)
 let mark=e.mark||selected===21
@@ -221,11 +271,13 @@ strike=Math.max(1,strike-(e.braced&&!e.open&&!mark?3:0))+(e.open?3:0)+(mark?2:0)
 let aid=selected>=17&&selected<=19,recipient=g.party[ally]
 let ineffective=selected===18&&recipient.hp===recipient.max||selected===19&&recipient.shield===8
 let chain=combo(g,h)
-let controls=mine?pets(h)+tag('Optional card')+'<div class="deck">'+h.hand.map((v,j)=>tile(v,j)).join('')+'</div>'+tag(need?'Use '+need:'Choose your move')+(chain?'<div class="goldtxt">✦ '+g.party[g.chain].name+' + '+h.name+' • Skill +'+chain+(h.id===0?' shield':' damage')+'</div>':'')+
+let controls=mine?autoMode?easyDeck(h):pets(h)+tag(selected==null?'Optional card':cards[selected][0]+' selected · tap again to remove')+'<div class="deck">'+h.hand.map((v,j)=>tile(v,j)).join('')+'</div>'+tag(need?'Use '+need:'Choose your move')+(chain?'<div class="goldtxt">✦ '+g.party[g.chain].name+' + '+h.name+' • Skill +'+chain+(h.id===0?' shield':' damage')+'</div>':'')+
 (([0,3,6].includes(h.id)||fruitId===12||aid)&&!g.duel?'<div class="aim">'+tag((aid?'Give to ':'Skill target • ')+recipient.name)+g.party.map((x,i)=>btn('aim:'+i,avatar(x.id)+x.name+' ♥ '+x.hp+'/'+x.max+(x.shield?' ⛨ '+x.shield:''),ally===i?'picked':'',!x.hp)).join('')+'</div>':'')+
 (g.united&&g.party.filter(x=>x.hp).length>1?'<p><label><input style="width:auto" type="checkbox" id="united" '+(united?'checked':'')+'> United Stand • block 3 more, Guard +2 damage, once this wave</label></p>':'')+
 (ineffective?'<p class="goldtxt">'+recipient.name+' is full. Change target or tap the card to deselect.</p>':'')+'<div class="actions">'+['Strike','Guard','Dodge','Skill'].map((a,i)=>btn('action:'+a,gem(i)+(i===3?b[6]:a)+'<small>'+['Hit '+strike+(e.braced&&!mark&&!e.open?' • Counter +2':''),'Block '+(b[3]+(g.story?.frost?1:0)+(fruitId===15?2:0)),dodgePreview(b[4]-(fruitId===16?1:0),selected===22),h.cd?'Skill rests this turn':skillPreview(h,e,fruitId)][i]+'</small>',(need?need===a:i===0)?'gold':'',ineffective||i===3&&h.cd||need&&a!==need)).join('')+'</div>':'<div class="story">Waiting for '+seat+' to act. You are P'+(room.seat+1)+'.</div>'
-view.innerHTML=top+hint+'<div class="stage"><div>'+enemy+fold('log','Battle log')+log(false)+'</details>'+'</div><div class="box">'+tag(size===1?'Your party • choose a ready hero':'Party • '+(online?'you are P'+(room.seat+1):'pass & play'))+squad+'<div class="enemy">'+btn('inspect:'+h.id,pic(h.id),'bare zoomBtn')+'<div>'+tag(seat)+'<h3>'+b[6]+'</h3>'+tokens(h)+'<b>'+(canLink(g,h)?'✦ Linked with '+heroes[b[5]][0]:'')+'</b></div></div><div class="gear"><small>Weapon • '+(cards[h.weapon]?.[0]||'Empty')+'</small><small>Fruit • '+(cards[h.fruit]?.[0]||'Empty')+'</small></div>'+controls+'</div></div>'
+let jump=mine?btn('jump',autoMode?'⚔️ 🛡️ ❤️ ↓':'Choose move ↓','toMoves'):''
+let ribbon=g.last?'<div class="lastMove">'+die(g.last.roll)+'<div>'+tag('Last move · '+(size===1?g.last.name:who(g.last.seat))+' · '+g.last.action)+'<strong>'+(g.last.frames?.map(f=>f.dest.name+' '+f.amount).join(' · ')||g.last.outcome||g.last.action)+'</strong></div>'+btn('replay','▷ Replay','bare')+'</div>':''
+view.innerHTML='<div class="warRoom">'+heading+hint+'<div class="quick">'+ribbon+jump+'</div><div class="stage"><div>'+enemy+fold('log','Battle log')+log(false)+'</details></div><div class="box command">'+tag(size===1?'Your party • choose a ready hero':'Party • '+(online?'you are P'+(room.seat+1):'pass & play'))+squad+'<div class="enemy">'+btn('inspect:'+h.id,pic(h.id),'bare zoomBtn')+'<div>'+tag(seat)+'<h3>'+b[6]+'</h3>'+tokens(h)+'<b>'+(canLink(g,h)?'✦ Linked with '+heroes[b[5]][0]:'')+'</b></div></div><div class="gear"><small>Weapon • '+(cards[h.weapon]?.[0]||'Empty')+'</small><small>Fruit • '+(cards[h.fruit]?.[0]||'Empty')+'</small></div>'+'<div id="playDeck">'+controls+'</div></div></div>'+recaps()+recent+'</div>'
 }
 function honors(){
 return '<section class="gap">'+tag('First Light • Honors')+'<div class="grid gap">'+awards(g).map((a,i)=>box('<div class="center"><span class="big goldtxt">'+['♛','⚔','✦','♥'][i]+'</span><h3>'+a.name+'</h3><b>'+(a.winners.map(x=>x.name+(size>1?' · '+who(x.slot):'')).join(' & ')||'Unclaimed')+'</b><small>'+a.best+' '+a.unit+'</small></div>')).join('')+'</div><p>Damage counts health removed. A full defense earns 1 tactic and a mark combo earns 2. Aid counts ally health restored, shields and temporary hearts given and United Stand prevention. Impact = damage + 2 × aid + 3 × tactics. Tied heroes share honors.</p></section>'}
@@ -261,6 +313,17 @@ case 'replayStory':{let id=spoken;stopVoice();voiceOn=true;syncSound();say(id);$
 case 'voice':toggleSound();break
 case 'clips':put('clips',get('clips')==='off'?'on':'off');battle();break
 case 'watch':playTurn(g.recent.find(x=>x.turn===i));break
+case 'auto':
+autoMode=!autoMode;showMode()
+if(page==='fight'&&g){card=-1;united=false;ally=index;battle();focusEasy()}
+break
+case 'assist':{
+if(!autoMode||page!=='fight'||!g||online&&size>1&&room.seat!==g.seat)break
+let action=assist(g,index,arg)
+if(!action)break
+if(online)await transact('play',{rev:room.rev,action});else if(act(g,action))update(g)
+scrollTo(0,0);break}
+case 'jump':$('#playDeck').scrollIntoView({block:'start'});break
 case 'replay':playTurn(g.last);break
 case 'movie':if(page==='intro'){toast('Tutorial already playing');break}movie();break
 case 'close':panel.close();break
@@ -321,6 +384,7 @@ function nextReel(){
 endReel()
 if(queue.length){playTurn(queue.shift());return}
 if(!g||g.end||page!=='fight')return
+focusEasy()
 let next=document.createElement('aside');next.id='handoff'
 next.innerHTML=turnBanner()
 next.onclick=()=>next.remove()
