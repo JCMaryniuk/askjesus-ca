@@ -1,3 +1,5 @@
+import {tournament} from './chess.js'
+import {question,answer,stat} from './bonus.js'
 export const heroes=[
 ['Sarko',15,3,3,5,4,'Miraculous Heal','Heal 5 and block 3. Levi adds 2 shields.','Sword & shield'],
 ['Waiz',12,3,2,3,2,'Radiant Mark','Hit 5 and mark. Hit 6 with Diago.','Twin blades'],
@@ -116,6 +118,7 @@ ids=ids.slice()
 while(ids.length<4)ids.push([...ids.map(id=>heroes[id][5]),0,1,2,3,4,5,6,7].find(id=>!ids.includes(id)))
 }
 let s={mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,active:loadout[slot]??0,cpu:slot>=humanSeats,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
+if(mode==='Auto Chess'){tournament(s);return s}
 for(let h of s.party)h.hand=mode==='Learn'?[h.id,10,18]:[draw(s,h),draw(s,h)]
 if(mode==='Campaign')s.story={difficulty,route:[],boons:[]}
 if(s.duel){s.party[1].shield=2;note(s,'Player 2 starts with 2 shields.')}else wave(s)
@@ -132,10 +135,19 @@ return true
 export const trips=[['Fishing','🐟','🐠','🐡','🦀','🦐','🐙'],['Mining','💎','🪨','🔮','🪙','💠','🧊'],['Foraging','🌿','🌻','🍄','🫐','🍓','🌷']]
 function wave(s){
 beginWave(s)
+if(s.isBoss){
+let n=s.questions||0
+s.quiz={...question(n,(k,l)=>shuffled(s,k,l)),next:s.seat}
+s.questions=n+1;s.seat=n%s.people
+}
+if(s.mode==='Challenge'){outing(s);return}
 if(!s.story&&s.mode!=='Survival')return
 if(s.w===1)s.tripAt=2+Math.floor(rand(s,'stop'+s.mode)*3)
 if(s.w!==s.tripAt)return
 s.tripAt+=3+Math.floor(rand(s,'next'+s.w)*3)
+outing(s)
+}
+function outing(s){
 let kind=Math.floor(rand(s,'life'+s.w)*3)
 s.trip={kind,order:shuffled(s,'find'+s.w,6).slice(0,3),tiles:shuffled(s,'tiles'+s.w,6),step:0,score:0,next:s.seat}
 s.seat=(s.visits||0)%s.people;s.visits=s.seat+1
@@ -147,7 +159,13 @@ let ok=t.order[t.step]===a.card
 if(a.card!==-1){
 t.score+=Number(ok)
 note(s,s.party[s.seat].name+' · '+trips[t.kind][a.card+1]+(ok?' ✓':' missed'))
-if(++t.step<3){s.seat=(s.seat+1)%s.people;return true}
+if(++t.step<3){if(!s.duel)s.seat=(s.seat+1)%s.people;return true}
+}
+if(s.duel){
+shield(s.party[s.seat],t.score)
+note(s,s.party[s.seat].name+' earned '+t.score+' shields')
+if(!t.second){t.second=true;t.score=t.step=0;s.seat=1-s.seat;t.order=shuffled(s,'duel2',6).slice(0,3);return true}
+s.seat=t.next;s.trip=null;return true
 }
 for(let h of s.party)if(h.hp)shield(h,t.score)
 s.seat=t.next;s.trip=null
@@ -161,10 +179,18 @@ let hp=s.isBoss?Math.round((30+7*tier)*(.5+.125*s.party.length)):s.mode==='Learn
 if(s.story)hp=Math.round([10,16,24,22,34][s.w-1]*(.5+.125*s.people)*({Easy:.8,Medium:1,Hard:1.25}[s.story.difficulty]))
 if(!s.story&&s.people<4&&s.party.some(x=>x.cpu))hp=Math.max(1,hp-(4-s.people)*(s.isBoss?3:1))
 if(s.people>4)hp=Math.ceil(hp*(1+.085*(s.people-4)))
-s.foe={name:(s.isBoss?bosses[id]:monsters[id-13]),id,hp,max:hp,shield:0,mark:false,tier}
+// Increase pressure with progress, independent of the stats a player chose.
+let pressure=s.story?Math.floor((s.w-1)/2):s.mode==='Survival'?tier+(s.expedition?2:0):0
+if(s.story)hp=Math.ceil(hp*(1+pressure*(s.story.difficulty==='Easy'?.10:.18)))
+if(s.mode==='Survival'){
+let growth=Math.floor((s.total+1)/s.party.length)
+hp+=s.isBoss?4*growth+5*pressure:Math.ceil(.7*growth+pressure)
+}
+s.foe={pressure,name:(s.isBoss?bosses[id]:monsters[id-13]),id,hp,max:hp,shield:0,mark:false,tier}
 intent(s)}
 function intent(s){let e=s.foe,d=s.mode==='Learn'?[2,4,6][s.step%3]:1+Math.floor(rand(s,'hit'+s.w+'-'+s.step)*6),k=Math.floor((d-1)/2)
 let dmg=(s.isBoss?[3,5,7]:[2,3,5])[k]+Math.floor(e.tier/2)+Math.min(3,Math.floor((s.count-s.kills-1)/2))
+dmg+=s.story?.difficulty==='Easy'?Math.floor(e.pressure/2):e.pressure
 if(s.isBoss&&e.hp<=e.max/2)dmg++
 if(s.people>=5)dmg+=s.people>=7?2:1
 e.braced=s.mode!=='Learn'&&s.step%3===1
@@ -301,7 +327,7 @@ if(!e.hp)return finishKill(s,h)
 return true
 }
 function supplyTurn(s){
-if(s.mode==='Learn'||s.end||s.suppliedTurn===s.turn||s.trip||s.ballot||s.growth||s.release||s.reward||s.story?.vote||s.bossOffer)return
+if(s.mode==='Learn'||s.end||s.suppliedTurn===s.turn||s.quiz||s.trip||s.ballot||s.growth||s.release||s.reward||s.story?.vote||s.bossOffer)return
 let h=actor(s),id=17+Math.floor(rand(s,'supply'+s.mode+s.turn)*3)
 s.suppliedTurn=s.turn
 s.supplyId=id
@@ -310,20 +336,24 @@ note(s,h.name+' drew '+cards[id][0])
 }
 export function act(s,a){
 if(!resolveAction(s,a))return false
+if(!s.end&&!s.visits&&((s.duel&&s.turn===2)||(s.mode==='Learn'&&s.turn===1)))outing(s)
 supplyTurn(s)
 return true
 }
 function resolveAction(s,a){
 if(s.end||!a||!Number.isInteger(a.seat)||!Number.isInteger(a.card))return false
 if(s.trip)return gather(s,a)
+if(s.quiz){
+if(a.seat!==s.seat||a.action!=='Bible')return false
+let result=answer(s.quiz,actor(s),a.card,msg=>note(s,msg))
+if(result==='done'){s.seat=s.quiz.next;s.quiz=null}
+return !!result
+}
 if(s.ballot)return ballot(s,a)
 if(s.growth){
 let {seat,next}=s.growth,h=s.party[seat]
 if(a.action!=='Grow'||a.seat!==seat||![0,1,2].includes(a.card))return false
-if(a.card===0)h.atk=(h.atk||0)+1
-if(a.card===1)h.def=(h.def||0)+1
-if(a.card===2){h.max+=3;h.hp+=3}
-note(s,h.name+' gained '+['+1 Attack','+1 Defense','+3 Health'][a.card]+' this run')
+note(s,h.name+' gained '+stat(h,a.card)+' this run')
 s.seat=next;s.growth=null
 return resolveFoe(s,s.foe)
 }
@@ -508,6 +538,11 @@ export function petLessons(mode){return ['Survival','Campaign','Learn'].includes
 ['Tame a pet',13,14,'Tame instead of attacking. Spend all meals and items. Half HP lowers the target by 1, quarter HP by 2. Miss and the enemy hits back.'],
 ['Keep one pet',15,13,'Top boss damage earns one roll after victory. Only 5 or 6 catches a boss. Catch a second pet and release one. Pets act before you, then rest two owner turns after a special.']]:[]}
 export function lessons(mode){
+if(mode==='Auto Chess')return [
+['Build a team',0,4,'Recruit with gold. Buy another copy to rank up, up to three stars. Your chosen hero leads and keeps your selected skill.'],
+['Form up',2,1,'Tap a hero, then a space to move or swap. Front heroes start with shields. Back heroes strike for +1. Allies attack the closest front lane first.'],
+['Find partners',4,5,'A living partner adds one to normal attacks and boosts skills. Everyone casts every third action. Recruits use their first skill.'],
+['Seven rounds',8,12,'Lock your formation to fight automatically. Beat rivals and two bosses. A win earns three points and a draw one. Most points wins.']]
 const rules=[
 ['Your company',0,3,'Choose one hero. Computer allies fill parties to four. Up to eight people can team up. Choose one of four skills for the run. Your living partner boosts both your skill and passive.'],
 ['Take turns',1,2,'Each living hero acts once per round. Computer allies take their own turns. Follow seat order. Knocked-out heroes wait.'],
@@ -523,7 +558,8 @@ const rules=[
 ['Enemy tricks',3,6,'Check warnings for shield piercing, splash damage to others or armor. Bosses hit harder at half health. Dragging out a battle raises incoming damage.'],
 ['Hearts and honors',0,6,'Gold hearts count as five. At zero health a hero falls. A party wipe ends the run. Damage, tactical plays and ally aid earn awards and contribute to MVP.']]
 if(mode!=='Duel'&&mode!=='Learn')rules.push(['Break their guard',3,2,'Guard against a braced enemy or block a whole attack. Your next hit gets three extra damage. A successful Dodge also creates an opening.'])
-if(['Campaign','Survival'].includes(mode))rules.push(['Life skills',4,7,'On a fishing, mining or foraging stop, match the picture. Take turns. Each match gives every standing hero one shield. Skip to keep your matches and move on.'])
+if(['Campaign','Survival','Challenge'].includes(mode))rules.push(['Bible bonus',0,1,'Before a boss, take turns answering a Bible question. Choose an extra stat for a correct answer. Skip without penalty.'])
+rules.push(['Life skills',4,7,'On a fishing, mining or foraging stop, match the picture. Duel earns individual shields. Otherwise each match gives every standing hero one shield. Skip to keep your matches and move on.'])
 const extra={
 Campaign:[['The Dragon King',16,11,'Defeat Malachar and face Rex Draconum. Kill a monster to improve Strike, Guard or maximum health for this run. Only boss victories revive fallen heroes. Gear and cards carry forward.'],['Choose together',3,2,'At two crossroads, vote in turn. Majority wins, with the first voter breaking ties. The road changes your enemy and grants a lasting team bonus. Finish in one sitting.']],
 Survival:[['Survive the waves',13,15,'Four regular waves, then a boss on every fifth wave. Vote for the boss and the bonus you want. Health carries over. Every two waiting monsters add 1 damage, up to 3.'],['Climb the ladder',12,4,'Boss wins revive and restore half health. Pick a card each. Only a boss win revives fallen heroes. Rank by waves cleared, then extra kills, against the same player count.']],
@@ -539,6 +575,7 @@ let seat=s.seat,h=s.party[seat]
 if(s.end||!h?.cpu)return null
 let move=(action,card=-1,ally=seat)=>({seat,action,card,ally})
 if(s.trip)return move('Gather',s.trip.order[s.trip.step])
+if(s.quiz)return move('Bible',-1)
 if(s.story?.vote)return move('Route',0)
 if(s.ballot)return move('Vote',0)
 if(s.growth)return move('Grow',h.max<15?2:(h.atk||0)<2?0:1)
