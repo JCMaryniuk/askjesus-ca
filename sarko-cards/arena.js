@@ -1,0 +1,123 @@
+import {power,skills} from './game.js'
+import {roster,counts,linked} from './roster.js'
+const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))
+function squad(h,side){
+let totals=counts(h)
+return h.board.slice(0,18).map((x,i)=>{
+if(!x)return null
+let p=roster[x.id],lead=x.id===h.id,r=x.rank-1
+let traits=[...p.traits,x.badge].filter(t=>totals[t]>=2)
+let has=t=>+traits.includes(t),tier=n=>+(n>=4)+(n>=6)+2*(n>=9)
+let bonus=traits.reduce((n,t)=>n+tier(totals[t]),0)
+let max=(lead?h.max:p.hp)+r*6+has(9)*4+bonus*3
+return {...p,...x,x:i%6,y:side?2-Math.floor(i/6):3+Math.floor(i/6),side,has,max,hp:max,
+atk:p.atk+r+(lead?h.atk||0:0)+(i>=12?1:0)+has(12)+(x.gear===0?1:0)+bonus,
+shield:(i<6?p.def:0)+(lead?h.def||0:0)+has(1)*3+(x.gear===1?5:0),
+range:p.reach+has(16)+(x.gear===3?1:0),mana:Math.min(4,has(8)+has(31)*2+(x.gear===4?2:0)),strikes:0,casts:0}
+}).filter(Boolean)
+}
+function raid(id,round){
+let max=[0,130,320,295,385][round/3]
+return [{...roster[id+8],x:2,y:1,rank:3,side:1,has:()=>0,max,hp:max,atk:7+round/3,shield:5,range:3,mana:0,strikes:0,casts:0,raid:true}]
+}
+export function fight(h,rival,boss,round){
+let units=[...squad(h,0),...(rival?squad(rival,1):raid(boss,round))],frames=[]
+let pieces=units.map(({id,max,side,rank,raid})=>({id,max,side,rank,raid}))
+let living=s=>units.filter(x=>x.hp>0&&x.side===s)
+let shots=[]
+let frame=label=>frames.push({label,shots,state:units.map(x=>[x.x,x.y,x.hp,x.shield,x.mana,x.flash||'',x.cast||''])})
+function move(u,v){
+if(u.root){u.root=false;return}
+for(let n=u.has(11)||u.gear===7?2:1;n>0&&dist(u,v)>u.range;n--){
+let near=[]
+for(let x=Math.max(0,u.x-1);x<=Math.min(5,u.x+1);x++)
+for(let y=Math.max(0,u.y-1);y<=Math.min(5,u.y+1);y++)
+if(!units.some(p=>p.hp&&p.x===x&&p.y===y))near.push({x,y})
+let score=p=>dist(p,v)*10+Math.abs(p.x-v.x)+Math.abs(p.y-v.y)
+let pos=near.sort((a,b)=>score(a)-score(b))[0]
+if(pos&&dist(pos,v)<=dist(u,v))Object.assign(u,pos)
+}
+}
+function damage(v,n,pierce=false){
+let block=pierce?0:Math.min(v.shield,n),loss=Math.min(v.hp,n-block)
+v.shield-=block;v.hp-=loss
+if(loss)v.flash+='−'+loss+' '
+else if(block)v.flash+='⛨ '
+return loss
+}
+function heal(v,n){
+let gain=Math.min(n,v.max-v.hp)
+if(gain&&v.hp){v.hp+=gain;v.flash+='+'+gain+' '}
+}
+frame('Formations ready')
+for(let step=0;step<24&&living(0).length&&living(1).length;step++){
+let log=[];shots=[]
+for(let u of units){u.cast=u.flash='';if(u.burn&&u.hp){damage(u,u.burn);u.burn=0}}
+let teams=[living(0),living(1)]
+for(let i=0;i<Math.max(...teams.map(t=>t.length));i++)for(let side of [(step+round)%2,1-(step+round)%2]){
+let u=teams[side][i],foes=living(1-side)
+if(!u?.hp||!foes.length)continue
+let allies=living(side),friend=allies.sort((a,b)=>(b.max-b.hp)-(a.max-a.hp))[0],bond=linked(u,allies)
+let has=u.has,t=u.type,cast=u.mana>=4
+let near=foes.sort((a,b)=>dist(u,a)-dist(u,b)||a.hp-b.hp),v=near[0]
+if(dist(u,v)>u.range){move(u,v);continue}
+let hit=u.atk+(bond?1:0),name='Strike',pierce=false,r=u.rank-1
+if(cast){
+u.mana=0;u.casts++
+if(has(2)||t==='hunt')v=foes.reduce((a,b)=>a.hp<b.hp?a:b)
+if(u.hero){
+let p=power(u.id,bond,v.mark,u.active)
+name=skills[u.id][u.active][0];hit=p.hit?p.hit+r*2:0;pierce=p.pierce
+heal(friend,p.hp?p.hp+r:0);friend.shield+=p.shield;u.shield+=p.block+p.self
+if(p.spend)v.mark=false
+if(p.mark)v.mark=true
+}else{
+let a=u.skill
+name=a.name;hit=a.hit+2+r*2+(bond?2:0);pierce=a.effect==='pierce'
+if(a.hp)heal(friend,a.hp+r)
+if(a.armor)friend.shield+=a.armor+r
+if(a.effect==='mark')v.mark=true
+if(a.effect==='open'||t==='rush')v.shield=Math.max(0,v.shield-3)
+if(t==='guard')friend.shield+=3
+if(t==='gift')heal(friend,3)
+if(t==='snare')v.root=true
+if(t==='drain')heal(u,3)
+if(u.raid)for(let z of foes)if(z!==v)damage(z,round/3+1)
+}
+if(t==='quake'&&!u.raid)for(let z of foes)if(z!==v&&dist(z,v)<=1)damage(z,3)
+if(t==='arc'||has(6)){let z=near.find(x=>x!==v&&x.hp);if(z)damage(z,(t==='arc'?3:0)+has(6))}
+if(t==='burn'||has(7))v.burn=(t==='burn'?3:0)+2*has(7)
+if(t==='frost'||has(5))v.slow=2
+if(has(17))u.slow=0
+if(has(21)||t==='howl'){let z=allies.find(x=>x!==u);if(z)z.mana=Math.min(4,z.mana+2)}
+heal(u,has(0)+(u.gear===2?2:0)+(u.casts===1?4*has(26):0))
+heal(friend,2*has(10));friend.shield+=2*has(28)
+u.shield+=2*has(14)+(u.casts===1?4*has(24):0)
+hit+=2*has(13)+(u.gear===5?2:0)
+u.cast=name
+}else{
+u.strikes++;u.mana=Math.min(4,u.mana+2)
+hit+=(u.strikes===1?3*has(18):0)+(u.strikes%3===0?2*has(4):0)+(u.hp*2<u.max?2*has(23):0)
+if(v.mark){hit+=2;v.mark=false}
+if(has(29)&&u.strikes===1)v.mark=true
+heal(u,has(25));hit=Math.max(1,hit-v.has(30))
+if(v.has(22)&&!v.evaded){v.evaded=true;v.flash+='Dodge ';continue}
+}
+if(hit){
+v.shield=Math.max(0,v.shield-2*has(20))
+hit=Math.max(1,hit+(v.hp*2<v.max?2*has(19):0)-(u.slow||0));u.slow=0
+shots.push([units.indexOf(u),units.indexOf(v),cast])
+let loss=damage(v,hit,pierce);v.mana=Math.min(4,v.mana+1)
+if(!v.hp&&has(27))u.atk++
+if(v.hp*2<v.max&&v.has(3)&&!v.saved){heal(v,2);v.saved=true}
+damage(u,v.has(15)+(v.gear===6?1:0))
+let line=u.name+' · '+name+' → '+v.name+' −'+loss+' HP'
+if(cast)log.unshift(line);else log.push(line)
+}else log.unshift(u.name+' · '+name+' → '+friend.name)
+}
+frame(log.slice(0,2).join('   /   ')||'Closing the distance')
+}
+let score=side=>living(side).reduce((sum,x)=>sum+x.hp,0)
+let diff=score(0)-score(1)
+return {pieces,frames,round,rival:rival?.slot,boss,points:diff>0?3:diff===0?1:0}
+}

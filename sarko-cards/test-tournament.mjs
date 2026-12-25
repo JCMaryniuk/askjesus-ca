@@ -3,20 +3,58 @@ import {start,act} from './game.js'
 import {order,tick} from './chess.js'
 for(let size=1;size<=8;size++){
 let g=start(Array.from({length:size},(_,i)=>i),'Auto Chess',size,'abc',0,'Medium',true)
-for(let round=1;round<=7;round++){
+for(let round=1;round<=12;round++){
 for(let i=0;i<size;i++){
 let h=g.party[i],send=(cmd,k=0,j)=>order(g,i,{round,i:k,j,cmd})
 if(h.quiz){let before=h.atk||0;assert(send('bonus',h.quiz.correct));assert(send('bonus',0));assert.equal(h.atk,before+1)}
 while(h.trip)assert(send('match',h.trip.order[h.trip.step]))
 assert(send('reroll'));assert(!send('buy',-1))
 assert(send('swap',1,2)||send('swap',2,1))
-for(let n=0;n<4;n++)send('buy',n)
+for(let n=0;n<6;n++)send('buy',n)
 assert(send('lock'));assert(!send('lock'));if(i<size-1)assert(!tick(g))
 }
 assert(tick(g))
 for(let h of g.party)assert(h.replay.frames.length>1)
 }
 assert(g.end)
+}
+import {roster,classes,field,counts,income,rates} from './roster.js'
+import {fight} from './arena.js'
+assert.equal(roster.length,44)
+assert.equal(classes.length,32)
+for(let odds of rates)assert.equal(odds.reduce((a,b)=>a+b),100)
+let s=start([0],'Auto Chess',1,'check',0,'Medium',true),h=s.party[0]
+let go=(cmd,i=0,j)=>order(s,0,{cmd,i,j,round:1})
+h.gold=500
+for(let i=0;i<7;i++)assert(go('acLevel'))
+assert(!go('acLevel'))
+for(let i=1;i<=10;i++){h.shop[0]={id:i,cost:roster[i].cost};assert(go('buy'))}
+assert.equal(field(h).length,10)
+assert(!go('swap',18,10))
+assert(!go('swap',2,19))
+assert(go('swap',18,0))
+assert(go('gear',0,0));assert(!go('gear',0,0));assert(go('gear',0,-1))
+assert(go('train',2));assert(go('train',2));assert(!go('train',2))
+for(let i=0;i<18;i++)if(h.board[i]&&!roster[h.board[i].id].traits.includes(0))assert(go('badge',i,0))
+assert.equal(counts(h)[0],10)
+let r=fight(h,null,0,3)
+assert.equal(r.pieces.find(p=>p.id===0).max,h.max+12+12)
+for(let p of roster)for(let rank of [1,2,3]){
+h.board[0]={id:p.id,rank,active:0}
+let result=fight(h,null,12,12)
+assert(result.frames.every(f=>f.state.every(a=>a.slice(0,5).every(Number.isFinite))))
+}
+let bank={gold:19}
+income(bank,0,false);assert.equal(bank.pay.interest,1)
+income(bank,0,false);assert.equal(bank.pay.streak,1)
+income(bank,3,true);assert.equal(bank.streak,2)
+income(bank,3,false);assert.equal(bank.pay.streak,0)
+s.deadline=Date.now()-1
+assert(!go('buy'));assert(tick(s));assert.equal(s.round,2)
+for(let a of s.party){
+let b=s.party[a.replay.rival]
+assert.equal(b.replay.rival,a.slot)
+assert.equal(a.replay.points+b.replay.points,a.replay.points===1?2:3)
 }
 let run=(s,action,card=-1)=>act(s,{seat:s.seat,ally:s.seat,action,card})
 for(let mode of ['Learn','Duel','Challenge','Campaign','Survival']){

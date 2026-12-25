@@ -1,29 +1,57 @@
-import {heroes,bosses,skills,power,rand,trips} from './game.js'
+import {rand} from './game.js'
 import {question,answer} from './bonus.js'
-export const siege=r=>r===3?8:r===6?12:null
-const cost=id=>[3,2,3,3,2,3,3,2][id]
+import {roster,field,rates,classes,income} from './roster.js'
+import {fight} from './arena.js'
+export const siege=r=>({3:0,6:8,9:11,12:12})[r]??null
+export function opponent(s,i){
+let n=s.party.length,k=s.round-1-Math.floor(s.round/3)
+if(n%2)return (i+1+k%(n-1))%n
+// Rotate all but the first seat to give everyone a new rival.
+let seats=[0,...Array.from({length:n-1},(_,j)=>1+(j+k)%(n-1))]
+return seats[n-1-seats.indexOf(i)]
+}
+function mirrored(r,slot){
+return {...r,rival:slot,points:r.points===1?1:3-r.points,
+pieces:r.pieces.map(p=>({...p,side:1-p.side})),
+frames:r.frames.map(f=>({...f,state:f.state.map(([x,y,...rest])=>[x,5-y,...rest])}))}
+}
+export const training=x=>roster[x.id].cost*2+1
 function shuffle(s,key,n){
 let a=Array.from({length:n},(_,i)=>i)
 for(let i=n-1;i>0;i--){let j=Math.floor(rand(s,key+'/'+i)*(i+1));[a[i],a[j]]=[a[j],a[i]]}
 return a
 }
+
 export function tournament(s){
 s.chess=true;s.round=1;s.seat=0
 for(let h of s.party){
-h.gold=8;h.points=0;h.board=Array(6).fill(null)
-h.board[1]={id:h.id,rank:1,active:h.active};h.rolls=0
+Object.assign(h,{gold:8,points:0,board:Array(23).fill(null),level:3,rolls:0,bag:[]})
+h.board[2]={id:h.id,rank:1,active:h.active}
 }
 prepare(s)
 }
 function market(s,h){
-let list=shuffle(s,'shop'+h.slot+'-'+h.rolls++,8)
-h.shop=list.slice(0,4).map(id=>({id,cost:cost(id)}))
+let key='market/'+h.slot+'/'+h.rolls+++'/',odds=rates[h.level-3]
+h.shop=[]
+for(let i=0;i<6;i++){
+let n=rand(s,key+i)*100,t=odds.findIndex(v=>(n-=v)<0)
+let pool=roster.filter(u=>u.tier===t)
+let fresh=pool.filter(u=>!h.shop.some(x=>x.id===u.id)&&!h.board.some(x=>x?.id===u.id&&x.rank===3))
+if(fresh.length)pool=fresh
+let related=pool.filter(u=>h.board.some(x=>x&&(x.id===u.id||x.id===u.partner||roster[x.id].partner===u.id)))
+if(related.length&&rand(s,key+'bond'+i)<.4)pool=related
+let {id,cost}=pool[Math.floor(rand(s,key+'unit'+i)*pool.length)]
+h.shop.push({id,cost})
+}
 }
 function prepare(s){
 for(let h of s.party){
-h.ready=false;h.gold+=s.round===1?0:4+Math.min(2,Math.floor(h.gold/5))
-market(s,h)
+h.ready=false
+if(s.round%2===0)h.level=Math.min(10,h.level+1)
+if(!h.frozen)market(s,h)
+h.frozen=false
 let mix=(key,n)=>shuffle(s,key+s.round+'-'+h.slot,n)
+if(s.round%2||s.round===12)h.bag.push(mix('pack',8)[0])
 if(siege(s.round)!=null)h.quiz=question(s.round,mix)
 if(s.round===2||s.round===5)h.trip={kind:mix('trip',3)[0],tiles:mix('tiles',6),order:mix('find',6).slice(0,3),step:0}
 }
@@ -34,7 +62,9 @@ if(!offer||h.gold<offer.cost)return false
 let u=h.board.find(x=>x?.id===offer.id)
 if(u){if(u.rank>=3)return false;u.rank++}
 else{
-let pos=[0,2,4,3,5,1].find(j=>!h.board[j])
+let slots=field(h).length>=h.level?[18,19,20,21,22]:[3,2,1,4,0,5,9,8,7,10,6,11,15,14,13,16,12,17]
+if(roster[offer.id].reach>1)slots.sort((a,b)=>Math.floor(b/6)-Math.floor(a/6))
+let pos=slots.find(j=>!h.board[j])
 if(pos==null)return false
 h.board[pos]={id:offer.id,rank:1,active:0}
 }
@@ -43,14 +73,21 @@ h.gold-=offer.cost;h.shop[i]=null;return true
 function bots(s){
 for(let h of s.party)if(h.cpu&&!h.ready){
 h.trip=h.quiz=null
-for(let i=0;i<4;i++)if(h.shop[i]?.id===heroes[h.id][5])purchase(h,i)
-for(let i=0;i<4;i++)purchase(h,i)
+let score=v=>!v?-1:h.board.some(x=>x?.id===v.id)?10:v.cost+(roster[v.id].partner===h.id?4:0)
+for(let i of [0,1,2,3,4,5].sort((a,b)=>score(h.shop[b])-score(h.shop[a]))){
+if(field(h).length<h.level||score(h.shop[i])===10)purchase(h,i)
+}
+if(h.level<10&&h.gold>=9){h.level++;h.gold-=4}
+for(let u of field(h)){
+if(h.bag.length&&u.gear==null)u.gear=h.bag.pop()
+if(u.rank<3&&h.gold>=training(u)+4){h.gold-=training(u);u.rank++}
+}
 h.ready=true
 }
 }
 export function order(s,seat,action){
 let h=s.party[seat]
-if(!h||h.ready||s.end||action?.round!==s.round)return false
+if((s.deadline&&s.deadline<=Date.now())||!h||h.ready||s.end||action?.round!==s.round)return false
 let {cmd,i,j}=action
 if(!Number.isInteger(i))return false
 if(h.quiz){
@@ -68,12 +105,25 @@ return true
 }
 if(cmd==='buy')return purchase(h,i)
 if(cmd==='reroll'&&h.gold>=2){h.gold-=2;market(s,h);return true}
-if(cmd==='sell'&&h.board[i]&&h.board[i].id!==h.id){
-h.gold+=h.board[i].rank;h.board[i]=null;return true
+
+let u=h.board[i]
+if(cmd==='freeze'){h.frozen=!h.frozen;return true}
+if(cmd==='acLevel'&&h.level<10&&h.gold>=4){h.level++;h.gold-=4;return true}
+if(cmd==='train'&&u&&u.rank<3&&h.gold>=training(u)){h.gold-=training(u);u.rank++;return true}
+if(cmd==='badge'&&u&&Number.isInteger(j)&&classes[j]&&!roster[u.id].traits.includes(j)&&u.badge!==j&&h.gold>=1){
+u.badge=j;h.gold--;return true
 }
-if(cmd==='swap'&&h.board[i]&&Number.isInteger(j)&&j>=0&&j<6){
-;[h.board[i],h.board[j]]=[h.board[j],h.board[i]]
-return true
+if(cmd==='gear'&&u&&Number.isInteger(j)&&(j===-1?u.gear!=null:j>=0&&j<h.bag.length)){
+if(u.gear!=null)h.bag.push(u.gear)
+u.gear=j<0?null:h.bag.splice(j,1)[0];return true
+}
+if(cmd==='sell'&&u&&u.id!==h.id){
+if(u.gear!=null)h.bag.push(u.gear)
+h.gold+=u.rank*roster[u.id].cost;h.board[i]=null;return true
+}
+if(cmd==='swap'&&u&&Number.isInteger(j)&&j>=0&&j<h.board.length){
+if(j>=18&&u.id===h.id||i>=18&&(h.board[j]?.id===h.id||j<18&&!h.board[j]&&field(h).length>=h.level))return false
+;[h.board[i],h.board[j]]=[h.board[j],u];return true
 }
 if(cmd!=='lock')return false
 h.ready=true;return true
@@ -81,70 +131,22 @@ h.ready=true;return true
 export function tick(s){
 if(s.end)return false
 bots(s)
-if(!s.party.every(h=>h.ready))return false
-let boss=siege(s.round),count=s.party.length,shift=1+([1,2,4,5,7].indexOf(s.round)%(count-1))
-let results=s.party.map((h,i)=>fight(h,boss==null?s.party[(i+shift)%count]:null,boss,s.round))
+if(!s.party.every(h=>h.ready)&&!(s.deadline&&Date.now()>=s.deadline))return false
+let boss=siege(s.round)
+let results=[]
+for(let [i,h] of s.party.entries()){
+if(results[i])continue
+let j=opponent(s,i)
+results[i]=fight(h,boss==null?s.party[j]:null,boss,s.round)
+if(boss==null&&opponent(s,j)===i)results[j]=mirrored(results[i],i)
+}
 for(let [i,h] of s.party.entries()){
 let r=results[i]
-h.replay=r;h.points+=r.points;h.gold+=r.points===3?1:2
+h.replay=r;h.points+=r.points;h.trip=h.quiz=null
+income(h,r.points,boss!=null)
 h.message=''
 }
-if(s.round===7){s.end='Tournament complete';return true}
+if(s.round===12){s.end='Tournament complete';return true}
+s.deadline=Date.now()+61000+Math.max(...results.map(r=>r.frames.length))*550
 s.round++;prepare(s);return true
-}
-function squad(h){
-return h.board.map((u,i)=>{
-if(!u)return null
-let [name,max,atk,def,,partner]=heroes[u.id],lead=h.id===u.id
-max+=3*(u.rank-1)+(lead?h.max-heroes[u.id][1]:0)
-return {...u,name,max,hp:max,atk:atk+u.rank-1+(lead?h.atk||0:0),
-shield:(i<3?def:0)+(lead?h.def||0:0),casts:0,partner}
-})
-}
-function fight(h,rival,boss,round){
-let hp=round===3?94:145
-let enemy=rival?squad(rival):[null,{boss:true,name:bosses[boss],id:boss,hp,max:hp,atk:round===3?7:8,shield:3,casts:0},null,null,null,null]
-let sides=[squad(h),enemy],frames=[]
-const living=side=>sides[side].filter(u=>u?.hp>0)
-function frame(label,src=-1,target=-1){
-frames.push({label,src,target,state:sides.flat().map(u=>u?[u.hp,u.shield]:null)})
-}
-let pieces=sides.flat().map(u=>u&&({id:u.id,boss:u.boss,max:u.max,rank:u.rank}))
-frame('Formations ready')
-for(let step=0;step<12&&living(0).length&&living(1).length;step++){
-for(let i of [1,0,2,4,3,5])for(let side of [(round+step)%2,1-(round+step)%2]){
-let pos=side===1&&!rival&&i===4?1:i
-let u=sides[side][pos],op=1-side
-if(!u?.hp||!living(op).length)continue
-let tree=sides[op]
-let distance=j=>3*Math.floor(j/3)+Math.abs(i%3-j%3)
-let j=[0,1,2,3,4,5].filter(n=>tree[n]?.hp).sort((a,b)=>distance(a)-distance(b))[0]
-let v=tree[j],cast=++u.casts%3===0,hit=u.atk+(i>=3?1:0),name='Strike',pierce=false,aid=''
-if(u.boss){
-if(cast){name='Storm';for(let t of living(op))if(t!==v)t.hp=Math.max(0,t.hp-3);aid=' · others −3'}
-}else{
-let linked=living(side).some(t=>t.id===u.partner)
-if(cast){
-let p=power(u.id,linked,v.mark,u.active)
-name=skills[u.id][u.active][0];hit=p.hit+(p.hit?u.rank-1:0);pierce=p.pierce
-let friend=living(side).sort((a,b)=>(b.max-b.hp)-(a.max-a.hp))[0]
-let before=friend.hp
-friend.hp=Math.min(friend.max,friend.hp+p.hp)
-friend.shield+=p.shield;u.shield+=p.block+p.self
-if(p.hp||p.shield)aid=' · '+friend.name+' +'+(friend.hp-before)+' HP +'+p.shield+' shield'
-if(p.spend)v.mark=false
-if(p.mark)v.mark=true
-}else{
-if(linked)hit++
-if(v.mark){hit+=2;v.mark=false}
-}
-}
-let blocked=pierce?0:Math.min(hit,v.shield),loss=Math.min(v.hp,hit-blocked)
-v.shield-=blocked;v.hp-=loss
-frame(u.name+' · '+name+(hit?' → '+v.name+' −'+loss+' HP':'')+(blocked?' · blocked '+blocked:'')+aid,6*side+pos,6*op+j)
-}
-}
-let score=side=>living(side).reduce((sum,x)=>sum+x.hp,0)
-let diff=score(0)-score(1)
-return {pieces,frames,round,rival:rival?.slot,boss,points:diff>0?3:diff===0?1:0}
 }

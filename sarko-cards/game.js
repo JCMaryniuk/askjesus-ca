@@ -540,9 +540,10 @@ export function petLessons(mode){return ['Survival','Campaign','Learn'].includes
 export function lessons(mode){
 if(mode==='Auto Chess')return [
 ['Build a team',0,4,'Recruit with gold. Buy another copy to rank up, up to three stars. Your chosen hero leads and keeps your selected skill.'],
-['Form up',2,1,'Tap a hero, then a space to move or swap. Front heroes start with shields. Back heroes strike for +1. Allies attack the closest front lane first.'],
-['Find partners',4,5,'A living partner adds one to normal attacks and boosts skills. Everyone casts every third action. Recruits use their first skill.'],
-['Seven rounds',8,12,'Lock your formation to fight automatically. Beat rivals and two bosses. A win earns three points and a draw one. Most points wins.']]
+['Form up',2,1,'Tap a hero, then a space to move or swap. Front units gain shields. Back units strike for +1. Raise your level to deploy up to ten. Reserves wait on the bench.'],
+['Find partners',4,5,'A living partner adds one to strikes and boosts skills. Units cast at four energy. Match classes at 2, 4, 6 and 9. Give badges to fill gaps.'],
+['Guild treasury',3,6,'Each round pays five gold plus one per ten saved, up to five extra. Rival win and loss streaks pay more. Equip gear from your pack.'],
+['Twelve rounds',8,12,'Deploy in 60 seconds or lock early. Battles play automatically. Every third round is a boss. A win earns three points and a draw one. Most points wins.']]
 const rules=[
 ['Your company',0,3,'Choose one hero. Computer allies fill parties to four. Up to eight people can team up. Choose one of four skills for the run. Your living partner boosts both your skill and passive.'],
 ['Take turns',1,2,'Each living hero acts once per round. Computer allies take their own turns. Follow seat order. Knocked-out heroes wait.'],
