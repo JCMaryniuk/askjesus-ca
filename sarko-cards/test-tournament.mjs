@@ -9,7 +9,7 @@ let h=g.party[i],send=(cmd,k=0,j)=>order(g,i,{round,i:k,j,cmd})
 if(h.quiz){let before=h.atk||0;assert(send('bonus',h.quiz.correct));assert(send('bonus',0));assert.equal(h.atk,before+1)}
 while(h.trip)assert(send('match',h.trip.order[h.trip.step]))
 assert(send('reroll'));assert(!send('buy',-1))
-assert(send('swap',1,2)||send('swap',2,1))
+assert(send('swap',h.board.findIndex(x=>x?.id===h.id),round%2?1:2))
 for(let n=0;n<6;n++)send('buy',n)
 assert(send('lock'));assert(!send('lock'));if(i<size-1)assert(!tick(g))
 }
@@ -18,7 +18,7 @@ for(let h of g.party)assert(h.replay.frames.length>1)
 }
 assert(g.end)
 }
-import {roster,classes,field,counts,income,rates} from './roster.js'
+import {roster,classes,field,counts,income,rates,merge,equipment,recipes,traits} from './roster.js'
 import {fight} from './arena.js'
 assert.equal(roster.length,44)
 assert.equal(classes.length,32)
@@ -33,12 +33,27 @@ assert.equal(field(h).length,10)
 assert(!go('swap',18,10))
 assert(!go('swap',2,19))
 assert(go('swap',18,0))
-assert(go('gear',0,0));assert(!go('gear',0,0));assert(go('gear',0,-1))
+assert(go('gear',0,0));assert(!go('gear',0,5));assert(go('gear',0,-1))
 assert(go('train',2));assert(go('train',2));assert(!go('train',2))
-for(let i=0;i<18;i++)if(h.board[i]&&!roster[h.board[i].id].traits.includes(0))assert(go('badge',i,0))
+assert.equal(recipes.size,55)
+for(let i=0;i<10;i++)for(let j=0;j<10;j++){
+h.bag=[i,j]
+assert(!go('forge',0,0))
+assert(go('forge',0,1));assert.deepEqual(h.bag,[merge(j,i)])
+assert(equipment[h.bag[0]])
+assert.equal(merge(h.bag[0],i),undefined)
+}
+h.bag=[0,1,2,3,4,5,6]
+for(let n=0;n<6;n++)assert(go('gear',0,0))
+assert.equal(h.board[0].items.length,3);assert(!go('gear',0,0))
+for(let n=0;n<3;n++)assert(go('gear',0,-1))
+for(let i=0;i<18;i++)if(h.board[i]&&!traits(h.board[i]).includes(0)){
+h.bag=[0,8];assert(go('forge',0,1));assert(go('attune',0,0));assert(go('gear',i,0))
+}
+assert(!go('badge',1,0))
 assert.equal(counts(h)[0],10)
 let r=fight(h,null,0,3)
-assert.equal(r.pieces.find(p=>p.id===0).max,h.max+12+12)
+assert.equal(r.pieces.find(p=>p.id===0).max,roster[0].hp+6+12+12)
 for(let p of roster)for(let rank of [1,2,3]){
 h.board[0]={id:p.id,rank,active:0}
 let result=fight(h,null,12,12)
@@ -56,6 +71,18 @@ let b=s.party[a.replay.rival]
 assert.equal(b.replay.rival,a.slot)
 assert.equal(a.replay.points+b.replay.points,a.replay.points===1?2:3)
 }
+import {victoryQuestion} from './bonus.js'
+let decks=Array.from({length:8},()=>new Set())
+for(let n=0;n<100;n++){
+let prompts=decks.map((deck,i)=>{
+let q=victoryQuestion(n,i,(key,size)=>Array.from({length:size},(_,j)=>j))
+assert(q.verse&&q.prompt&&new Set(q.answers).size===3)
+deck.add(q.prompt)
+return q.prompt
+})
+assert.equal(new Set(prompts).size,8)
+}
+assert(decks.every(d=>d.size===100))
 let run=(s,action,card=-1)=>act(s,{seat:s.seat,ally:s.seat,action,card})
 for(let mode of ['Learn','Duel','Challenge','Campaign','Survival']){
 let s=start(mode==='Learn'?[0,1,2,3]:[1,2],mode,mode==='Learn'?1:2,20,5,'Medium',true)
@@ -78,7 +105,7 @@ if(s.ballot){assert(run(s,'Vote',1));continue}
 if(!s.duel&&mode!=='Learn'){s.foe.hp=1;s.foe.shield=0}
 assert(run(s,'Strike'))
 }
-assert(life>0);if(!s.duel&&mode!=='Learn')assert(bonus>0)
+assert(life>0);if(!s.duel&&mode!=='Learn'){assert(bonus>0);assert.equal(bonus,s.total*s.people)}
 console.log(mode,life,bonus)
 }
 console.log('OK')

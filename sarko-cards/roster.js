@@ -4,14 +4,14 @@ export const rates=[[70,30,0,0,0],[50,40,10,0,0],[36,42,20,2,0],[25,40,30,5,0],[
 export const equipment=[
 ['Sunsteel blade','+1 strike',0],['Tower shield','Start with 5 shield',3],['Spring charm','Heal 2 on cast',12],['Sky bow','+1 range',7],['Storm ring','Start with 2 energy',5],['Ember staff','+2 skill hit',4],['Briar coat','Reflect 1 on a hit',14],['Pilgrim boots','Move twice',1]]
 export const classes=[
-['Sun','Heal 1 each cast'],['Bastion','Start with 3 shield'],['Shadow','Skills hunt the weakest'],['Grove','Heal 2 below half HP once'],
-['Fang','Third strikes hit +2'],['Frost','Cast slows next hit by 2'],['Storm','Cast arcs 1 damage'],['Flame','Cast burns for 2'],
-['Tide','Start with 1 energy'],['Crag','+4 HP'],['Bloom','Cast heals weakest 2'],['Gale','Move twice'],
-['Forge','+1 strike'],['Oracle','+2 skill hit'],['Ward','Cast grants 2 shield'],['Thorn','Reflect 1 damage'],
-['Sky','+1 range'],['Dawn','Cleanse slow on cast'],['Royal','First strike +3'],['Hunter','+2 vs wounded below half'],
-['Quake','Break 2 shield on hit'],['Choir','Cast powers a friend'],['Veil','Dodge first strike'],['Ash','Strike +2 below half'],
-['Crystal','First cast +4 shield'],['River','Heal 1 on strike'],['Spring','First cast restores 4 HP'],['Pride','Gain 1 attack on knockout'],
-['Shepherd','Give weakest 2 shield on cast'],['Scout','Mark first target'],['Iron','Block 1 per strike'],['Beacon','Start with 2 energy']
+['Sun','Heal 2 each cast'],['Bastion','Start with 2 shield'],['Shadow','Skills hunt the weakest'],['Grove','Heal 3 below half HP once'],
+['Fang','Third strikes hit +4'],['Frost','Cast slows next hit by 2'],['Storm','Cast arcs 2 damage'],['Flame','Cast burns for 2'],
+['Tide','Start with 1 energy and 2 HP'],['Crag','+3 HP'],['Bloom','Cast heals weakest 2'],['Gale','Move twice and gain 2 HP'],
+['Forge','+1 strike'],['Oracle','+2 skill hit'],['Ward','Cast grants 2 shield'],['Thorn','Reflect 1 every other incoming strike'],
+['Sky','+1 range'],['Dawn','Gain 2 HP and cleanse slow on cast'],['Royal','First strike +2'],['Hunter','+3 vs wounded below half'],
+['Quake','Break 2 shield on hit'],['Choir','Cast powers a friend'],['Veil','Dodge first strike'],['Ash','Gain 1 HP and strike +4 below half'],
+['Crystal','First cast +3 shield'],['River','Heal 1 on strike'],['Spring','First cast restores 4 HP'],['Pride','Gain 1 HP and +2 attack per knockout'],
+['Shepherd','Give weakest 2 shield on cast'],['Scout','Mark first target'],['Iron','Block 1 on alternating strikes'],['Beacon','Start with 2 energy']
 ]
 // Rarity, bonded hero, reach, classes and special targeting.
 const rows=[
@@ -31,7 +31,12 @@ export function unit(id){
 let [tier,partner,reach,a,b,c,type]=rows[id],hero=id<8,boss=!hero&&id<8+bosses.length
 let skill=hero?null:petPower(id-8,1)
 let [name,hp,atk,def]=hero?heroes[id]:[boss?bosses[id-8]:monsters[id-21],10+tier*2+(reach===1?3:0),tier>=3?4:3,reach===1?3:1]
-return {id,name,hp,atk,def,reach,partner,tier,type,hero,boss,skill,traits:[a,b,c],cost:tier+1}
+// Auto Chess has its own frontline durability and unit-specific balance.
+let base=hp
+hp+=(reach===1?3:reach===3?-2:0)+([0,1,4,8,10,12,15,16,21,26,31,34,35,40].includes(id)?4:0)
+hp+=({2:-1,3:-1,7:-2,9:2,11:2,15:-2,20:-2,21:3,23:2,24:4,29:-2,32:-3,39:4,40:2,42:-2}[id]||0)
+atk+=Number(reach===1)+Number([16,34,15].includes(id))
+return {id,name,hp,base,atk,def,reach:Math.min(2,reach),partner,tier,type,hero,boss,skill,traits:[a,b,c],cost:tier+1}
 }
 // Resolve the game data lazily so both browser and server can import the rules first.
 export const roster=[]
@@ -46,7 +51,7 @@ let a=p.skill
 return [a.name,'Hit '+(a.hit+2+r*2),a.hp&&'Heal '+(a.hp+r),a.armor&&'Shield '+(a.armor+r),specials[p.type],a.effect].filter(Boolean).join(' · ')
 }
 export function field(h){return h.board.slice(0,18).filter(Boolean)}
-export function counts(h){return classes.map((_,i)=>field(h).filter(x=>roster[x.id].traits.includes(i)||x.badge===i).length)}
+export function counts(h){return classes.map((_,i)=>field(h).filter(x=>traits(x).includes(i)).length)}
 export function linked(u,group){
 return group.some(x=>x.id===roster[u.id].partner||u.id<8&&x.id>=8&&roster[x.id].partner===u.id)
 }
@@ -58,4 +63,70 @@ h.streak=h.outcome===outcome?h.streak+1:1;h.outcome=outcome
 let win=points===3?1:0,interest=Math.min(5,Math.floor((h.gold+win)/10)),streak=pve?0:Math.min(5,Math.max(0,(h.streak||0)-1))
 h.pay={win,interest,streak,total:5+interest+streak+win}
 h.gold+=h.pay.total
+}
+
+// The first ten IDs are components. Finished items never merge again.
+equipment.push(['Dawn fossil','Forge with gear to add a class',16],['Guild ribbon','+2 HP',13])
+export const recipes=new Map()
+const key=(a,b)=>Math.min(a,b)*10+Math.max(a,b)
+export const merge=(a,b)=>Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b>=0&&a<10&&b<10?recipes.get(key(a,b)):undefined
+const stoneStart=equipment.length
+for(let [t,[name,desc]] of classes.entries())equipment.push([name+' stone','Adds '+name+' · '+desc,[0,3,2,7,5,4,14,1][t%8],[],t])
+const titles=['Sunsteel','Citadel','Wellspring','Falcon','Tempest','Cinder','Wildthorn','Wayfarer','Amber','Covenant']
+const forms=['sabre','aegis','pendant','longbow','signet','sceptre','mantle','greaves','relic','standard']
+for(let a=0;a<10;a++)for(let b=a;b<10;b++){
+let k=key(a,b)
+if(a===8||b===8){
+recipes.set(k,stoneStart+[12,1,10,16,6,7,15,11,24,21][a===8?b:a]);continue
+}
+let parts=[a,b],name=titles[a]+' '+forms[b]
+let desc=parts.map(n=>equipment[n][1]).join(' · ')
+if(a===b&&a===7)desc='Move twice · Start with 4 shield'
+equipment.push([name,desc+' · +2 HP',equipment[b][2],parts])
+recipes.set(k,equipment.length-1)
+}
+export function traits(x){return roster[x.id].traits.concat((x.items||[]).map(id=>equipment[id][4]).filter(v=>v!=null))}
+export function gearStats(x){
+let n=Array(10).fill(0),hp=0
+for(let id of x.items||[]){
+let parts=equipment[id][3]||[id]
+for(let a of parts)n[a]++
+if(parts.length===2)hp+=2
+}
+return {n,hp:hp+2*n[9]}
+}
+export function equipPlan(u,id){
+let items=u.items||[],at=items.findIndex(v=>merge(v,id)!=null)
+let result=at<0?id:merge(items[at],id)
+let conflict=items.includes(result)||traits(u).includes(equipment[result][4])
+return {at,result,conflict,allowed:at>=0||(!conflict&&items.length<3)}
+}
+export function manage(h,cmd,i,j){
+if(!Number.isInteger(j))return false
+let bag=h.bag,u=h.board[i]
+if(cmd==='forge'){
+let result=merge(bag[i],bag[j])
+if(i===j||result==null)return false
+bag.splice(Math.max(i,j),1);bag.splice(Math.min(i,j),1,result)
+return true
+}
+if(cmd==='attune'){
+if(equipment[bag[i]]?.[4]==null||!classes[j]||h.gold<2||bag[i]===stoneStart+j)return false
+bag[i]=stoneStart+j;h.gold-=2;return true
+}
+if(!u||cmd!=='gear')return false
+let items=u.items??=[]
+if(j<0){
+let k=-j-1
+if(k>=items.length)return false
+bag.push(...items.splice(k,1));return true
+}
+if(bag[j]==null)return false
+let {at,result,conflict,allowed}=equipPlan(u,bag[j])
+if(!allowed)return false
+bag.splice(j,1)
+if(at>=0)items.splice(at,1)
+if(conflict)bag.push(result)
+else items.push(result)
+return true
 }

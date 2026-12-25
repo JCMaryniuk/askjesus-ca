@@ -1,24 +1,25 @@
 import {power,skills} from './game.js'
-import {roster,counts,linked} from './roster.js'
+import {roster,counts,linked,traits as unitTraits,gearStats} from './roster.js'
 const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))
-function squad(h,side){
+export function squad(h,side){
 let totals=counts(h)
 return h.board.slice(0,18).map((x,i)=>{
 if(!x)return null
 let p=roster[x.id],lead=x.id===h.id,r=x.rank-1
-let traits=[...p.traits,x.badge].filter(t=>totals[t]>=2)
+let traits=unitTraits(x).filter(t=>totals[t]>=2)
 let has=t=>+traits.includes(t),tier=n=>+(n>=4)+(n>=6)+2*(n>=9)
 let bonus=traits.reduce((n,t)=>n+tier(totals[t]),0)
-let max=(lead?h.max:p.hp)+r*6+has(9)*4+bonus*3
-return {...p,...x,x:i%6,y:side?2-Math.floor(i/6):3+Math.floor(i/6),side,has,max,hp:max,
-atk:p.atk+r+(lead?h.atk||0:0)+(i>=12?1:0)+has(12)+(x.gear===0?1:0)+bonus,
-shield:(i<6?p.def:0)+(lead?h.def||0:0)+has(1)*3+(x.gear===1?5:0),
-range:p.reach+has(16)+(x.gear===3?1:0),mana:Math.min(4,has(8)+has(31)*2+(x.gear===4?2:0)),strikes:0,casts:0}
+let {n:kit,hp:extra}=gearStats(x)
+let max=extra+p.hp+(lead?h.max-p.base:0)+r*6+has(9)*3+bonus*3+2*has(17)+2*has(11)+2*has(8)+has(27)+has(23)
+return {...p,...x,x:i%6,y:side?2-Math.floor(i/6):3+Math.floor(i/6),side,has,kit,max,hp:max,
+atk:p.atk+r+Number(lead&&p.id===0)-Number(lead&&p.id===7)+(lead?h.atk||0:0)+has(12)+kit[0]+bonus,
+shield:(i<6?p.def:0)+(lead?h.def||0:0)+has(1)*2+5*kit[1]+(kit[7]>1?4:0),
+range:p.reach+has(16)+kit[3],mana:Math.min(4,has(8)+has(31)*2+2*kit[4]),strikes:0,casts:0}
 }).filter(Boolean)
 }
 function raid(id,round){
-let max=[0,130,320,295,385][round/3]
-return [{...roster[id+8],x:2,y:1,rank:3,side:1,has:()=>0,max,hp:max,atk:7+round/3,shield:5,range:3,mana:0,strikes:0,casts:0,raid:true}]
+let max=[0,160,420,385,505][round/3]
+return [{...roster[id+8],x:2,y:1,rank:3,side:1,has:()=>0,max,hp:max,atk:7+round/3,shield:5,range:3,mana:0,strikes:0,casts:0,raid:true,kit:Array(10).fill(0)}]
 }
 export function fight(h,rival,boss,round){
 let units=[...squad(h,0),...(rival?squad(rival,1):raid(boss,round))],frames=[]
@@ -28,7 +29,7 @@ let shots=[]
 let frame=label=>frames.push({label,shots,state:units.map(x=>[x.x,x.y,x.hp,x.shield,x.mana,x.flash||'',x.cast||''])})
 function move(u,v){
 if(u.root){u.root=false;return}
-for(let n=u.has(11)||u.gear===7?2:1;n>0&&dist(u,v)>u.range;n--){
+for(let n=u.has(11)||u.kit[7]?2:1;n>0&&dist(u,v)>u.range;n--){
 let near=[]
 for(let x=Math.max(0,u.x-1);x<=Math.min(5,u.x+1);x++)
 for(let y=Math.max(0,u.y-1);y<=Math.min(5,u.y+1);y++)
@@ -85,32 +86,33 @@ if(t==='drain')heal(u,3)
 if(u.raid)for(let z of foes)if(z!==v)damage(z,round/3+1)
 }
 if(t==='quake'&&!u.raid)for(let z of foes)if(z!==v&&dist(z,v)<=1)damage(z,3)
-if(t==='arc'||has(6)){let z=near.find(x=>x!==v&&x.hp);if(z)damage(z,(t==='arc'?3:0)+has(6))}
+if(t==='arc'||has(6)){let z=near.find(x=>x!==v&&x.hp);if(z)damage(z,(t==='arc'?3:0)+2*has(6))}
 if(t==='burn'||has(7))v.burn=(t==='burn'?3:0)+2*has(7)
 if(t==='frost'||has(5))v.slow=2
 if(has(17))u.slow=0
 if(has(21)||t==='howl'){let z=allies.find(x=>x!==u);if(z)z.mana=Math.min(4,z.mana+2)}
-heal(u,has(0)+(u.gear===2?2:0)+(u.casts===1?4*has(26):0))
+heal(u,2*has(0)+2*u.kit[2]+(u.casts===1?4*has(26):0))
 heal(friend,2*has(10));friend.shield+=2*has(28)
-u.shield+=2*has(14)+(u.casts===1?4*has(24):0)
-hit+=2*has(13)+(u.gear===5?2:0)
+u.shield+=2*has(14)+(u.casts===1?3*has(24):0)
+hit+=2*has(13)+2*u.kit[5]
 u.cast=name
 }else{
 u.strikes++;u.mana=Math.min(4,u.mana+2)
-hit+=(u.strikes===1?3*has(18):0)+(u.strikes%3===0?2*has(4):0)+(u.hp*2<u.max?2*has(23):0)
+hit+=(u.strikes===1?2*has(18):0)+(u.strikes%3===0?4*has(4):0)+(u.hp*2<u.max?4*has(23):0)
 if(v.mark){hit+=2;v.mark=false}
 if(has(29)&&u.strikes===1)v.mark=true
-heal(u,has(25));hit=Math.max(1,hit-v.has(30))
+heal(u,has(25));hit=Math.max(1,hit-(v.blocked?0:v.has(30)))
+v.blocked=!v.blocked
 if(v.has(22)&&!v.evaded){v.evaded=true;v.flash+='Dodge ';continue}
 }
 if(hit){
 v.shield=Math.max(0,v.shield-2*has(20))
-hit=Math.max(1,hit+(v.hp*2<v.max?2*has(19):0)-(u.slow||0));u.slow=0
+hit=Math.max(1,hit+(v.hp*2<v.max?3*has(19):0)-(u.slow||0));u.slow=0
 shots.push([units.indexOf(u),units.indexOf(v),cast])
 let loss=damage(v,hit,pierce);v.mana=Math.min(4,v.mana+1)
-if(!v.hp&&has(27))u.atk++
-if(v.hp*2<v.max&&v.has(3)&&!v.saved){heal(v,2);v.saved=true}
-damage(u,v.has(15)+(v.gear===6?1:0))
+if(!v.hp&&has(27))u.atk+=2
+if(v.hp*2<v.max&&v.has(3)&&!v.saved){heal(v,3);v.saved=true}
+damage(u,(v.has(15)&&!cast&&v.blocked?1:0)+v.kit[6])
 let line=u.name+' · '+name+' → '+v.name+' −'+loss+' HP'
 if(cast)log.unshift(line);else log.push(line)
 }else log.unshift(u.name+' · '+name+' → '+friend.name)

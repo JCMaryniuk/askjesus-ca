@@ -1,6 +1,6 @@
 import {rand} from './game.js'
 import {question,answer} from './bonus.js'
-import {roster,field,rates,classes,income} from './roster.js'
+import {roster,field,rates,counts,traits,manage,equipment,equipPlan,income} from './roster.js'
 import {fight} from './arena.js'
 export const siege=r=>({3:0,6:8,9:11,12:12})[r]??null
 export function opponent(s,i){
@@ -26,7 +26,9 @@ export function tournament(s){
 s.chess=true;s.round=1;s.seat=0
 for(let h of s.party){
 Object.assign(h,{gold:8,points:0,board:Array(23).fill(null),level:3,rolls:0,bag:[]})
-h.board[2]={id:h.id,rank:1,active:h.active}
+h.max+= [6,-3,-1,2,5,0,-2,-2][h.id];h.hp=h.max
+if(h.id===0)h.def=4
+h.board[h.id===7||h.id===5?8:2]={id:h.id,rank:1,active:h.active}
 }
 prepare(s)
 }
@@ -51,7 +53,9 @@ if(s.round%2===0)h.level=Math.min(10,h.level+1)
 if(!h.frozen)market(s,h)
 h.frozen=false
 let mix=(key,n)=>shuffle(s,key+s.round+'-'+h.slot,n)
-if(s.round%2||s.round===12)h.bag.push(mix('pack',8)[0])
+h.bag.push(mix('pack',8)[0])
+if(s.round%2||s.round===12)h.bag.push(8)
+if(s.round===4||s.round===8)h.bag.push(9)
 if(siege(s.round)!=null)h.quiz=question(s.round,mix)
 if(s.round===2||s.round===5)h.trip={kind:mix('trip',3)[0],tiles:mix('tiles',6),order:mix('find',6).slice(0,3),step:0}
 }
@@ -79,10 +83,31 @@ if(field(h).length<h.level||score(h.shop[i])===10)purchase(h,i)
 }
 if(h.level<10&&h.gold>=9){h.level++;h.gold-=4}
 for(let u of field(h)){
-if(h.bag.length&&u.gear==null)u.gear=h.bag.pop()
+
 if(u.rank<3&&h.gold>=training(u)+4){h.gold-=training(u);u.rank++}
 }
+outfit(h)
 h.ready=true
+}
+}
+function outfit(h){
+// Vary strategies across tables. Keep an unmatched component for the next round.
+let fossil=h.bag.indexOf(8),part=h.bag.findIndex(v=>v<8)
+if(fossil>=0&&part>=0&&(h.slot%2||h.bag.length>=3))manage(h,'forge',part,fossil)
+let a=h.bag.findIndex(v=>v<10&&v!==8),b=h.bag.findIndex((v,i)=>i!==a&&v<10&&v!==8)
+if(a>=0&&b>=0)manage(h,'forge',a,b)
+for(let i=h.bag.length-1;i>=0;i--){
+let id=h.bag[i]
+if(id<10)continue
+let totals=counts(h),t=equipment[id][4]
+if(t!=null&&!totals[t]&&h.gold>=4){
+let best=totals.findIndex(n=>[1,3,5,8].includes(n))
+if(best>=0){manage(h,'attune',i,best);id=h.bag[i]}
+}
+let options=field(h).filter(x=>equipPlan(x,id).allowed)
+let value=x=>x.rank-(x.items?.length||0)
+let pick=options.sort((x,y)=>value(y)-value(x))[0]
+if(pick)manage(h,'gear',h.board.indexOf(pick),i)
 }
 }
 export function order(s,seat,action){
@@ -110,15 +135,9 @@ let u=h.board[i]
 if(cmd==='freeze'){h.frozen=!h.frozen;return true}
 if(cmd==='acLevel'&&h.level<10&&h.gold>=4){h.level++;h.gold-=4;return true}
 if(cmd==='train'&&u&&u.rank<3&&h.gold>=training(u)){h.gold-=training(u);u.rank++;return true}
-if(cmd==='badge'&&u&&Number.isInteger(j)&&classes[j]&&!roster[u.id].traits.includes(j)&&u.badge!==j&&h.gold>=1){
-u.badge=j;h.gold--;return true
-}
-if(cmd==='gear'&&u&&Number.isInteger(j)&&(j===-1?u.gear!=null:j>=0&&j<h.bag.length)){
-if(u.gear!=null)h.bag.push(u.gear)
-u.gear=j<0?null:h.bag.splice(j,1)[0];return true
-}
+if(['gear','forge','attune'].includes(cmd))return manage(h,cmd,i,j)
 if(cmd==='sell'&&u&&u.id!==h.id){
-if(u.gear!=null)h.bag.push(u.gear)
+h.bag.push(...(u.items||[]))
 h.gold+=u.rank*roster[u.id].cost;h.board[i]=null;return true
 }
 if(cmd==='swap'&&u&&Number.isInteger(j)&&j>=0&&j<h.board.length){

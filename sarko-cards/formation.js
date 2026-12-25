@@ -1,12 +1,30 @@
+import {squad} from './arena.js'
 import {heroes,bosses,trips} from './game.js'
 import {siege,order,tick,training,opponent} from './chess.js'
-import {roster,rates,classes,equipment,field,counts,linked,rarity,describe} from './roster.js'
-let chosen=-1,showing=null,seen=0,clock,gameId,current,timer,study=-1
+import {traits,merge,equipPlan,roster,rates,classes,equipment,field,counts,linked,rarity,describe} from './roster.js'
+let chosen=-1,showing=null,seen=0,clock,gameId,current,timer,study=-1,scouting=false
+const glyphs=[
+'M13 51L45 12L54 9L53 19L18 54ZM9 36L30 54M13 51L8 57',
+'M32 8L52 15V30Q52 46 32 56Q12 46 12 30V15ZM32 9V55M12 25H52',
+'M17 9L32 24L47 9M32 24Q8 48 32 55Q56 48 32 24ZM26 43Q26 48 31 49',
+'M12 10Q53 11 52 52L12 10ZM9 55L53 11M42 12L53 11L52 22',
+'M22 21A17 17 0 1 0 42 21M32 7L43 17L32 28L21 17ZM26 17H38',
+'M12 53L36 28M39 10L31 16L33 29L46 32L55 21L43 23L39 10ZM15 43L22 50',
+'M22 12L10 21L16 28L18 51L32 55L46 51L48 28L54 21L42 12L32 21ZM32 21V55M18 30L32 40L46 30',
+'M14 11H37L33 34L52 42V52H12L17 33ZM15 19H35M16 29H34M13 46H51',
+'M29 53C-1 38 13 7 36 11C63 15 58 47 37 46C21 45 21 23 33 23C44 22 47 34 37 36L33 33M17 18L27 27M32 11L33 23M48 16L41 26M53 33L43 32M46 44L42 36M28 43L21 48',
+'M14 9H51V42L33 54L14 42ZM33 15L36 25L46 28L36 31L33 41L30 31L20 28L30 25Z']
+function emblem(id){
+let [,,,parts,t]=equipment[id],color=t!=null?t*47%360:(parts?.[0]??id)*41
+let gem=t!=null?'<path d="M32 6L55 25L32 58L9 25ZM9 25H55M32 6L21 25L32 58L43 25Z"/>':
+'<path d="'+glyphs[parts?.[1]??id]+'"/>'+(parts?'<g transform="translate(1 32) scale(.5)"><circle cx="32" cy="32" r="30" fill="#102438"/><path d="'+glyphs[parts[0]]+'"/></g>':'')
+return '<svg class="relic" viewBox="0 0 64 64" stroke="#ffdf94" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="2" width="60" height="60" rx="13" stroke="#b98740" fill="hsl('+color+' 54% 23%)"/>'+gem+'</svg>'
+}
 export function drawBoard(g,seat,ui){
-const {view,who,tag,btn,pic,beast,quizView,box,line,itemPic}=ui
+const {land,view,who,tag,btn,pic,beast,quizView,box,line}=ui
 const h=g.party[seat],r=h.replay
 const art=(id,rank=1)=>(id<8?pic(id):beast(id-8)).replace('.webp',(rank===2?'':rank)+'.webp')
-if(gameId!==g.seed){chosen=study=-1;seen=0;showing=null;gameId=g.seed;clearTimeout(clock)}
+if(gameId!==g.seed){chosen=study=-1;scouting=false;seen=0;showing=null;gameId=g.seed;clearTimeout(clock)}
 if(g.remaining!=null){g.serverClock=true;g.deadline=Date.now()+g.remaining;delete g.remaining}
 if(!g.deadline)g.deadline=Date.now()+60000
 clearInterval(timer)
@@ -25,6 +43,7 @@ const ladder='<div class="ac-ranks">'+rank.map(x=>'<span class="'+(x===h?'mine':
 function paint(n){
 let f=r.frames[n],other=r.boss!=null?bosses[r.boss]:who(r.rival)
 if(!n)view.innerHTML='<section class="ac replay">'+line(tag('Round '+r.round+' · '+other),btn('closeFight','Skip ▸'))+'<div class="ac-field">'+r.pieces.map(p=>'<div class="pawn team'+p.side+(p.raid?' giant':'')+'">'+art(p.id,p.rank)+'<b></b><meter max="'+p.max+'"></meter><i></i><em></em></div>').join('')+'</div><div class="ac-action"></div></section>'
+if(!n)view.querySelector('.ac-field').style.setProperty('--scene',land(r.boss??[4,2,3,9,5,10][r.round%6]))
 view.querySelectorAll('.pawn').forEach((el,i)=>{
 let [x,y,hp,shield,mana,flash,cast]=f.state[i]
 el.style.left=x*100/6+'%';el.style.top=y*100/6+'%';el.style.opacity=hp?1:0
@@ -49,7 +68,7 @@ else {showing=null;drawBoard(current.g,seat,current.ui)}},n+1===r.frames.length?
 }
 current={g,ui}
 if(r&&seen<r.round){
-seen=r.round;showing=r.round;chosen=study=-1;clearTimeout(clock);window.scrollTo(0,0);paint(0);return
+seen=r.round;showing=r.round;chosen=study=-1;scouting=false;clearTimeout(clock);window.scrollTo(0,0);paint(0);return
 }
 if(showing)return;queueMicrotask(countdown)
 let recap=r?line('<strong>Round '+r.round+' · '+['Loss','Draw','','Win'][r.points]+' · +'+r.points+' points</strong>',btn('again','▷ Replay')):''
@@ -63,10 +82,17 @@ view.innerHTML=head+box('<div class="outing">'+tag('Life skills · '+h.gold+' go
 }
 
 let u=h.board[chosen],boss=siege(g.round),group=field(h),totals=counts(h)
-let rosterName=x=>roster[x.id].name
+
 let next=boss==null?'Rival · '+who(opponent(g,seat)):'Boss · '+bosses[boss]
+let rival=g.party[opponent(g,seat)]
+function scout(){
+if(!scouting)return ''
+let slots=Array.from({length:18},(_,i)=>rival.board[12-6*Math.floor(i/6)+i%6])
+let formations=counts(rival).map((n,i)=>n>=2?classes[i][0]+' '+n:'').filter(Boolean)
+return '<section class="scout">'+tag('Watchtower · '+who(rival.slot))+'<div class="ac-grid">'+slots.map(x=>x?'<div title="'+roster[x.id].name+'">'+art(x.id,x.rank)+'<small>'+'★'.repeat(x.rank)+'</small></div>':'<div></div>').join('')+'</div><small>'+formations.join(' · ')+'</small></section>'
+}
 function row(start,end){
-return '<div class="ac-grid '+(start?'reserve':'')+'">'+h.board.slice(start,end).map((x,i)=>btn('place:'+(i+start),x?art(x.id,x.rank)+'<small>'+(x.id===h.id?'♛':'')+'★'.repeat(x.rank)+(start===0&&linked(x,group)?' ✦':'')+(x.gear!=null?' ◆':'')+'</small>':'＋',i+start===chosen?'picked':'',h.ready)).join('')+'</div>'
+return '<div class="ac-grid '+(start?'reserve':'')+'">'+h.board.slice(start,end).map((x,i)=>btn('place:'+(i+start),x?art(x.id,x.rank)+'<small>'+(x.id===h.id?'♛':'')+'★'.repeat(x.rank)+(start===0&&linked(x,group)?' ✦':'')+(x.items?.length?' ◆':'')+'</small>':'＋',i+start===chosen?'picked':'',h.ready)).join('')+'</div>'
 }
 let shop=h.shop.map((v,i)=>{
 if(!v)return '<div class="sold">Recruited</div>'
@@ -75,22 +101,38 @@ return '<div class="offer t'+p.tier+'">'+btn('study:'+v.id,art(v.id,Math.min(3,(
 }).join('')
 let focus=u|| (study>=0?{id:study,rank:1}:null)
 function profile(x){
-let p=roster[x.id]
-return '<div class="evolve">'+[1,2,3].map(k=>art(p.id,k)).join('')+'</div><strong>'+p.name+' · '+(p.hero?'Hero':p.boss?'Boss':'Monster')+' · ✦ '+heroes[p.partner][0]+'</strong><p>'+p.traits.concat(x.badge??[]).map(t=>classes[t][0]).join(' / ')+' · ♥ '+(p.hp+6*(x.rank-1))+' · Strike '+(p.atk+x.rank-1)+' · Range '+p.reach+'</p><small>'+describe(x)+'</small>'
+let p=roster[x.id],stats=u&&squad(h,0).find(v=>v.id===x.id)
+return '<div class="evolve">'+[1,2,3].map(k=>art(p.id,k)).join('')+'</div><strong>'+p.name+' · '+(p.hero?'Hero':p.boss?'Boss':'Monster')+' · ✦ '+heroes[p.partner][0]+'</strong><p>'+traits(x).map(t=>classes[t][0]).join(' / ')+' · ♥ '+(stats?.max??p.hp+6*(x.rank-1))+' · Strike '+(stats?.atk??p.atk+x.rank-1)+' · Range '+(stats?.range??p.reach)+(stats?' · Shield '+stats.shield+' · Energy '+stats.mana+'/4':'')+'</p><small>'+describe(x)+'</small>'
 }
-let gear=(id,i)=>btn('gear:'+i,itemPic(equipment[id][2])+equipment[id][0]+' · '+((i<0?'Remove · ':'')+equipment[id][1]),'',h.ready)
-let tools=u?'<div class="ac-tools">'+(u.rank<3?btn('train:'+chosen,'Train · '+training(u),'',h.ready||h.gold<training(u)):'')+(u.id===h.id?'':btn('sell:'+chosen,'Sell +'+u.rank*roster[u.id].cost,'',h.ready))+
-'<select aria-label="Choose class" id="badge">'+classes.map(([name],i)=>roster[u.id].traits.includes(i)||i===u.badge?'':'<option value="'+i+'">'+name+' · '+totals[i]+'</option>').join('')+'</select>'+btn('badge:'+chosen,(u.badge==null?'Add':'Replace')+' badge · 1','',h.ready||!h.gold)+(u.gear!=null?gear(u.gear,-1):'')+h.bag.map(gear).join('')+'</div>':''
+let worn=u?.items||[]
+function icon(id){
+let [name,desc,,,t]=equipment[id]
+return emblem(id)+'<span><b>'+(t!=null?'◆ ':'')+name+'</b><small>'+desc+'</small></span>'
+}
+function pack(id,i){
+let plan=u&&equipPlan(u,id),fused=plan?.at>=0
+let action=fused?'Merge → '+equipment[plan.result][0]+' · '+equipment[plan.result][1]+(plan.conflict?' (bag)':''):plan?.conflict?'Already has class or item':plan?.allowed?'Equip':'Full'
+return '<div>'+icon(id)+(u?btn('gear:'+i,action,'',!plan.allowed||h.ready):'')+(equipment[id][4]!=null?btn('attune:'+i,'Retune · 2 gold','',h.ready||h.gold<2):'')+'</div>'
+}
+let recipes=[]
+for(let i=0;i<h.bag.length;i++)for(let j=i+1;j<h.bag.length;j++){
+let a=h.bag[i],b=h.bag[j],id=merge(a,b)
+if(id==null||recipes.some(x=>x.id===id))continue
+recipes.push({id,button:btn('forge:'+(i*100+j),'<small>'+equipment[a][0]+' + '+equipment[b][0]+'</small>'+icon(id),'',h.ready)})
+}
+let tuning=h.bag.some(id=>equipment[id][4]!=null)?'<label>Stone class <select id="attune">'+classes.map(([name],i)=>'<option value="'+i+'">'+name+' · '+totals[i]+'</option>').join('')+'</select></label>':''
+let forge='<section class="forge">'+tag('First Light forge · '+h.bag.length+' in bag')+'<p>Tap a recipe to merge, or equip two parts on one unit. A fossil makes a class stone. Equip it to gain the class. Remove it to retune.</p><div class="smith">'+recipes.map(x=>x.button).join('')+'</div>'+tuning+'<div class="smith">'+h.bag.map(pack).join('')+'</div></section>'
+let tools=u?'<div class="ac-tools">'+(u.rank<3?btn('train:'+chosen,'Train · '+training(u),'',h.ready||h.gold<training(u)):'')+(u.id===h.id?'':btn('sell:'+chosen,'Sell +'+u.rank*roster[u.id].cost,'',h.ready))+'</div>'+tag('Equipped · '+worn.length+' / 3')+'<div class="smith">'+worn.map((id,i)=>btn('gear:'+(-1-i),icon(id)+'Remove','',h.ready)).join('')+'</div>':''
 let info=focus?profile(focus)+tools:'Tap a unit to equip, train or move it. Tap a recruit’s picture to preview all three stages.'
 let perks=classes.map(([name,desc],i)=>'<div class="'+(totals[i]>=2?'bond':'')+'">'+name+' '+totals[i]+' · '+desc+'</div>').join('')
 let active=classes.map(([name],i)=>totals[i]>=2?name+' '+totals[i]:'').filter(Boolean).join(' · ')
 let pay=h.pay?'<p>+'+h.pay.total+' gold · Base 5 + Win '+h.pay.win+' + Interest '+h.pay.interest+' + Streak '+h.pay.streak+'</p>':''
-view.innerHTML='<section class="ac">'+head+ladder+recap+'<div class="ac-columns">'+box(line(tag(next),btn('lock:0',h.ready?'Locked ✓':'Lock in & battle','gold',h.ready))+
-line('<b>Level '+h.level+' · '+group.length+'/'+h.level+' deployed</b>',btn('acLevel:0',h.level===10?'Max level':'Level up · 4','',h.ready||h.gold<4||h.level===10))+
-row(0,18)+'<small>Bench · Reserves do not fight</small>'+row(18,23)+'<div class="bond">'+active+'</div><div class="ac-info">'+info+'</div>')+
+view.innerHTML='<section class="ac">'+head+ladder+recap+'<div class="ac-columns">'+box(line(tag(next)+(boss==null?btn('scout:0',scouting?'Hide rival':'Scout'):'')+btn('showForge:0','Forge · '+h.bag.length),btn('lock:0',h.ready?'Locked ✓':'Lock in & battle','gold',h.ready))+
+scout()+line('<b>Level '+h.level+' · '+group.length+'/'+h.level+' deployed</b>',btn('acLevel:0',h.level===10?'Max level':'Level up · 4','',h.ready||h.gold<4||h.level===10))+
+row(0,18)+'<small>Bench · Reserves do not fight</small>'+row(18,23)+'<div class="bond">'+active+'</div><div class="ac-info">'+info+'</div>'+forge)+
 box(line(tag('Guild shop · '+h.gold+' gold'),btn('freeze:0',h.frozen?'Frozen ✓':'Freeze',h.frozen?'picked':'',h.ready)+btn('reroll:0','Refresh · 2','',h.ready||h.gold<2))+
 '<div class="odds">'+rates[h.level-3].map((v,i)=>'<span class="t'+i+'">'+rarity[i]+' '+v+'%</span>').join('')+'</div><div class="ac-shop">'+shop+'</div>'+pay+
-'<details><summary>Classes · 2 / 4 / 6 / 9</summary><p>Two matching units unlock the effect. At 4, 6 and 9 each member also gains +1, +2 or +4 attack and +3, +6 or +12 HP in total. A badge adds one class.</p>'+perks+'</details><details><summary>How to play</summary><p>Front row gains shields. Back row strikes for +1. A living partner ✦ adds +1 strike and boosts skills. Gain 2 energy on strikes and 1 when hit. Cast at 4.</p><p>Buy duplicates or train to rank up. Gain a level every even round. Freeze saves the remaining offers for one round. Level changes affect the next refresh.</p><p>Save 10 gold for +1 interest, up to 5. Consecutive rival wins or losses earn 1–5 extra from the second result. Boss fights pause streaks. Win 3 points, draw 1. Highest score wins after 12 rounds.</p></details>')+'</div></section>'
+'<details><summary>Classes · 2 / 4 / 6 / 9</summary><p>Two matching units unlock the effect. At 4, 6 and 9 each member also gains +1, +2 or +4 attack and +3, +6 or +12 HP in total. Each equipped stone adds its class.</p>'+perks+'</details><details><summary>How to play</summary><p>Front row gains shields. Melee fighters have extra strength and health. Protect your ranged allies behind them. A living partner ✦ adds +1 strike and boosts skills. Gain 2 energy on strikes and 1 when hit. Cast at 4.</p><p>Buy duplicates or train to rank up. Gain a level every even round. Freeze saves the remaining offers for one round. Level changes affect the next refresh.</p><p>Save 10 gold for +1 interest, up to 5. Consecutive rival wins or losses earn 1–5 extra from the second result. Boss fights pause streaks. Win 3 points, draw 1. Highest score wins after 12 rounds.</p></details>')+'</div></section>'
 view.querySelectorAll('.ac-grid button').forEach(el=>{
 let idx=+el.dataset.do.split(':')[1]
 el.draggable=!!h.board[idx]&&!h.ready
@@ -103,16 +145,19 @@ export async function input(cmd,i,seat,send){
 let {g,ui}=current,h=g.party[seat]
 if(cmd==='again'){seen=0;drawBoard(g,seat,ui);return}
 if(cmd==='closeFight'){clearTimeout(clock);showing=null;drawBoard(g,seat,ui);return}
+if(cmd==='scout'){scouting=!scouting;drawBoard(g,seat,ui);return}
+if(cmd==='showForge'){ui.view.querySelector('.forge').scrollIntoView({block:'center'});return}
 if(cmd==='study'){chosen=-1;study=study===i?-1:i;drawBoard(g,seat,ui);return}
 study=-1
 let j=i
 if(cmd==='gear')i=chosen
-if(cmd==='badge')j=+ui.view.querySelector('#badge').value
+if(cmd==='attune')j=+ui.view.querySelector('#attune').value
+if(cmd==='forge'){j=i%100;i=Math.floor(i/100)}
 if(cmd==='place'){
 if(chosen===-1||chosen===i){chosen=chosen===i||!h.board[i]?-1:i;drawBoard(g,seat,ui);return}
 cmd='swap';i=chosen
 }
-if(!['gear','train','badge'].includes(cmd))chosen=-1
+if(!['gear','train','attune','forge'].includes(cmd))chosen=-1
 let action={cmd,i,j,round:g.round}
 if(send)await send('chess',{action})
 else if(order(g,seat,action)){tick(g);drawBoard(g,seat,ui)}

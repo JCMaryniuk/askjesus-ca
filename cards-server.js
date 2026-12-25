@@ -122,7 +122,9 @@ let cpu=!r.g?.chess&&op==='poll'&&intro?.done&&r.g&&!r.g.end&&r.g.party[r.g.seat
 if(cpu){action=computerMove(r.g);rev=r.rev}
 if(op==='play'||cpu){
 if(!intro?.done)return fail('Wait for the tutorial or a unanimous skip.',409)
-if(!r.g||!cpu&&r.rev!==rev||!cpu&&(seat!==r.g.seat||action?.seat!==seat)||!Number.isInteger(action?.ally)||!act(r.g,action))return fail('Turn changed. Refreshing the table.',409)
+let q=r.g?.questionsBySeat?.[seat]
+let parallel=q&&action?.action==='Bible'&&action.number===q.number&&action.answered===(q.chosen!=null)
+if(!r.g||!cpu&&(q?!parallel:r.rev!==rev)||!cpu&&(!parallel&&seat!==r.g.seat||action?.seat!==seat)||!Number.isInteger(action?.ally)||!act(r.g,action))return fail('Turn changed. Refreshing the table.',409)
 r.rev++;r.time=now;r.nextCPU=now+2100
 if(r.mode==='Survival'){
 r.history??=[]
@@ -137,6 +139,14 @@ row.waves=r.g.cleared;row.kills=r.g.kills;scores.sort((a,b)=>b.waves-a.waves||b.
 let seen={};for(let i=0;i<scores.length;){let k=scores[i].size;seen[k]=(seen[k]||0)+1;if(seen[k]>20)scores.splice(i,1);else i++}
 }}
 let g=r.g?{...r.g,party:r.g.party.map((h,i)=>({...h,deck:undefined,hand:i===seat?h.hand:[]}))}:null
+if(g?.questionsBySeat){
+let q=g.questionsBySeat[seat]
+g.waitingFor=g.questionsBySeat.map((v,i)=>v?i:-1).filter(i=>i>=0)
+g.quiz=q?{...q}:{waiting:true}
+if(q?.chosen==null)delete g.quiz.correct
+if(q)g.seat=seat
+delete g.questionsBySeat
+}
 if(g?.chess)g.remaining=g.deadline-now
 if(g?.chess)for(let [i,h] of g.party.entries())if(i!==seat){delete h.replay;delete h.shop;delete h.trip;delete h.quiz}
 let checkpoint=r.mode==='Survival'&&!r.g?.expedition&&intro?.done&&!r.g.end&&(r.history?.length||0)<=4096?{players:r.p.map(x=>({ids:x.ids,active:x.active,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
