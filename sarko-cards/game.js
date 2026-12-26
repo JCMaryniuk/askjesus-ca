@@ -299,6 +299,7 @@ if(s.story){
  const partyFactor=easy?1:1+Math.min(3,s.people-1)*[0,.045,.115,.095,.14][s.w-1]-(s.people>4?(s.people-4)*.055:0)
  hp=Math.round(strength*partyFactor*(.5+.125*s.party.length)*(easy?.53:hard?1.20:1))
 }
+if(s.story&&s.w>=2&&s.story.difficulty!=='Easy')hp=Math.round(hp*(s.isBoss?(s.story.difficulty==='Hard'?1.68:1.55):1.17))
 if(s.story&&s.w>=2&&s.story.difficulty==='Medium')hp=Math.ceil(hp*(s.isBoss?1.09:1.12))
 if(s.story&&s.w===5&&s.story.difficulty==='Hard'&&s.people>1)hp=Math.round(hp*.92)
 if(!s.story&&s.people<4&&s.party.some(x=>x.cpu))hp=Math.max(1,hp-(4-s.people)*(s.isBoss?3:1))
@@ -337,7 +338,7 @@ if(s.story)dmg=Math.max(1,dmg+({Easy:-1,Medium:s.w>=3?2:1,Hard:s.w>=3?3:2}[s.sto
 let move=moves[e.id][k];e.roll=d;e.power=dmg;e.move=move;e.armor=/Guard|Ward/.test(move)?2:0;e.splash=/Wave|Breath|Sweep|Burst|Quaking/.test(move);e.pierce=/Lance|Dive|Thunderstrike|Pounce/.test(move)
 e.area=e.splash?1:0
 if(s.isBoss&&!s.legacy&&s.step%3===1){
- e.splash=true;e.area=s.story?.difficulty==='Easy'?1:s.story?.difficulty==='Hard'?3:2
+ e.splash=true;e.area=s.story?.difficulty==='Easy'?1:s.story&&(s.w===5||s.story.difficulty==='Hard')?3:2
  e.move+=' · Shockwave';e.power++
 }
 }
@@ -377,6 +378,17 @@ return {hit:[0,link?6:5,7,3,6,link?8:7,3,7][id]+(spend?3:0),
 hp:[5,0,0,link?2:0,0,0,4,0][id],shield:id===3?4:id===0&&link?2:0,
 self:id===4?(link?4:2):0,block:id===0?3:id===6?2:0,mark:id===1||id===6&&link,
 pierce:id===5&&link,spend}
+}
+// Only scale positive effects. A self-heal counts the same HP pool once.
+const vitality=h=>Math.max(0,Math.floor((h.max-10)/5))
+export const healAmount=(from,to,base)=>base>0?base+vitality(to)+(from===to?0:vitality(from)):0
+export function heroPower(s,h,target,marked,choice=h.active,preview){
+ const p=power(h.id,canLink(s,h),marked,choice)
+ if(s.gearRules){
+  if(p.hit)p.hit+=(h.atk||0)+(s.story?.smith||s.expedition?.smith||0)+weaponAttack(h,preview)
+  p.hp=healAmount(h,target,p.hp)
+ }
+ return p
 }
 export function requiredAction(c){return ({20:'Strike',22:'Dodge',23:'Guard'})[c]}
 export const petSkills=[
@@ -423,14 +435,14 @@ function bossChoice(s,a){
 let e=s.foe,h=s.party[s.seat]
 if(a.seat!==s.seat||a.action!=='Tame'||![-1,1].includes(a.card)||a.give||a.united)return false
 if(a.card!==-1){
-if(!h.hand.some(offering))return false
 let need=tameNeed(e.id,e.hp,e.max,a.taming),roll=1+Math.floor(rand(s,'bossTame'+s.total)*6),won=roll>=need
+const spent=h.hand.filter(offering).length
 h.hand=h.hand.filter(c=>!offering(c))
 if(won)catchPet(s,h,e.id)
 let outcome=won?'Caught! '+e.name:'Missed · boss escaped'
 let msg=h.name+' → '+e.name+' · Tame '+need+'+ · rolled '+roll+' · '+outcome
 note(s,msg)
-record(s,{turn:s.turn,seat:h.slot,actor:h.id,name:h.name,roll,action:'Tame boss',outcome,lines:[msg],tame:{need,won,foe:e.id},frames:[{source:{hero:true,id:h.id,name:h.name,hp:h.hp,max:h.max},dest:{id:e.id,name:e.name,hp:0,max:e.max},after:0,fx:won?'heal':'tame',label:'Tame · '+need+'+',amount:won?'Caught!':'Missed'}]})
+record(s,{turn:s.turn,seat:h.slot,actor:h.id,name:h.name,roll,action:'Tame boss',outcome,lines:[msg],tame:{need,won,spent,foe:e.id},frames:[{source:{hero:true,id:h.id,name:h.name,hp:h.hp,max:h.max},dest:{id:e.id,name:e.name,hp:0,max:e.max},after:0,fx:won?'heal':'tame',label:'Tame · '+need+'+',amount:won?'Caught!':'Missed'}]})
 }else note(s,h.name+' passed on taming '+e.name)
 s.seat=s.bossOffer.next;s.bossOffer=null;e.offered=true
 return finishCapture(s)
@@ -443,7 +455,7 @@ let before=x.hp,armor=x.shield,temp=x.bonus
 h.hand.splice(a.card,1)
 if(give)x.hand.push(id)
 else if(id===19)shield(x,3)
-else {heal(x,id===17?2:4);if(id===17)x.bonus+=3+cookingBonus(a.cooking)}
+else {heal(x,s.gearRules?healAmount(h,x,id===17?2:4):id===17?2:4);if(id===17)x.bonus+=3+cookingBonus(a.cooking)}
 let amount=give?'Received':id===19?'+'+(x.shield-armor)+' shields':'+'+(x.hp-before)+' HP'+(id===17?' · +'+(x.bonus-temp)+' hearts':'')
 if(!give&&x!==h)h.help+=x.hp-before+x.shield-armor+x.bonus-temp
 let msg=h.name+' → '+x.name+' · '+cards[id][0]+' · '+amount
@@ -459,7 +471,7 @@ if(!p||h.petTurn===s.turn||a.action==='PetSkill'&&h.petCooldown>0)return false
 let special=a.action==='PetSkill',q=special?petPower(p.id,p.level):{name:'Bite',hit:1,hp:0,armor:0}
 h.petTurn=s.turn;if(special)h.petCooldown=3
 let before=e.hp,aid=h.hp+h.shield
-heal(h,q.hp);shield(h,q.armor);hurt(e,q.hit,q.effect==='pierce')
+heal(h,s.gearRules?healAmount(h,h,q.hp):q.hp);shield(h,q.armor);hurt(e,q.hit,q.effect==='pierce')
 if(q.effect==='mark')e.mark=true
 if(q.effect==='open')e.open=true
 let msg=petName(p.id)+' • '+q.name+' → '+e.name+' −'+(before-e.hp)+' HP'
@@ -565,7 +577,7 @@ if(['Use','Give'].includes(a.action))return supply(s,a)
 if(['Pet','PetSkill'].includes(a.action))return companion(s,a)
 let tame=a.action==='Tame',give=a.give===true
 if(tame){
-if(s.isBoss||!['Campaign','Survival'].includes(s.mode)||a.card!==1||give||a.united||!s.party[a.seat]?.hand.some(offering))return false
+if(s.isBoss||!['Campaign','Survival'].includes(s.mode)||a.card!==1||give||a.united)return false
 }
 if(!legal(s).includes(a.seat)||!['Strike','Guard','Dodge','Skill','Tame'].includes(a.action))return false
 let h=s.party[a.seat],b=heroes[h.id],ally=s.party[a.ally],skill=a.action==='Skill'
@@ -601,16 +613,17 @@ add(h.name+' → '+ally.name+' · Gave '+result.card)
 }
 if(tame){
 let need=tameNeed(e.id,e.hp,e.max,a.taming),won=roll>=need,p=h.pet
+const spent=h.hand.filter(offering).length
 h.hand=h.hand.filter(c=>!offering(c))
 if(won)catchPet(s,h,e.id)
-result.tame={need,won,foe:e.id}
+result.tame={need,won,spent,foe:e.id}
 result.outcome=won?'Caught! '+e.name:'Missed · enemy strikes back'
 result.frames.push({source:actorInfo(h),dest:actorInfo(e),after:e.hp,fx:won?'heal':'tame',label:'Tame · '+need+'+',amount:won?'Caught!':'Missed'})
 add('Tame '+e.name+' · needed '+need+'+ · rolled '+roll+' · '+result.outcome)
 if(won)e.hp=0
 }
 if(c>=0){h.hand.splice(a.card,1);log.push(cards[c][0])
-if(c<8){if(s.gearRules)wear(h,c,autoSlot(h));else h.weapon=c}else if(c<17){if(s.gearRules)wear(h,c,3);else h.fruit=c}else if(c===17){heal(ally,2);ally.bonus+=3+cookingBonus(a.cooking)}else if(c===18)heal(ally,4);else if(c===19)shield(ally,3);else if(c===21)e.mark=true}
+if(c<8){if(s.gearRules)wear(h,c,autoSlot(h));else h.weapon=c}else if(c<17){if(s.gearRules)wear(h,c,3);else h.fruit=c}else if(c===17){heal(ally,s.gearRules?healAmount(h,ally,2):2);ally.bonus+=3+cookingBonus(a.cooking)}else if(c===18)heal(ally,s.gearRules?healAmount(h,ally,4):4);else if(c===19)shield(ally,3);else if(c===21)e.mark=true}
 if(ally!==h&&c>=17&&c<=19){
 let [hp,sh,temp]=initial[ally.slot]
 h.help+=ally.hp-hp+ally.shield-sh+ally.bonus-temp
@@ -634,7 +647,7 @@ h.plans++;s.party[s.chain].plans++
 s.chain=skill?h.slot:null
 h.resting=skill?cast:null
 if(skill){h.cd=Number(cast===h.active)
-let p=power(h.id,link,e.mark,cast)
+let p=heroPower(s,h,ally,e.mark,cast)
 hit=p.hit+(p.hit?boost:0);def=p.block;pierce=p.pierce
 heal(ally,p.hp);shield(ally,p.shield+(p.hit?0:boost));shield(h,p.self)
 if(p.mark)e.mark=true
@@ -753,7 +766,7 @@ return {name,unit,best,winners:best?g.party.filter(h=>score(h)===best):[]}
 })}
 export const sceneMs=11500
 export function petLessons(mode){return ['Survival','Campaign','Learn'].includes(mode)?[
-['Tame a pet',13,14,'Tame instead of attacking. Spend all meals and items. Half HP lowers the target by 1, quarter HP by 2. Miss and the enemy hits back.'],
+['Tame a pet',13,14,'Tame instead of attacking. Roll even with an empty bag. Any meals and items are spent. Half HP lowers the target by 1, quarter HP by 2. Miss and the enemy hits back.'],
 ['Keep one pet',15,13,'Top boss damage earns one roll after victory. Bosses start at 5+. Taming lowers this to 4+ at level 1 and 3+ at level 4. Catch a second pet and release one. Pets act before you, then rest two owner turns after a special.']]:[]}
 export function lessons(mode){
 if(mode==='Auto Chess')return [
@@ -802,7 +815,7 @@ if(s.ballot)return move('Vote',0)
 if(!s.growth&&!s.release&&!s.bossOffer&&!s.reward&&!s.story?.vote&&h.hp&&learned(h).length<skillLimit(s))return move('LearnSkill',[0,1,2,3].find(i=>!learned(h).includes(i)))
 if(s.growth)return move('Grow',h.max<15?2:(h.atk||0)<2?0:1)
 if(s.release)return move('Release',1)
-if(s.bossOffer)return move('Tame',h.hand.some(offering)?1:-1)
+if(s.bossOffer)return move('Tame',1)
 if(s.reward)return move('Reward',Math.max(0,s.reward.indexOf(h.id)))
 if(h.pet&&h.petTurn!==s.turn)return move(h.petCooldown?'Pet':'PetSkill')
 let e=s.foe,p=power(h.id,canLink(s,h),e.mark,h.active)

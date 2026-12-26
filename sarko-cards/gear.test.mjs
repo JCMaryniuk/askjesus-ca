@@ -54,3 +54,36 @@ test('Only cast recordings are served',()=>{
  assert.equal(skillVoices.length,8)
  assert(storyFiles.length>=27&&storyFiles.every(x=>/^opening-[\w-]+\.mp3$/.test(x)))
 })
+test('Empty bags can win or miss a boss or normal capture with unchanged dice',()=>{
+ for(const boss of [true,false]){
+  const outcomes=new Set()
+  for(let k=0;k<48;k++){
+   const s=start([0],boss?'Challenge':'Survival',1,'empty'+k,11)
+   if(boss){
+    play(s,'Gather');s.foe.hp=1;play(s,'Strike')
+    assert(s.bossOffer)
+   }
+   s.party[0].hand=[]
+   assert(play(s,'Tame',1,{taming:1}))
+   const {roll,tame}=s.last
+   assert.equal(tame.spent,0)
+   if(boss)assert.equal(tame.need,4)
+   assert.equal(tame.won,roll>=tame.need)
+   outcomes.add(tame.won)
+  }
+  assert.equal(outcomes.size,2)
+ }
+})
+test('Extra Attack scales skills and both HP pools help a heal',()=>{
+ const s=start([0,1],'Campaign',2,'heals')
+ const [h,x]=s.party
+ h.max=20;x.max=25;x.hp=1
+ s.foe.power=0;s.foe.hp=80
+ assert(play(s,'Skill',-1,{ally:1}))
+ assert.equal(x.hp,11)
+ const w=team(1)
+ Object.assign(w.party[0],{atk:4,weapon:1,offhand:1})
+ w.foe.hp=60
+ assert(play(w,'Skill'))
+ assert.equal(w.foe.hp,45)
+})

@@ -36,7 +36,9 @@ test('Sarko is the lion in the flood and training, Levi appears in The Apostle',
  for(const hero of heroes){
   const sequence=[0,1,2].flatMap(total=>pages({total,story:{route:[]},party:[hero]}))
   assert.equal(sequence[0][3],'Sarko')
-  for(const p of sequence.slice(0,5))assert.equal(storyArt(p[5]),'sarko-origin.webp')
+  assert.equal(storyArt(sequence[0][5]),'unmarked.webp')
+  assert.equal(storyArt(sequence[1][5]),"awakened.webp")
+  for(const p of sequence.slice(2,5))assert.equal(storyArt(p[5]),'sarko-origin.webp')
   const levi=sequence.find(p=>p[1]==='The Apostle')
   assert.equal(levi[3],'Levi')
   assert.equal(storyArt(levi[5]),'chapter1.webp')

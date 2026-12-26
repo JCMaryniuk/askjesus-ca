@@ -1,5 +1,5 @@
 import {canon,antagonists} from './canon.js'
-import {weaponAttack,weapons,shieldBonus,cookingBonus,tameNeed,learned,skillLimit,canClimb} from './game.js'
+import {heroPower,healAmount,weaponAttack,weapons,shieldBonus,cookingBonus,tameNeed,learned,skillLimit,canClimb} from './game.js'
 import {lifePanel,progress,resetLife,selectSkill,allowed} from './life-view.js'
 import {skillMove,level,tiers} from './life.js'
 import {newTrip} from './fruit.js'
@@ -37,7 +37,7 @@ function revealPet(x){
  const result=tag(x.name+' · Tame '+petName(id))+'<div class="row" style="justify-content:center">'+die(x.roll)+'<b>Rolled '+x.roll+' · Needed '+x.tame.need+'+</b></div>'
  view.innerHTML='<section class="handoff redeemed">'+result+
  (x.tame.won?'<h2>Success · Pet of the Light</h2><div class="changePet">'+beast(id)+lightPet(id)+'</div><h2>'+lightNames[id]+'</h2><strong>'+petPower(id,1).name+'</strong><p>'+petDetail(id)+'</p>':
- '<h2>Missed</h2>'+beast(id)+'<p>'+(id<13?'The boss escaped.':'The creature resisted.')+' Your offerings were spent.</p>')+btn('acceptPet','Continue','gold')+'</section>'
+ '<h2>Missed</h2>'+beast(id)+'<p>'+(id<13?'The boss escaped.':'The creature resisted.')+(x.tame.spent?' Your offerings were spent.':'')+'</p>')+btn('acceptPet','Continue','gold')+'</section>'
  scrollTo(0,0)
 }
 function die(n){return '<span class="die" aria-label="Rolled '+n+'">'+Array.from({length:9},(_,i)=>'<i class="'+(['','4','08','048','0268','02468','023568'][n].includes(i)?'pip':'')+'"></i>').join('')+'</span>'}
@@ -131,7 +131,7 @@ function movie(feature){
    if(narration&&voiceOn&&g?.story)voice.play().catch(()=>{})
   }})
 }
-function help(){if(g?.chess)return show(line(tag('Auto Chess'),btn('close','Close ×'))+lessons('Auto Chess').map(x=>'<h3>'+x[0]+'</h3><p>'+x[3]+'</p>').join(''));show(line(tag('Field guide'),btn('close','Close ×'))+'<h2>Use items, then act.</h2><p>Bosses get tougher as you advance. The team still earns the listed bonus. After each monster victory, everyone can answer a different Bible question for a personal stat. Choose a life skill at each stop. In Wisdom, swap fruit to make a line of three.</p><p>Start with two regular cards. When your turn starts you get exactly one random meal or item. Use or give as many items as you own. Gear starts on Auto. Tap Gear to change weapons, a shield or a Fruit. Waiz and Levi can carry two weapons. Sarko and Levi can carry a shield. Meals last one wave. Items and skill cards resolve once. Choose the matching action for a skill card. After each hero action, draw a regular card if below four regular cards. Give for later transfers the selected item to your teammate’s hand with the Give button. Monster kills let the finisher improve Strike, Guard or max HP for this run. Capturing does not earn that bonus. Empty decks reshuffle.</p><p>Choose one hero. Computer heroes fill groups of fewer than four in cooperative play. Once every living hero acts, everyone readies. A skill rests for the hero’s next turn. Living partners activate the bonus printed on the card. Use skills back to back with different heroes in one wave for +1 damage, or +3 with linked partners. Sarko grants shields instead. Choose a living portrait for support. Stew, balm and shield tonic go to that target before your action. Sarko and Naomi also block with their defense while healing. Shields absorb damage before bonus hearts and health. You can hold 8 shields.</p><p>Every action rolls a die. A six grants one shield on Strike, Guard or Skill. Dodge uses the roll to evade instead. Arrows point from attacker to target. A selected card highlights its required move. Green dice evade. A braced enemy reduces ordinary Strikes by 3, to a minimum of 1, and counters them for 2 extra damage. Guard against a brace, fully block or dodge to earn +3 on the next hit in Campaign, Challenge or Survival. A Strike spends a mark for +2 and bypasses a brace.</p><p><b>Strike</b> uses ATK plus weapon mastery. <b>Guard</b> blocks DEF and deals 1. <b>Dodge</b> rolls a die against your threshold. Success deals 3 and avoids the attack, failure deals 1. Defeating an enemy cancels its move. United Stand blocks 3 extra and adds 2 to a Guard counter once a wave with two living teammates.</p><p><b>Survival</b> carries health forward. Four regular waves, then a boss every fifth wave. Vote for a boss to win its team bonus. The front enemy attacks, gaining 1 damage per two waiting monsters up to 3. Bosses gain 1 damage at half health. Stalling increases damage. Boss victories revive and heal half maximum health, rounded up, and give each hero a reward. When the team can safely win with normal strikes, Challenge skips ten floors without rewards and ends ranked scoring.</p><p><b>Pets</b> Tame instead of attacking in Survival and Campaign. Offer every item and meal. At half health the target drops by one, at a quarter by two (minimum 2). A failed roll triggers the monster’s attack. Only the highest damage dealer can roll after a boss falls, starting at 5+. Beast Taming lowers the roll at levels 1 and 4. Cooking adds one temporary heart per level to stew up to six extra. First to reach tied damage wins. Catch a second pet and release one. Pets act before you. Specials rest for two of your own turns.</p><p><b>Campaign</b> is an online adventure for 1–8. Clear five chapters together. Learn a second active skill in the Hidden Garden and a third during Grace. Carry the whole team into Survival. Only a boss victory revives fallen heroes. Vote twice to choose your route. The first voter breaks ties. Only a full party knockout loses the fight. Finish in one session. Leaving closes the table.</p><p><b>Duel</b> pits two chosen heroes against each other. Guard or Dodge protects against the next turn. Player two starts with 2 shields. From turn 20, both lose 2 HP every two turns. Last standing wins.</p>'+btn('movie','Learn to play','gold'))}
+function help(){if(g?.chess)return show(line(tag('Auto Chess'),btn('close','Close ×'))+lessons('Auto Chess').map(x=>'<h3>'+x[0]+'</h3><p>'+x[3]+'</p>').join(''));show(line(tag('Field guide'),btn('close','Close ×'))+'<h2>Use items, then act.</h2><p>Bosses get tougher as you advance. The team still earns the listed bonus. After each monster victory, everyone can answer a different Bible question for a personal stat. Choose a life skill at each stop. In Wisdom, swap fruit to make a line of three.</p><p>Start with two regular cards. When your turn starts you get exactly one random meal or item. Use or give as many items as you own. Gear starts on Auto. Tap Gear to change weapons, a shield or a Fruit. Waiz and Levi can carry two weapons. Sarko and Levi can carry a shield. Meals last one wave. Items and skill cards resolve once. Choose the matching action for a skill card. After each hero action, draw a regular card if below four regular cards. Give for later transfers the selected item to your teammate’s hand with the Give button. Monster kills let the finisher improve Strike, Guard or max HP for this run. Capturing does not earn that bonus. Empty decks reshuffle.</p><p>Choose one hero. Computer heroes fill groups of fewer than four in cooperative play. Once every living hero acts, everyone readies. A skill rests for the hero’s next turn. Damaging skills add your extra Attack, including weapons. Every 5 maximum HP above 10 adds 1 healing for the healer and the recipient. Self-heals count once. Living partners activate the bonus printed on the card. Use skills back to back with different heroes in one wave for +1 damage, or +3 with linked partners. Sarko grants shields instead. Choose a living portrait for support. Stew, balm and shield tonic go to that target before your action. Sarko and Naomi also block with their defense while healing. Shields absorb damage before bonus hearts and health. You can hold 8 shields.</p><p>Every action rolls a die. A six grants one shield on Strike, Guard or Skill. Dodge uses the roll to evade instead. Arrows point from attacker to target. A selected card highlights its required move. Green dice evade. A braced enemy reduces ordinary Strikes by 3, to a minimum of 1, and counters them for 2 extra damage. Guard against a brace, fully block or dodge to earn +3 on the next hit in Campaign, Challenge or Survival. A Strike spends a mark for +2 and bypasses a brace.</p><p><b>Strike</b> uses ATK plus weapon mastery. <b>Guard</b> blocks DEF and deals 1. <b>Dodge</b> rolls a die against your threshold. Success deals 3 and avoids the attack, failure deals 1. Defeating an enemy cancels its move. United Stand blocks 3 extra and adds 2 to a Guard counter once a wave with two living teammates.</p><p><b>Survival</b> carries health forward. Four regular waves, then a boss every fifth wave. Vote for a boss to win its team bonus. The front enemy attacks, gaining 1 damage per two waiting monsters up to 3. Bosses gain 1 damage at half health. Stalling increases damage. Boss victories revive and heal half maximum health, rounded up, and give each hero a reward. When the team can safely win with normal strikes, Challenge skips ten floors without rewards and ends ranked scoring.</p><p><b>Pets</b> Tame instead of attacking in Survival and Campaign. Roll with an empty bag or spend all remaining meals and items. At half health the target drops by one, at a quarter by two (minimum 2). A failed roll triggers the monster’s attack. Only the highest damage dealer can roll after a boss falls, starting at 5+. Beast Taming lowers the roll at levels 1 and 4. Cooking adds one temporary heart per level to stew up to six extra. First to reach tied damage wins. Catch a second pet and release one. Pets act before you. Specials rest for two of your own turns.</p><p><b>Campaign</b> is an online adventure for 1–8. Clear five chapters together. Learn a second active skill in the Hidden Garden and a third during Grace. Carry the whole team into Survival. Only a boss victory revives fallen heroes. Vote twice to choose your route. The first voter breaks ties. Only a full party knockout loses the fight. Finish in one session. Leaving closes the table.</p><p><b>Duel</b> pits two chosen heroes against each other. Guard or Dodge protects against the next turn. Player two starts with 2 shields. From turn 20, both lose 2 HP every two turns. Last standing wins.</p>'+btn('movie','Learn to play','gold'))}
 async function api(op,data={}){
 let r=await fetch('api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,nickname,id:room?.id,token:room?.token,...data}),signal:AbortSignal.timeout(9000)})
 let result=await r.json();if(!r.ok)throw Object.assign(new Error(result.error),{status:r.status});return result}
@@ -289,12 +289,12 @@ return '<div class="odds">'+[1,2,3,4,5,6].map(n=>'<span class="'+(guaranteed||n>
 }
 function skillPreview(h,e,f){
 let x=g.party[ally],link=canLink(g,h),marked=e.mark||h.hand[card]===21
-let p=power(h.id,link,marked,h.active),attack=p.hit,hp=p.hp+Number(f===12),sh=p.shield
+let p=heroPower(g,h,x,marked,h.active,h.hand[card]),attack=p.hit,hp=p.hp+Number(f===12),sh=p.shield
 let boost=combo(g,h)
 if(attack)attack+=boost;else sh+=boost
 let bits=[]
 if(attack)bits.push('Hit '+(attack+Number(f===13)+(e.open?3:0)))
-let roomHP=Math.max(0,x.max-x.hp-(h.hand[card]===18?4:h.hand[card]===17?2:0))
+let roomHP=Math.max(0,x.max-x.hp-healAmount(h,x,h.hand[card]===18?4:h.hand[card]===17?2:0))
 if(hp)bits.push(!roomHP?'Full HP':'+'+Math.min(hp,roomHP)+' ♥ '+x.name)
 if(p.block)bits.push('Block '+p.block)
 if(sh)bits.push('+'+Math.min(sh,8-x.shield)+' shield '+x.name)
@@ -324,7 +324,7 @@ return petSkill(id)+'<b>'+q.name+'</b> · '+petDetail(id)
 if(p)out+='<section class="pet">'+lightPet(p.id)+'<div>'+tag(lightNames[p.id]+' · Pet of the Light')+info(p.id,p.level)+'<div class="row">'+btn('pet:Pet','Bite 1','',h.petTurn===g.turn)+btn('pet:PetSkill',petSkill(p.id)+(h.petCooldown?'Rest · '+(h.petTurn===g.turn?h.petCooldown-1:h.petCooldown):petPower(p.id,1).name),'gold',h.petTurn===g.turn||h.petCooldown>0)+'</div></div></section>'
 if(Number.isInteger(id)){
 let lv=1
-out+='<section class="pet">'+beast(id)+'<div>'+tag('Tame '+petName(id)+' • '+tameNeed(id,g.foe.hp,g.foe.max,ranks().taming)+'+ · instead of attacking')+info(id,lv)+'<small>'+(items.length?'Spend all, even on a miss • '+items.length+(items.length===1?' card':' cards')+' · miss and they attack':'Need an item or meal')+'</small><div class="row">'+btn('tame:1','🎲 Tame','gold',!items.length)+'</div></div></section>'
+out+='<section class="pet">'+beast(id)+'<div>'+tag('Tame '+petName(id)+' • '+tameNeed(id,g.foe.hp,g.foe.max,ranks().taming)+'+ · instead of attacking')+info(id,lv)+'<small>'+(items.length?'Spend all, even on a miss • '+items.length+(items.length===1?' card':' cards')+' · miss and they attack':'No food needed. If you miss, they attack.')+'</small><div class="row">'+btn('tame:1','🎲 Tame','gold')+'</div></div></section>'
 }
 return out}
 function turnBanner(){
@@ -417,7 +417,7 @@ function ranks(){
  const xp=progress(lifeSlot()).xp
  return {taming:Math.min(6,level(xp[6])),cooking:Math.min(6,level(xp[1]))}
 }
-const detail=v=>v===17?'Heal 2 · +'+(3+cookingBonus(ranks().cooking))+' temporary hearts':cards[v][2]
+const detail=v=>v===17?'Base heal 2 · +'+(3+cookingBonus(ranks().cooking))+' temporary hearts':cards[v][2]
 function equipment(){
  const h=g.party[index],c=canon[h.id],bag=[...(h.packGear||[]),...h.hand.filter(v=>v<17)]
  const row=(name,v)=>'<p>'+name+' · '+(v>=0?cards[v][0]+'<small>'+detail(v)+'</small>':'Empty')+'</p>'
@@ -448,9 +448,14 @@ function quickChoice(kind,j=-1){
  let body=''
  const friends=g.party.filter(x=>x.hp&&(!give||x!==h)&&(!g.duel||x===h))
  if(skill){
-  const p=power(h.id,canLink(g,h),g.duel?g.party[1-index].mark:g.foe.mark,cast)
-  body='<p>'+skills[h.id][cast??0][1]+'</p><small>Cooldown after use · 1 turn</small>'
-  body+=!g.duel&&(p.hp||p.shield||h.fruit===12)?tag('Choose a target')+friends.map(x=>btn('cast:'+x.slot+'-'+cast,(x===h?'Self · ':'')+x.name+' ♥ '+x.hp+'/'+x.max+' · Shield '+x.shield,'wide')).join(''):btn('cast:'+index+'-'+cast,'Use '+title,'gold wide')
+  const enemy=g.duel?g.party[1-index]:g.foe
+  const p=heroPower(g,h,h,enemy.mark,cast)
+  const healLine=x=>{
+   const amount=heroPower(g,h,x,enemy.mark,cast).hp+Number(h.fruit===12)
+   return amount?' · Heal '+Math.min(amount,x.max-x.hp)+' HP':''
+  }
+  body='<p>'+[p.hit&&'Hit '+(p.hit+combo(g,h)+Number(h.fruit===13)+(enemy.open?3:0)),p.hp&&'Heal '+p.hp+' on self',p.shield&&'Shield '+p.shield,p.self&&'Self shield '+p.self,p.block&&'Block '+p.block,p.mark&&'Mark',p.pierce&&'Pierce'].filter(Boolean).join(' · ')+'</p><small>Cooldown after use · 1 turn</small>'
+  body+=!g.duel&&(p.hp||p.shield||h.fruit===12)?tag('Choose a target')+friends.map(x=>btn('cast:'+x.slot+'-'+cast,(x===h?'Self · ':'')+x.name+' ♥ '+x.hp+'/'+x.max+' · Shield '+x.shield+healLine(x),'wide')).join(''):btn('cast:'+index+'-'+cast,'Use '+title,'gold wide')
  }else if(!friends.length)body='<p>No standing teammate to receive an item.</p>'
  else if(j<0){
   body=supplyList(h,(v,i,n)=>offering(v)?btn('supplyPick:'+kind+'-'+i,itemPic(v)+cards[v][0]+' ×'+n+'<small>'+detail(v)+'</small>','wide'):'')
@@ -460,7 +465,7 @@ function quickChoice(kind,j=-1){
   if(!offering(v))return
   body=tag(cards[v][0])+friends.map(x=>{
    const full=!give&&(v===18&&x.hp>=x.max||v===19&&x.shield>=8)
-   return btn('sendItem:'+kind+'-'+j+'-'+x.slot,(give?'Give to ':'Use on ')+x.name+' ♥ '+x.hp+'/'+x.max+' · Shield '+x.shield+(full?' · Full':''),'wide',full)
+   return btn('sendItem:'+kind+'-'+j+'-'+x.slot,(give?'Give to ':'Use on ')+x.name+' ♥ '+x.hp+'/'+x.max+' · Shield '+x.shield+(!give&&v!==19?' · Heal '+Math.min(x.max-x.hp,healAmount(h,x,v===17?2:4)):'')+(full?' · Full':''),'wide',full)
   }).join('')+btn('quick:'+kind,'Back','bare')
  }
  drawer='quick'
@@ -517,8 +522,8 @@ function readPage(n,listen=false,only=false){
  const list=pages(g),[,title,words,speaker,lineText,frame,file]=list[n]
  drawer='story'
  show('<section class="pocketSheet">'+line(tag('Journey Toward the Light · '+(n+1)+' / '+list.length),btn('close','Skip'))+
- '<div class="storyPlate sceneCard"><i class="plate" style="--plate:url('+storyArt(frame)+'?v=canon);--col:'+frame%3*50+'%;--row:'+Math.floor(frame%9/3)*50+'%"></i><h2>'+title+'</h2></div>'+
- '<p style="max-width:48ch;font-size:clamp(16px,2.1svh,20px)">'+words+'</p><div class="line">'+speakerArt(speaker)+tag(speaker)+btn('listenPage:'+n,'▶ Listen')+(voiceOn?btn('quiet:'+n,'Mute'):'')+'</div><p style="max-width:48ch;color:#ffe1a3">“'+lineText+'”</p>'+
+ '<div class="storyPlate sceneCard'+(frame<2?' stormOrigin':'')+'"><i class="plate" style="--plate:url('+storyArt(frame)+'?v=canon);--col:'+frame%3*50+'%;--row:'+Math.floor(frame%9/3)*50+'%"></i><h2>'+title+'</h2></div>'+
+ '<p style="max-width:48ch;font-size:clamp(16px,2.1svh,20px)">'+words+'</p><div class="line">'+(frame===0?'<span class="stormFace" role="img" aria-label="Sarko"></span>':speakerArt(speaker))+tag(speaker)+btn('listenPage:'+n,'▶ Listen')+(voiceOn?btn('quiet:'+n,'Mute'):'')+'</div><p style="max-width:48ch;color:#ffe1a3">“'+lineText+'”</p>'+
  '<div class="line">'+btn('read:'+(n-1),'Back','',!n)+(n+1<list.length?btn('read:'+(n+1),'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
  panel.scrollTop=0
  if(voiceOn||listen)playPage(n,words,file,n+1<list.length,only)
@@ -579,7 +584,7 @@ if(!g.end&&(g.growth||g.release||g.bossOffer)){
 let options
 if(g.growth)options='<h2>'+h.name+' · Choose a bonus for this run</h2><div class="growth">'+['+1 Attack · Strike','+1 Defense · Guard','+3 Health'].map((label,i)=>btn('grow:'+i,gem([0,1,4][i])+label,'',!mine)).join('')+'</div>'
 else if(g.release)options='<h2>Keep one pet</h2><p>The other pet will be released.</p><div class="columns">'+[h.pet.id,g.release.id].map((id,i)=>btn('release:'+i,lightPet(id)+'Keep '+lightNames[id]+' · '+petPower(id,1).name,'petChoice',!mine)).join('')+'</div>'
-else {const rollNeed=tameNeed(e.id,e.hp,e.max,ranks().taming);options='<div class="bossRoll">'+beast(e.id)+'<div>'+tag('Top damage · '+seat+' · '+g.bossOffer.damage)+'<h2>Tame '+e.name+'?</h2>'+Array.from({length:7-rollNeed},(_,i)=>die(rollNeed+i)).join('')+'<p>Roll '+(rollNeed===5?'5 or 6':rollNeed+'+')+' to tame · '+(7-rollNeed)+' in 6 chance. One attempt costs all meals and items, even on a miss.</p>'+(mine&&!h.hand.some(offering)?tag('No meals or items left'):'')+btn('tame:1','🎲 Roll for boss','gold',!mine||!h.hand.some(offering))+btn('tame:-1','Pass','',!mine)+'</div></div>'}
+else {const rollNeed=tameNeed(e.id,e.hp,e.max,ranks().taming);options='<div class="bossRoll">'+beast(e.id)+'<div>'+tag('Top damage · '+seat+' · '+g.bossOffer.damage)+'<h2>Tame '+e.name+'?</h2>'+Array.from({length:7-rollNeed},(_,i)=>die(rollNeed+i)).join('')+'<p>Roll '+(rollNeed===5?'5 or 6':rollNeed+'+')+' to tame · '+(7-rollNeed)+' in 6 chance.</p>'+(mine?tag(h.hand.some(offering)?'Uses all meals and items, even on a miss.':'No food needed. One free attempt.'):'')+btn('tame:1','🎲 Roll for boss','gold',!mine)+btn('tame:-1','Pass','',!mine)+'</div></div>'}
 view.innerHTML=top+turnBanner()+box(options)+recent+log();return
 }
 if(g.story&&!g.end){
@@ -817,7 +822,7 @@ case 'card':giving=false;card=card===i?-1:i
 if(!g.duel&&[17,18].includes(g.party[index].hand[card])&&g.party[ally].hp===g.party[ally].max)ally=g.party.filter(x=>x.hp).sort((x,y)=>(y.max-y.hp)-(x.max-x.hp))[0].slot
 battle();break
 case 'target':case 'bible':case 'gather':case 'vote':case 'grow':case 'release':case 'pet':case 'tame':{
-if(op==='tame'&&i!==-1&&!confirm('Spend every meal and item in hand, even on a failed roll?'))break
+if(op==='tame'&&i!==-1&&g.party[index].hand.some(offering)&&!confirm('Spend every meal and item in hand, even on a failed roll?'))break
 let action={...ranks(),number:g.quiz?.number,answered:g.quiz?.chosen!=null,seat:index,ally:index,card:op==='pet'?-1:i,action:op==='target'?'Target':op==='bible'?'Bible':op==='gather'?'Gather':op==='tame'?'Tame':op==='vote'?'Vote':op==='grow'?'Grow':op==='release'?'Release':arg}
 if(online)await transact('play',{rev:room.rev,action});else if(act(g,action))update(g)
 scrollTo(0,0);break}

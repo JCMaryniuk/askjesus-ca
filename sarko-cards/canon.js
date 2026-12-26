@@ -2,7 +2,7 @@
 // Use the matching firstlight-faces portrait for every new illustration.
 // Activity tools never replace a hero's signature gear in the design.
 export const canon=Object.freeze([
- ['Sarko','Shepherd','Golden lion with a full russet mane. White dove marks on forehead and right paw. Ivory plate, gold trim, blue cloak and a dove on his shield.','Shepherd’s sword',1,'Sarko’s dove shield'],
+ ['Sarko','Shepherd','In the storm he is a slight young lion in a plain tunic. He wakes in First Light as a strong golden lion with a full russet mane. The white dove appears only on his forehead when he wakes. No mark in the storm or on his paws. Ivory plate, gold trim, blue cloak and a dove on his shield.','Shepherd’s sword',1,'Sarko’s dove shield'],
  ['Waiz','Evangelist','Gray wolf with a cream muzzle and amber eyes. Navy scarf and dark steel armor with gold trim. Two separate katanas.','Katana',2],
  ['Diago','Teacher','Brown grizzly with a lighter muzzle and heavy dark bronze armor. Carries one greatsword in both paws.','Greatsword',1],
  ['Isaac','Guardian','Gray rhino with an ivory horn. Royal blue plate with gold edging and a gold star at the shoulder.','Warhammer',1],

@@ -983,3 +983,6 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
  .storyPlate .plate{animation:storyReveal 1s ease-out}
  @keyframes storyReveal{from{opacity:.35}to{opacity:1}}
 }
+.storyPlate.stormOrigin{aspect-ratio:2}
+.storyPlate.stormOrigin .plate{width:101%;aspect-ratio:2;background-size:cover;background-position:center top}
+.stormFace{display:inline-block;width:44px;height:44px;border:1px solid #e4bb6b;border-radius:50%;background:url(unmarked.webp?v=canon) 50% 17% / 440% auto}

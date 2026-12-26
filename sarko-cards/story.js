@@ -1,8 +1,8 @@
 // Original dramatization for the card campaign, in encounter order.
 const road=[
 [
- ["Rescue", "The storm", "Rain struck the roof so hard that Sarko could feel it in his teeth. He was back at the flood, watching a small paw slip from the bank. Other lions ran. He stood still. Then he woke with a start.", "Sarko", "Where am I? The storm... I thought the water would never end.", "opening-wake-0.mp3"],
- ["Hall", "Chadash Adamah", "He heard the sound of leaves brushing wood. No water. No shouting. A white-gold shield waited beside his bed. The dove on its face matched the light on his forehead and right paw.", "Waiz", "For now, yes. You are in First Light, in Chadash Adamah—the New Earth. Take a breath. You are safe here.", "opening-wake-8.mp3"],
+ ["Rescue", "The storm", "Rain struck the roof so hard that Sarko could feel it in his teeth. He was back at the flood, watching a small paw slip from the bank. Other lions ran. He reached for it, but the current swept him away. Then he woke with a start.", "Sarko", "Where am I? The storm... I thought the water would never end.", "opening-wake-0.mp3"],
+ ["Hall", "Chadash Adamah", "Leaves brushed the window. Sarko sat up. His shoulders felt wider, his paws stronger. He was wearing armour. A white-gold shield waited beside his bed. In its polished rim he saw his reflection. A white dove shone on his forehead.", "Waiz", "For now, yes. You are in First Light, in Chadash Adamah—the New Earth. Take a breath. You are safe here.", "opening-wake-8.mp3"],
  ["Earth", "The eastern gate", "Past the last houses, a grizzly planted his greatsword in the path. A growl rose from the grass. Sarko lifted the shield in front of his face.", "Diago", "I am Diago. Teacher class. You are the new Shepherd.", "opening-meetDiago-2.mp3"]
 ],
 [
@@ -65,5 +65,5 @@ export const storyFiles=[...new Set([...road.flat().map(p=>p[5]),...skillVoices.
 // The flood and Diago's training are Sarko's memories, regardless of player hero.
 // The Apostle uses the blue-caped Levi illustration on the later sheet.
 export function storyArt(frame){
- return frame<5?'sarko-origin.webp':'chapter'+(1+Math.floor(frame/9))+'.webp'
+ return frame===0?'unmarked.webp':frame===1?'awakened.webp':frame<5?'sarko-origin.webp':'chapter'+(1+Math.floor(frame/9))+'.webp'
 }
