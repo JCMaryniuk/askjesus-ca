@@ -1,7 +1,8 @@
+import {activeCamp,rankOf,leader,cache,catchTier,fish,grades,recipe,attackBoost,guardBoost,fruitRank,setTraining} from './camp.js'
 import {canon,antagonists} from './canon.js'
 import {dungeons,survivalCycle,heroPower,healAmount,weaponAttack,weapons,shieldBonus,cookingBonus,tameNeed,learned,skillLimit,canClimb} from './game.js'
 import {lifePanel,progress,resetLife,selectSkill,allowed} from './life-view.js'
-import {skillMove,level,tiers} from './life.js'
+import {skillMove,level,tiers,SKILLS} from './life.js'
 import {newTrip} from './fruit.js'
 import {pages,skillVoices,storyArt,encounters,narrationKey} from './story.js'
 import {showFilm,films} from './trailers.js?v=training44'
@@ -490,6 +491,7 @@ async function sendLife(code,trace){
  const t=currentTrip()
  if(busy||!t)return
  if(code>=300&&!allowed(lifeSlot(),code))return
+ const camp=t.camp
  if(page==='life'){
   if(code===-1)return openLife()
   if(skillMove(t,code,mixFruit,trace))showLife()
@@ -498,6 +500,7 @@ async function sendLife(code,trace){
   const action={action:'Gather',seat:index,ally:index,card:code,trace}
   if(online)await transact('play',{rev:room.rev,action})
   else if(act(g,action))update(g)
+  if(camp&&code===6&&!g.trip&&g.seat===index&&!g.end)teamCamp()
  }
 }
 document.addEventListener('lifeSubmit',e=>sendLife(7,e.detail))
@@ -538,12 +541,59 @@ let drawer='',drawerContent={}
 // Only submit after a specific item and recipient (or a skill) are confirmed.
 function ranks(){
  const xp=progress(lifeSlot()).xp
- return {taming:Math.min(6,level(xp[6])),cooking:Math.min(6,level(xp[1]))}
+ return {taming:Math.min(6,Math.max(level(xp[6]),g&&activeCamp(g)?rankOf(leader(g,6),6):0)),cooking:Math.min(6,level(xp[1]))}
 }
 const detail=v=>v===17?'Base heal 2 · +'+(3+cookingBonus(ranks().cooking))+' temporary hearts':cards[v][2]
+function cacheScene(c,canOpen){
+ const barrier=c.skill===2?
+  '<path fill="#4a2c1a" stroke="#28180e" stroke-width="3" d="M15 82L46 68L73 30L83 36L70 60L169 24L180 50L91 78L129 89L119 100L68 90L25 107Z"/><path d="M29 86L161 38M76 79L166 48M48 84L109 63" stroke="#ae6d39" stroke-width="4"/><ellipse cx="174" cy="37" rx="11" ry="15" transform="rotate(-22 174 37)" fill="#e2ae6e" stroke="#66381d" stroke-width="4"/><path d="M18 89L63 69L78 43M110 49L154 34" stroke="#84ac40" stroke-width="6"/><path d="M58 62Q27 60 29 36Q54 31 58 62M71 54Q71 25 103 28Q96 52 71 54" fill="#7dc959"/>':
+  '<path fill="#364764" stroke="#192342" stroke-width="3" d="M19 96L29 64L60 56L78 30L123 24L149 63L168 61L189 91L148 103L92 95Z"/><path fill="#8496a8" d="M60 56L78 30L123 24L103 49ZM29 64L60 56L74 70L49 76ZM135 73L168 61L189 91L160 83Z"/><path fill="#526587" d="M60 56L103 49L89 95L74 70ZM123 24L149 63L128 76L103 49ZM19 96L29 64L49 76L60 94Z"/><path d="M93 28L109 41L101 49L119 61L103 76M36 65L58 61" fill="none" stroke="#e2ebff" stroke-width="2"/>'
+ return '<svg class="cacheScene" viewBox="0 0 200 110" aria-hidden="true"><ellipse cx="100" cy="92" rx="78" ry="11" fill="#02081599"/><g fill="#87421c" stroke="#ffc55d" stroke-width="4"><rect x="54" y="52" rx="5" width="92" height="39"/><path d="M53 53V41Q53 24 70 24H130Q147 24 147 41V53Z" transform="translate(0 '+(c.open?-17:0)+')"/><path d="M69 25V90M131 25V90M55 60H145"/><rect x="93" y="49" width="14" height="18" fill="#392415" rx="3"/></g>'+
+ (c.open||canOpen?'<g fill="#fff9a0"><path d="M100 12L104 26L117 31L104 35L100 50L96 35L83 31L96 26ZM38 42L41 50L48 52L41 55L38 62L35 55L28 52L35 50ZM155 24L158 33L166 36L158 38L155 48L152 38L144 36L152 33Z"/></g>':barrier)+'</svg>'
+}
+function teamCamp(){
+ const h=g.party[index],chest=cache(g),chef=leader(g,1),tier=catchTier(h)
+ const action=(code,seat,label,style='',disabled=false)=>btn('campDo:'+code+'-'+seat,label,style,disabled)
+ const roster=g.party.slice(0,g.people)
+ const trained=rankOf(chest.helper,chest.skill)>=chest.need
+ const obstacle=chest.skill===2?'Fallen cedar':'Rockslide'
+ const partners=SKILLS.map((name,i)=>{
+  const lead=leader(g,i)
+  const best=rankOf(lead,i)
+  const help=['Better fish at 3, 6 and 9','Stronger meals at 3, 6 and 9','Clear fallen trees','Break rock barriers','Upgrade chest loot at 3','More fruit choices at 3 and 6','Improve team taming at 1 and 4'][i]
+  return '<div><b>'+name+'</b><small>'+(best?lead.name+' · Lv '+best:'Beginner')+'</small><small>'+help+'</small></div>'
+ }).join('')
+ const recipients=(code,meal)=>'<div class="campChoices">'+g.party.map(x=>{
+  const old=meal?x.meal?'Replaces meal':'':x.fruit>=0?'Replaces '+fruit[x.fruit-8]:'Empty slot'
+  return action(code,x.slot,(meal?'Serve ':'Equip ')+x.name+'<small>'+x.hp+'/'+x.max+' HP · '+(old||'No meal')+'</small>','',!x.hp)
+ }).join('')+'</div>'
+ const treasure=chest.options.map(id=>{
+  const title=grades[chest.quality]+' '+fruit[id-8]
+  return '<div class="campLoot">'+itemPic(id)+'<b>'+title+'</b><small>'+cards[id][2]+' · +'+chest.quality+' attack while equipped</small></div>'+recipients(id,false)
+ }).join('')
+ const barrier='<section class="cache '+(chest.skill===2?'wood':'stone')+'">'+cacheScene(chest,trained)+'<h3>'+obstacle+' · Secret chest</h3><p>'+SKILLS[chest.skill]+' '+chest.need+' required · '+chest.helper.name+' Lv '+rankOf(chest.helper,chest.skill)+'</p>'+
+ (chest.open?'<b>Chest opened this wave</b>':trained?'<p>'+chest.helper.name+' can clear the way. Choose one fruit and its wearer. Old gear stays in the bag.</p>'+treasure:'<b>Blocked · Train '+SKILLS[chest.skill]+' or return to battle.</b>')+'</section>'
+ const basket=(g.basket||[]).map(({tier,owner},i)=>{
+  const holder=g.party[owner],need=tier*3,ready=rankOf(holder,1)>=need,plain=rankOf(chef,1)<need
+  const meal=recipe(plain?0:tier,plain?null:holder)
+  const better=rankOf(chef,1)>rankOf(holder,1)
+  const send=!plain&&better?action(100+i,chef.slot,'Give to '+chef.name+' · Best cook Lv '+rankOf(chef,1),'gold'):''
+  const others=roster.filter(x=>x.slot!==owner&&x.hp&&rankOf(x,1)>=need&&(!better||x!==chef)).map(x=>action(100+i,x.slot,'Give to '+x.name+' · Lv '+rankOf(x,1))).join('')
+  return '<section><h3>'+fish[tier]+' · '+holder.name+'</h3><p>Cooking '+need+' required · '+holder.name+' Lv '+rankOf(holder,1)+'</p>'+send+others+
+   (ready||plain?'<p>'+(plain?'No trained cook yet. Grill a simple portion':'Cook and serve')+' · Heal '+meal.hp+' HP · +'+meal.atk+' ATK · +'+meal.def+' DEF for '+meal.turns+' actions.</p>'+recipients((plain?300:200)+i,true):'')+'</section>'
+ }).join('')
+ const practice=[0,1,2,3].map(k=>action(k,index,(k===0?'Catch '+fish[tier]:'Train '+SKILLS[k])+'<small>Lv '+rankOf(h,k)+(h.practiced?.[k]===g.w?' · Done':'')+'</small>','',h.practiced?.[k]===g.w||k===0&&g.basket?.length>=16)).join('')
+ show('<section class="pocketSheet camp">'+line(tag('Team camp · '+h.name),btn('close','Battle ×'))+
+ (g.campNote?'<p role="status">'+g.campNote+'</p>':'')+
+ '<small>Optional · Your turn stays open. Train each camp skill once per wave. Your best specialist helps the whole party.</small>'+
+ '<div class="campChoices">'+practice+'</div><details><summary>Team specialists</summary><div class="campChoices">'+partners+'</div></details>'+
+ (basket?'<h3>Shared catch · '+g.basket.length+'</h3><small>Pass fish to a cook or serve anyone. A new meal replaces the previous bonus.</small>'+basket:'<p>Fish here or at a life skill stop. Anyone can use the shared catch.</p>')+barrier+'</section>')
+ drawer='camp'
+ panel.scrollTop=0
+}
 function equipment(){
  const h=g.party[index],c=canon[h.id],bag=[...(h.packGear||[]),...h.hand.filter(v=>v<17)]
- const row=(name,v)=>'<p data-worn="'+v+'">'+name+' · '+(v>=0?cards[v][0]+'<small>'+detail(v)+'</small>':'Empty')+'</p>'
+ const row=(name,v)=>'<p data-worn="'+v+'">'+name+' · '+(v>=0?cards[v][0]+(fruitRank(h,v)?' · '+grades[fruitRank(h,v)]+' +'+fruitRank(h,v)+' ATK':'')+'<small>'+detail(v)+'</small>':'Empty')+'</p>'
  const swap=(v,slot,name)=>btn('equip:'+(slot*32+v),name)
  drawer='equipment'
  show('<section class="pocketSheet">'+line(tag(h.name+' · Gear'),btn('close','Done'))+
@@ -552,7 +602,7 @@ function equipment(){
  tag('Strike +'+weaponAttack(h)+' · Guard +'+shieldBonus(h))+
  weapons(h).map((v,i)=>row(i?'Second weapon':'Weapon',v)).join('')+(c.shield?row('Shield',h.guardItem):'')+row('Fruit of the Spirit',h.fruit)+
  (h.found?.length?tag('Last find · '+h.found.map(v=>cards[v][0]).join(' · ')):'')+
- '<h3>Bag & hand</h3>'+([...new Set(bag)].map(v=>'<div class="gearRow">'+itemPic(v)+'<b>'+cards[v][0]+' ×'+bag.filter(n=>n===v).length+'<small>'+detail(v)+'</small></b>'+
+ '<h3>Bag & hand</h3>'+([...new Set(bag)].map(v=>'<div class="gearRow">'+itemPic(v)+'<b>'+cards[v][0]+(fruitRank(h,v)?' · '+grades[fruitRank(h,v)]+' +'+fruitRank(h,v)+' ATK':'')+' ×'+bag.filter(n=>n===v).length+'<small>'+detail(v)+'</small></b>'+
  (v<8?swap(v,0,c.slots===2?'Main':'Equip')+(c.slots===2?swap(v,1,'2nd'):''):swap(v,v>=24?2:3,'Equip'))+'</div>').join('')||'<p>Find gear after battle.</p>')+
  '<details><summary>All nine Fruits of the Spirit</summary>'+fruit.map((_,i)=>row(i+1,i+8)).join('')+'</details></section>')
 }
@@ -804,7 +854,7 @@ let warning=g.duel?'<p>Opponent defense • '+(e.block===99?'Evade':e.block)+'</
 let enemy='<section class="box encounter"><div class="enemy">'+(g.duel?pic(e.id):beast(e.id))+'<div>'+tag(g.duel?'Opponent':g.isBoss?'Guardian':'Monster')+'<h3>'+e.name+'</h3><div class="bar"><div style="width:'+100*e.hp/e.max+'%"></div></div><b>♥ '+e.hp+' / '+e.max+'</b> '+(e.shield?'⛨ '+e.shield:'')+(e.mark?' ✦ Marked':'')+'</div></div>'+(e.open?'<b class="goldtxt">✦ Opening • next hit +3</b>':e.braced?'<b class="goldtxt">⛨ Braced • Guard for +3 next hit</b>':'')+warning+(g.isBoss?'<p class="goldtxt">Victory · '+blessing(e.id,e.scale)+' for everyone</p>':g.mode==='Survival'&&g.w%5===4?'<p>Vote for the next boss after this wave</p>':'')+'</section>'
 let hint=mine&&g.supplyId!=null?tag('Drew '+cards[g.supplyId][0]+(g.duel?'':' · Use or give')):''
 let selected=h.hand[card],need=requiredAction(selected),fruitId=selected>=8&&selected<17?selected:h.fruit
-let strike=b[2]+(h.atk||0)+(g.story?.smith||g.expedition?.smith||0)+weaponAttack(h,selected)+(selected===20?3:0)
+let strike=b[2]+attackBoost(h,fruitId)+(h.atk||0)+(g.story?.smith||g.expedition?.smith||0)+weaponAttack(h,selected)+(selected===20?3:0)
 let mark=e.mark||selected===21
 if(h.id===2&&mark||h.id===7&&e.hp*2<=e.max)strike+=canLink(g,h)?2:1
 strike=Math.max(1,strike-(e.braced&&!e.open&&!mark?3:0))+(e.open?3:0)+(mark?2:0)
@@ -819,7 +869,7 @@ let choices=mine?tag(selected==null?'Optional card':cards[selected][0]+' selecte
 (aid?btn('supply',itemPic(selected)+(giving?' ⇄ Give to ':' Use on ')+recipient.name,'gold',ineffective):'')+
 (g.united&&g.party.filter(x=>x.hp).length>1?'<p><label><input style="width:auto" type="checkbox" id="united" '+(united?'checked':'')+'> United Stand • block 3 more, Guard +2 damage, once this wave</label></p>':'')+
 (ineffective?'<p class="goldtxt">'+recipient.name+' is full. Change target or tap the card to deselect.</p>':''):''
-const movesBar=mine?'<div class="actions">'+['Strike','Guard','Dodge','Skill'].map((a,i)=>btn(i===3&&card<0&&!united?'quick:skill':'action:'+a,(i===3?heroSkill(h.id,h.active):gem(i))+(i===3?'Skill · '+skills[h.id][h.active??0][0]:a)+'<small>'+['Hit '+strike+(e.braced&&!mark&&!e.open?' • Counter +2':''),'Block '+(b[3]+(h.def||0)+shieldBonus(h)+(h.id===3?(canLink(g,h)?2:1):0)+(g.story?.frost||g.expedition?.frost?1:0)+(fruitId===15?2:0)),dodgePreview(b[4]-(fruitId===16?1:0),selected===22),h.cd?'Cooldown · 1 turn':skillPreview(h,e,fruitId)][i]+'</small>',(need?need===a:i===0)?'gold':'',ineffective||i===3&&h.cd||need&&a!==need)).join('')+'</div>':'' 
+const movesBar=mine?'<div class="actions">'+['Strike','Guard','Dodge','Skill'].map((a,i)=>btn(i===3&&card<0&&!united?'quick:skill':'action:'+a,(i===3?heroSkill(h.id,h.active):gem(i))+(i===3?'Skill · '+skills[h.id][h.active??0][0]:a)+'<small>'+['Hit '+strike+(e.braced&&!mark&&!e.open?' • Counter +2':''),'Block '+(b[3]+guardBoost(h)+(h.def||0)+shieldBonus(h)+(h.id===3?(canLink(g,h)?2:1):0)+(g.story?.frost||g.expedition?.frost?1:0)+(fruitId===15?2:0)),dodgePreview(b[4]-(fruitId===16?1:0),selected===22),h.cd?'Cooldown · 1 turn':skillPreview(h,e,fruitId)][i]+'</small>',(need?need===a:i===0)?'gold':'',ineffective||i===3&&h.cd||need&&a!==need)).join('')+'</div>':'' 
 const petMenu=mine?pets(h):''
 const count=h.hand.filter(offering).length
 const shortcuts=mine?'<div class="pocketTools">'+(g.gearRules&&g.mode!=='Learn'?btn('equipment','Gear · '+(h.manual?'Manual':'Auto')+'<small>+'+weaponAttack(h)+' ATK · +'+shieldBonus(h)+' DEF</small>'):'')+btn('quick:use','Use item · '+count,'',!count)+
@@ -838,10 +888,15 @@ if(mine){
  const extras=ids.slice(1).map(j=>btn('extra:'+j,heroSkill(h.id,j)+skills[h.id][j][0]+'<small>'+(h.resting===j?'Cooldown · 1 turn':'Ready')+'</small>','',h.resting===j)).join('')
  if(gift||jump||extras)controls='<div class="pocketTools">'+gift+jump+extras+'</div>'+controls
 }
+if(mine&&activeCamp(g)){
+ const c=cache(g)
+ const text=(g.basket?.length?g.basket.length+' fish · ':'')+(c.open?'Chest opened':rankOf(c.helper,c.skill)>=c.need?'✦ Secret chest':SKILLS[c.skill]+' '+c.need)
+ controls='<div class="campBar">'+btn('camp','Team camp · '+text,'bare')+(h.meal?'<small>Meal +'+h.meal.atk+' ATK / +'+h.meal.def+' DEF · '+h.meal.turns+' left</small>':'')+'</div>'+controls
+}
 let board=arena(h,e,mine,seat)
 let info=fold('extras','Battle details')+enemy+recent+log(false)+'</details>'
 let items=!mine?'':fold('items',h.name+' · Cards and skills')+btn('inspect:'+h.id,skills[h.id][h.active??0][0],'bare')+
- '<p>'+passives[h.id]+' +'+(canLink(g,h)?2:1)+' · ATK '+(b[2]+(h.atk||0))+' · DEF '+(b[3]+(h.def||0)+shieldBonus(h))+'</p>'+
+ '<p>'+passives[h.id]+' +'+(canLink(g,h)?2:1)+' · ATK '+(b[2]+attackBoost(h)+(h.atk||0))+' · DEF '+(b[3]+guardBoost(h)+(h.def||0)+shieldBonus(h))+'</p>'+
  weapons(h).filter(v=>v>=0).map(v=>cards[v][0]+' +'+weaponBonus(h.id,v)+' · ').join('')+(h.fruit>=0?'Fruit · '+cards[h.fruit][0]:'')+
  h.hand.map(id=>cards[id][0]).join(' · ')+'</details>'
 view.innerHTML='<div class="warRoom">'+top+board+hint+'<div id="playDeck">'+(mine?controls:'')+'</div>'+(pocket?'':items+info)+'</div>'
@@ -951,6 +1006,17 @@ case 'voice':toggleSound();break
 case 'listenPage':replayScene();break
 case 'quiet':voiceOn=false;syncSound();presentScene(currentScene);break
 case 'bossTale':readBoss(i);break
+case 'camp':teamCamp();break
+case 'campDo':{
+ const [code,recipient]=arg.split('-').map(Number)
+ const action={action:'Camp',card:code,seat:index,ally:recipient}
+ const prior=g.campNote
+ if(online)await transact('play',{rev:room.rev,action})
+ else if(act(g,action))update(g)
+ if(g.trip){scrollTo(0,0);break}
+ if(code>=100&&code<116)teamCamp()
+ else if(g.campNote&&g.campNote!==prior)toast(g.campNote)
+ break}
 case 'equipment':equipment();break
 case 'gift':chooseGift();break
 case 'extra':quickChoice('extra',i);break
@@ -1017,8 +1083,8 @@ case 'ability':{let [id,n]=arg.split('-').map(Number);loadout[id]=n;choose();let
 case 'hero':delete loadout[i];if(ids.includes(i))ids=ids.filter(v=>v!==i);else if(ids.length<(mode==='Learn'?4:online?1:size))ids.push(i);else if(online)ids=[i];else toast('Remove a selected hero first.');choose();if(ids.includes(i))document.getElementById('powers-'+i)?.parentElement.scrollIntoView({block:'start'});if(online&&size>1&&ids.length)await transact('preview',{hero:i});break
 case 'continue':if(!online){if(continueRun(g)){mode=g.mode;update(g)}break}await transact('continue',{choice:arg});break
 case 'begin':case 'unready':await transact(op,{rev:room.rev});break
-case 'go':if(busy){while(busy)await new Promise(done=>setTimeout(done,40));if(page!=='pick'||!ids.length)break}if(mode!=='Learn'&&ids.some(x=>loadout[x]==null))break;scrollTo(0,0);if(online)await transact('choose',{hero:ids,active:loadout[ids[0]]??0});else {if(mode==='Auto Chess'&&chessSave()&&!confirm('Start a new tournament and replace your saved Auto Chess game?'))break
-const fresh=start(ids,mode,size,mode==='Survival'?new Date().toISOString().slice(0,10):String(Date.now()),pick,difficulty,true,ids.map(id=>loadout[id]??0));fresh.quizKey=String(Date.now());if(fresh.chess)fresh.timed=false;update(fresh)}
+case 'go':if(busy){while(busy)await new Promise(done=>setTimeout(done,40));if(page!=='pick'||!ids.length)break}if(mode!=='Learn'&&ids.some(x=>loadout[x]==null))break;scrollTo(0,0);if(online)await transact('choose',{hero:ids,training:progress(slotChoice).xp,active:loadout[ids[0]]??0});else {if(mode==='Auto Chess'&&chessSave()&&!confirm('Start a new tournament and replace your saved Auto Chess game?'))break
+const fresh=start(ids,mode,size,mode==='Survival'?new Date().toISOString().slice(0,10):String(Date.now()),pick,difficulty,true,ids.map(id=>loadout[id]??0));setTraining(fresh,ids.map((_,k)=>progress(size===1?slotChoice:k+1).xp));fresh.quizKey=String(Date.now());if(fresh.chess)fresh.timed=false;update(fresh)}
 scrollTo(0,0);break
 case 'aim':ally=i;battle();if(drawer&&!giving&&![17,18,19].includes(g.party[index].hand[card]))panel.close();break
 case 'seat':giving=false;index=i;ally=i;card=-1;battle();break

@@ -1,3 +1,4 @@
+import {campAction,finishCraft,attackBoost,guardBoost} from './camp.js'
 import {canon} from './canon.js'
 import {skillMove,SKILLS} from './life.js'
 import {newTrip,fruitBot} from './fruit.js'
@@ -197,6 +198,7 @@ supplyTurn(s)
 return s}
 export function continueRun(s){
 if(!s.story||s.end!=='First Light restored'||s.mode!=='Campaign')return false
+delete s.opened;for(const h of s.party)delete h.practiced
 s.mode='Survival';s.expedition={smith:s.story.smith,frost:s.story.frost,river:s.story.river,heal:s.story.heal,boons:s.story.boons};s.w=1;s.total=0;s.cleared=0;s.seat=Math.max(0,s.party.findIndex(h=>h.hp));s.turn=0;s.suppliedTurn=null
 s.end=null;s.story=null;s.last=null;s.recent=[];s.bossScale=1;s.chosenBoss=null
 for(let h of s.party){h.spent=false;h.last=null;h.petTurn=-1}
@@ -229,6 +231,10 @@ export function upgradeTrip(s){
 function gather(s,a){
  let t=s.trip
  if(a.action!=='Gather'||a.seat!==s.seat)return false
+ if(t.camp){
+  if(a.card===-1||a.card===6&&t.result){s.trip=null;return true}
+  if(a.card!==7||t.result)return false
+ }
  const mix=(k,n)=>shuffled(s,k,n)
  if(s.replayPictures){
   // Only server replay of pre-puzzle Survival checkpoints can enter here.
@@ -242,6 +248,7 @@ function gather(s,a){
   if(!result)return false
   if(result==='start')return true
   if(result==='swap'){
+   if(t.result==='won'&&a.card===7)finishCraft(s,actor(s),t)
    if(t.result)note(s,actor(s).name+' · '+SKILLS[t.skill]+(t.result==='won'?' completed!':' · missed'))
    return true
   }
@@ -390,7 +397,7 @@ export const healAmount=(from,to,base)=>base>0?base+vitality(to)+(from===to?0:vi
 export function heroPower(s,h,target,marked,choice=h.active,preview){
  const p=power(h.id,canLink(s,h),marked,choice)
  if(s.gearRules){
-  if(p.hit)p.hit+=(h.atk||0)+(s.story?.smith||s.expedition?.smith||0)+weaponAttack(h,preview)
+  if(p.hit)p.hit+=attackBoost(h,preview>=8&&preview<17?preview:h.fruit)+(h.atk||0)+(s.story?.smith||s.expedition?.smith||0)+weaponAttack(h,preview)
   p.hp=healAmount(h,target,p.hp)
  }
  return p
@@ -570,6 +577,7 @@ if(a.action==='LearnSkill'){
  note(s,h.name+' learned '+skills[h.id][a.card][0])
  return true
 }
+if(a.action==='Camp')return campAction(s,a,{mix:(k,n)=>shuffled(s,k,n),wear,fruit,note,record})
 if(a.action==='Equip')return equip(s,a)
 if(a.action==='Target'){
  if(!legal(s).includes(a.seat)||!s.flank?.length)return false
@@ -638,8 +646,8 @@ h.hand.push(draw(s,h))
 }
 result.used=c
 let hit=0,def=0,evade=false,pierce=false,f=h.fruit
-if(a.action==='Strike'){hit=b[2]+(h.atk||0)+(s.story?.smith||s.expedition?.smith||0)+(s.gearRules?weaponAttack(h):h.weapon===h.id?2:weaponBonus(h.id,h.weapon))+(c===20?3:0);if(f===9)heal(h,1);if(f===14)shield(h,1)}
-if(a.action==='Guard'){def=b[3]+(h.def||0)+shieldBonus(h)+(s.story?.frost||s.expedition?.frost?1:0)+(f===15?2:0);hit=1+(f===11?2:0)+(c===23?3:0);log.push('block '+def)}
+if(a.action==='Strike'){hit=b[2]+attackBoost(h)+(h.atk||0)+(s.story?.smith||s.expedition?.smith||0)+(s.gearRules?weaponAttack(h):h.weapon===h.id?2:weaponBonus(h.id,h.weapon))+(c===20?3:0);if(f===9)heal(h,1);if(f===14)shield(h,1)}
+if(a.action==='Guard'){def=b[3]+guardBoost(h)+(h.def||0)+shieldBonus(h)+(s.story?.frost||s.expedition?.frost?1:0)+(f===15?2:0);hit=1+(f===11?2:0)+(c===23?3:0);log.push('block '+def)}
 if(dodge){evade=roll+(f===16?1:0)>=b[4]||c===22;log.push('rolled '+roll+(evade?' • evaded':' • missed'));hit=evade?3:1
 result.outcome=(c===22?'Quickstep':roll+(f===16?' + 1':'')+' vs '+b[4]+'+')+(evade?' · Evaded':' · Missed')
 }
@@ -692,6 +700,7 @@ if(skill&&!hit&&!result.frames.some(f=>f.dest.hero&&f.dest.id===ally.id)){
 if(e.mark&&(!wasMarked||c===21))add(h.name+' marked '+e.name)
 if(wasMarked&&!e.mark)add(h.name+' used the mark · +3 damage')
 if(skill&&wasMarked&&!e.mark)h.plans+=2
+if(h.meal&&--h.meal.turns<=0)delete h.meal
 if(h.petCooldown>0)h.petCooldown--;s.turn++;s.step++;h.spent=true
 if(united&&a.action==='Guard')hit+=2
 let counter=!s.duel&&e.braced&&a.action==='Strike'&&!e.open&&!e.mark

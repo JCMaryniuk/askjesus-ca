@@ -1,3 +1,4 @@
+import {setTraining,trainingXP} from './sarko-cards/camp.js'
 import {existsSync} from 'node:fs'
 import {storyFiles,voiceScript} from './sarko-cards/story.js'
 import {publicQuiz} from './sarko-cards/bonus.js'
@@ -10,7 +11,7 @@ const rooms=new Map(),scores=[],records={},limits=new Map()
 const key=n=>randomBytes(n).toString('hex').toUpperCase()
 const seatKey=t=>createHash('sha256').update(t).digest('hex')
 const rank=n=>Number.isInteger(n)?Math.max(0,Math.min(6,n)):0
-const moves=['Strike','Guard','Dodge','Skill','Reward','Tame','Pet','PetSkill','Release','Grow','Use','Give','Vote','Gather','Bible','Target','Equip','LearnSkill','Climb']
+const moves=['Strike','Guard','Dodge','Skill','Reward','Tame','Pet','PetSkill','Release','Grow','Use','Give','Vote','Gather','Bible','Target','Equip','LearnSkill','Climb','Camp']
 function rebuild(id,token,c){
 if(!c||typeof id!=='string'||!/^[A-F0-9]{8}$/.test(id)||typeof token!=='string'||!/^[A-F0-9]{48}$/.test(token)||rooms.size>=200)return
 let {players,history,seed,title:name,rev}=c
@@ -19,6 +20,7 @@ if(!players.every(p=>p&&[0,1,2,3].includes(p.active??0)&&typeof p.key==='string'
 let ids=players.flatMap(p=>p.ids)
 if(new Set(ids).size!==ids.length)return
 let g=start(ids,'Survival',players.length,seed,0,'Medium',true,players.map(p=>p.active??0),!c.packs)
+setTraining(g,players.map(p=>p.training))
 g.gearRules=!!c.gearRules;g.biomes=!!c.biomes
 g.quizKey=id
 for(let row of history){
@@ -31,7 +33,7 @@ if(moves[i]==='Gather'&&card>=0&&card<6)g.replayPictures=true
 if(!moves[i]||!act(g,{seat,ally,card,trace,cast:(u>>11)?(u>>11)-1:undefined,cooking:(u>>5)&7,taming:(u>>8)&7,action:g.reward&&i===0?'Reward':moves[i],united:!!(u&1),give:!!(u&2)}))return
 delete g.replayPictures
 }
-return {id,mode:'Survival',difficulty:'Medium',size:players.length,pick:0,rev:rev+1,time:Date.now(),title:name,open:false,p:players.map(({key,nickname,ids,active})=>({key,nickname,ids,active,seen:0})),g,history,restored:true}
+return {id,mode:'Survival',difficulty:'Medium',size:players.length,pick:0,rev:rev+1,time:Date.now(),title:name,open:false,p:players.map(({key,nickname,ids,active,training})=>({key,nickname,ids,active,training:trainingXP(training),seen:0})),g,history,restored:true}
 }
 const code=()=>key(4)
 const title=()=>['Dawn','Amber','Cedar','Silver','Golden','Sapphire','Jade','Olive'][Math.floor(Math.random()*8)]+' '+['Watch','Keep','Vale','Gate','Light','Guard','Star','Grove'][Math.floor(Math.random()*8)]+' '+key(2)
@@ -49,7 +51,7 @@ app.get('/sarko-cards/recordings.json',(req,res)=>res.json(ready))
 for(const file of storyFiles)app.get('/sarko-cards/voice/'+file,(req,res)=>res.sendFile('assets/dialogue/'+file,{root,headers:{'Cache-Control':'public, max-age=86400'}}))
 app.use('/sarko-cards/voice',express.static(root+'/sarko-cards/voice',{index:false,maxAge:'1d'}))
 const cues=['blade','heal','stars','fire','roar','ward','quake','bow']
-for(const file of ['canon.js','wildArt.webp','craftArt.webp','feastArt.webp','closeArt.webp','unmarked.webp','morning.webp','armour.webp','sarko-origin.webp','chapter1.webp','chapter2.webp','chapter3.webp',...Array.from({length:7},(_,i)=>'hero'+(i+1)+'.webp'),'effects.js','fruit.js','life.js','life-view.js','story.js','trailers.js','lesson.js','training.webp','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
+for(const file of ['camp.js','canon.js','wildArt.webp','craftArt.webp','feastArt.webp','closeArt.webp','unmarked.webp','morning.webp','armour.webp','sarko-origin.webp','chapter1.webp','chapter2.webp','chapter3.webp',...Array.from({length:7},(_,i)=>'hero'+(i+1)+'.webp'),'effects.js','fruit.js','life.js','life-view.js','story.js','trailers.js','lesson.js','training.webp','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('.js')?'no-cache':'public, max-age=86400'}}))
 }
 const artwork=['arms','Guild','Hall','Rescue','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden','light-guardians','light-wilds','light-garden','faces','court','treasures','homecoming']
@@ -110,7 +112,7 @@ r.mode='Survival';r.time=now;r.history=[]
 if(op==='choose'){
 if(r.g||!Array.isArray(hero)||hero.length!==1||new Set(hero).size!==hero.length||hero.some(i=>!Number.isInteger(i)||!heroes[i]||r.p.some(x=>x!==p&&x.ids.includes(i))))return fail('Choose an available hero.')
 let active=req.body.active??0;if(![0,1,2,3].includes(active))return fail('Choose one active skill.')
-p.active=active;p.ids=hero;r.rev++;r.time=now
+p.training=trainingXP(req.body.training);p.active=active;p.ids=hero;r.rev++;r.time=now
 if(r.size===1)r.g=start(r.p.flatMap(x=>x.ids),r.mode,r.size,r.mode==='Survival'?new Date().toISOString().slice(0,10):key(8),r.pick,r.difficulty,true,r.p.map(x=>x.active??0))
 }
 if(op==='unready'&&!r.g){p.ids=[];r.rev++}
@@ -122,6 +124,7 @@ r.size=r.p.length
 r.g=start(r.p.flatMap(x=>x.ids),r.mode,r.size,r.mode==='Survival'?new Date().toISOString().slice(0,10):key(8),r.pick,r.difficulty,true,r.p.map(x=>x.active??0))
 r.rev++;r.time=now
 }
+if(r.g&&!r.g.party[0].training)setTraining(r.g,r.p.map(x=>x.training))
 if(r.g)r.g.quizKey=id
 if(r.g&&!r.g.end&&r.mode!=='Duel'){
 for(let i=0;i<r.p.length;i++){
@@ -172,7 +175,7 @@ delete g.questionsBySeat
 }
 if(g?.chess){if(g.deadline)g.remaining=g.deadline-now;g.party[seat].quiz=publicQuiz(g.party[seat].quiz)}
 if(g?.chess)for(let [i,h] of g.party.entries())if(i!==seat){delete h.replay;delete h.shop;delete h.trip;delete h.quiz}
-let checkpoint=r.mode==='Survival'&&r.g&&!r.g.expedition&&!r.g.end&&(r.history?.length||0)<=4096?{biomes:!!r.g.biomes,gearRules:!!r.g.gearRules,packs:!r.g.legacy,players:r.p.map(x=>({ids:x.ids,active:x.active,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
+let checkpoint=r.mode==='Survival'&&r.g&&!r.g.expedition&&!r.g.end&&(r.history?.length||0)<=4096?{biomes:!!r.g.biomes,gearRules:!!r.g.gearRules,packs:!r.g.legacy,players:r.p.map(x=>({training:x.training,ids:x.ids,active:x.active,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
 res.json({checkpoint,restored:r.restored,id:r.id,difficulty:r.difficulty,token,seat,size:r.size,mode:r.mode,pick:r.pick,rev:r.rev,title:r.title,open:r.open,p:r.p.map(x=>({nickname:x.nickname,choice:x.left?'no':x.choice,preview:x.preview,active:x.active,ids:x.ids,here:recent(x)})),g})
 })
 }

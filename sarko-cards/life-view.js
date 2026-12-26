@@ -112,8 +112,8 @@ export function allowed(slot,code){return code>=300&&code<=320&&unlocked(progres
 export function lifePanel(t,{slot,id,mine,name,reward,fruitView,heroId=0,heroName="",selector=""}){
  const free=!reward
  if(key!==id){pick=-1;key=id;timer=null}
- const i=t.skill??pick,heading=free?'Player '+slot:name+' · '+(t.step+1)+' / 3 · '+t.score+' '+reward
- const skip=free?button('lifeHome','All skills','bare'):button('lifeMove:-1','Skip stop · keep rewards','bare')
+ const i=t.skill??pick,heading=t.camp?name+' · Team camp':free?'Player '+slot:name+' · '+(t.step+1)+' / 3 · '+t.score+' '+reward
+ const skip=free?button('lifeHome','All skills','bare'):button('lifeMove:-1',t.camp?'Back to battle':'Skip stop · keep rewards','bare')
  if(!mine)return '<div class="lifePane"><h2>'+name+' · '+(t.skill==null?'Choosing a life skill':SKILLS[t.skill])+'</h2><p>Waiting for '+name+' to finish.</p></div>'
  const saved=credit(slot,t,id),p=progress(slot),xp=p.xp[i]
  const top='<div class="tag">'+heading+(free?' · '+heroName:'')+'</div>'
@@ -133,8 +133,8 @@ export function lifePanel(t,{slot,id,mine,name,reward,fruitView,heroId=0,heroNam
   timer=null
   const amount=p.lastGain||0,before=level(xp-amount),lv=level(xp)
   const unlock=before<3&&lv>=3?'Medium unlocked!':before<6&&lv>=6?'Hard unlocked!':''
-  const result=t.result==='won'?'<h2>'+(amount?'Level up! · +'+amount+' XP':'Success!')+'</h2><p>+'+(t.difficulty+1)+' '+SKILLS[i]+' · Level '+(amount?before+' → ':'')+lv+(free?'':' · +1 '+reward)+'</p>'+bar(xp)+'<strong>'+unlock+'</strong>':'<h2>Good try</h2><p>'+SKILLS[i]+' · No XP this time.</p>'
-  return '<section class="lifePane">'+(i===5?'<div class="wisdomArt">'+hero+'</div>'+fruitView(t):top+hero)+result+(saved==='temporary'?'<p>Storage unavailable. Progress lasts for this visit.</p>':'')+'<div class="levels">'+(free?button('lifeAgain','Play again','gold')+button('lifeHome','All skills'):button('lifeMove:6',t.step===2?'Finish':'Next activity','gold'))+'</div></section>'
+  const result=t.result==='won'?'<h2>'+(amount?'Level up! · +'+amount+' XP':'Success!')+'</h2><p>+'+(t.difficulty+1)+' '+SKILLS[i]+' · Level '+(amount?before+' → ':'')+lv+(t.camp?'':free?'':' · +1 '+reward)+(t.prize?' · '+t.prize:'')+'</p>'+bar(xp)+'<strong>'+unlock+'</strong>':'<h2>Good try</h2><p>'+SKILLS[i]+' · No XP this time.</p>'
+  return '<section class="lifePane">'+(i===5?'<div class="wisdomArt">'+hero+'</div>'+fruitView(t):top+hero)+result+(saved==='temporary'?'<p>Storage unavailable. Progress lasts for this visit.</p>':'')+'<div class="levels">'+(free?button('lifeAgain','Play again','gold')+button('lifeHome','All skills'):button('lifeMove:6',t.camp?'Back to camp':t.step===2?'Finish':'Next activity','gold'))+'</div></section>'
  }
  if(i===5)return '<section class="lifePane">'+top+'<div class="wisdomArt">'+hero+'</div>'+fruitView(t)+skip+'</section>'
  if(!timer)timer={hero:heroId,a:timedRound(t),trace:[],running:false}

@@ -1022,3 +1022,16 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
 }
 .itemFlight{position:fixed;z-index:9999;width:46px;height:46px;margin:-23px;display:grid;place-items:center;border-radius:50%;background:#0b1929eb;border:2px solid currentColor;box-shadow:0 0 16px currentColor;pointer-events:none}
 .itemFlight .sigil,.itemFlight .relic{width:36px;height:36px;margin:0;object-fit:contain}
+.campBar{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+.campBar button{font:700 14px system-ui;padding:6px 12px;margin:3px;min-height:34px;border:1px solid #b69c61;color:#ffe291;background:#102735}
+.camp section,.camp details{margin:9px 0;border:1px solid #8b998a77;border-radius:12px;padding:12px;background:#10283b}
+.camp h3,.camp p{margin:6px 0}.camp h3{font:700 20px Georgia;color:#ffe5ae}
+.camp small{display:block;color:#d4e5ea;line-height:1.35}
+.campChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:5px;margin:8px 0}
+.campChoices button,.campChoices>div{font-size:14px;min-width:0;padding:8px;margin:0;overflow-wrap:anywhere}
+.camp .wood{background:linear-gradient(#04271cd4,#061f1bf2),url(firstlight-Earth.webp) center/cover;border-color:#8bc59b}
+.camp .stone{background:linear-gradient(#0e1f36cb,#121932f7),url(firstlight-Thunder.webp) center/cover;border-color:#82a6d7}
+.campLoot{min-height:50px;margin:12px 0 4px;color:#ffd56c}.campLoot .sigil{float:left;margin-right:10px;width:44px;height:44px}
+.camp .cache{display:flow-root}.cacheScene{float:right;width:clamp(86px,30%,160px);margin:0 0 5px 8px;filter:drop-shadow(0 3px 4px #03071188)}
+.campLoot{clear:both}
+@media(prefers-reduced-motion:no-preference){.cacheScene g+g{transform-origin:center;animation:chestLight 1.75s ease-in-out infinite alternate}@keyframes chestLight{from{opacity:.55}to{filter:drop-shadow(0 0 5px #ffd341);translate:0 -3px}}}
