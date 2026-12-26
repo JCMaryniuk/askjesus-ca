@@ -4,7 +4,7 @@ import {lifePanel,progress,resetLife,selectSkill,allowed} from './life-view.js'
 import {skillMove,level,tiers} from './life.js'
 import {newTrip} from './fruit.js'
 import {pages,skillVoices,storyArt,encounters,narrationKey} from './story.js'
-import {showFilm,films} from './trailers.js'
+import {showFilm,films} from './trailers.js?v=training44'
 import {perform,prepareMotion,soundEnabled,duck} from './effects.js'
 import {drawBoard,input as formationInput} from './formation.js'
 import {adjacent} from './fruit.js'
@@ -812,6 +812,7 @@ if(['solo','quickSolo','open','create','join'].includes(op)&&!/[a-z0-9]/i.test(n
  if($('#nickname'))$('#nickname').value=nickname
 }
 switch(op){
+case 'movie':return movie(arg||(g?.chess?'Auto Chess':undefined))
 case 'cheer':cheer();break
 case 'acLevel':case 'train':case 'scout':case 'forge':case 'attune':case 'gear':case 'freeze':case 'study':case 'match':case 'bonus':case 'reroll':case 'closeFight':case 'lock':case 'place':case 'buy':case 'sell':if(g?.chess)await formationInput(op,i,room?.seat??g.seat,online?transact:null);break
 case 'voice':toggleSound();break
