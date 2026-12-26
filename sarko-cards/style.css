@@ -1053,3 +1053,16 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
 .draftSkills strong{display:block;color:#ffda89;font:700 14px Georgia;margin:6px 0 2px}
 .draftSkills small{font:500 13px/1.25 system-ui}
 @media(max-width:720px){.draftBody{display:block}.draftSeat{display:inline-flex;margin:0 4px 4px 0;font-size:11px;padding:4px}.draftSeat .face{width:25px;height:25px}.draftSkills button{font-size:14px;padding:8px}.draftSkills span{display:block;float:none;margin-top:2px}.draftSkills small{font-size:12px}.draftPanel p{font-size:12px}}
+.foe.sprite.nativePack{background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent,#000 3% 97%,transparent),linear-gradient(transparent,#000 3% 97%,transparent);mask-composite:intersect}
+.field .unit.opponent .nativePack{transform-origin:50% 86%;margin-bottom:0}
+@media(prefers-reduced-motion:no-preference){
+.field .unit.opponent:not(.down,.performing) .sprite.nativePack{animation:packStep 2.6s ease-in-out infinite}
+.field .unit.opponent:not(.down,.performing) .sprite.soar{animation:packFlight 2.9s ease-in-out infinite}
+.field .unit.opponent:not(.down,.performing) .sprite.prowl{animation:packStalk 3.8s ease-in-out infinite}
+.field .unit.opponent:not(.down,.performing) .sprite.hover{animation:packDrift 2.1s ease-in-out infinite}
+.field .unit.opponent:nth-child(even):not(.down,.performing) .sprite.nativePack{animation-delay:-1.2s}
+@keyframes packStep{28%{transform:rotate(-2deg) translateX(-2%)}35%{transform:translateY(-4%)}42%{transform:translateY(0)}67%{transform:rotate(2deg)}}
+@keyframes packFlight{30%{transform:translate(4%,-12%) rotate(5deg)}67%{transform:translate(-5%,-6%) rotate(-4deg)}}
+@keyframes packStalk{35%{transform:translate(-7%,-2%) rotate(-4deg)}52%{transform:translate(-9%,0)}76%{transform:translate(-3%,-2%) rotate(2deg)}}
+@keyframes packDrift{50%{transform:translate(1%,-8%) rotate(-4deg)}}
+}

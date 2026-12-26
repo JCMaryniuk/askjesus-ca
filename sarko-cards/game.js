@@ -285,6 +285,7 @@ export const dungeons=[
  ['Echoing Cavern','Earth',[17,20,22,34,28]],
  ['Ruined Sanctuary','Light',[27,28,30,22,35]]
 ]
+export const signatures=['Canopy Vine Sweep','Moonshadow Pounce','Thunderstrike','Briar Ward','Undertow Wave','Cinder Breath','Dawn Lance','Rock Toss','Spore Burst','Frost Ward','Echoing Shard Lance','Radiant Ward']
 export const survivalCycle=[0,1,2,3,4,5,9,10,11]
 function dungeonPack(s){
  const step=s.w-1-Math.floor(s.w/5)
@@ -348,7 +349,15 @@ if(s.people>=5)dmg+=s.people>=7&&!s.story?2:1
 e.braced=s.mode!=='Learn'&&s.step%3===1
 if(s.step>=12+s.count*4)dmg+=Math.floor((s.step-12-s.count*4)/3)+1
 if(s.story)dmg=Math.max(1,dmg+({Easy:-1,Medium:s.w>=3?2:1,Hard:s.w>=3?3:2}[s.story.difficulty]))
-let move=moves[e.id][k];e.roll=d;e.power=dmg;e.move=move;e.armor=/Guard|Ward/.test(move)?2:0;e.splash=/Wave|Breath|Sweep|Burst|Quaking/.test(move);e.pierce=/Lance|Dive|Thunderstrike|Pounce/.test(move)
+// On the second beat each creature can channel its habitat. Old runs retain their plans.
+const region=s.picks&&s.dungeon?dungeons.findIndex(d=>d[0]===s.dungeon.name):-1
+const regional=region>=0&&(s.step+3-(e.place||0))%4===1
+let move=regional?signatures[region]:moves[e.id][k]
+if(regional){
+ if(/Sweep|Breath|Wave|Burst|Pounce|Lance|Thunderstrike/.test(move))dmg=Math.max(1,dmg-1)
+ if(move==='Rock Toss')dmg++
+}
+e.roll=d;e.power=dmg;e.move=move;e.armor=/Guard|Ward/.test(move)?2:0;e.splash=/Wave|Breath|Sweep|Burst|Quaking/.test(move);e.pierce=/Lance|Dive|Thunderstrike|Pounce/.test(move)
 e.area=e.splash?1:0
 if(s.isBoss&&!s.legacy&&s.step%3===1){
  e.splash=true;e.area=s.story?.difficulty==='Easy'?1:s.story&&(s.w===5||s.story.difficulty==='Hard')?3:2

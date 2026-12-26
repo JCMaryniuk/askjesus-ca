@@ -2,7 +2,7 @@ import {startDraft,pickTrade,nextSeat,available as availableTrades,trades,specia
 import {rand} from './game.js'
 import {activeCamp,rankOf,leader,cache,catchTier,fish,grades,recipe,attackBoost,guardBoost,fruitRank,setTraining} from './camp.js'
 import {canon,antagonists} from './canon.js'
-import {dungeons,survivalCycle,heroPower,healAmount,weaponAttack,weapons,shieldBonus,cookingBonus,tameNeed,learned,skillLimit,canClimb} from './game.js'
+import {signatures,dungeons,survivalCycle,heroPower,healAmount,weaponAttack,weapons,shieldBonus,cookingBonus,tameNeed,learned,skillLimit,canClimb} from './game.js'
 import {lifePanel,progress,resetLife,selectSkill,allowed} from './life-view.js'
 import {skillMove,level,tiers,SKILLS} from './life.js'
 import {newTrip} from './fruit.js'
@@ -54,9 +54,18 @@ function habitat(area,id){
  if(area)return Math.max(0,dungeons.findIndex(row=>row[0]===area.name))
  return [1,4,10,4,9,2,9,5,2,5,11,7,8][id]??-1
 }
+// Cell numbers across five 4x3 transparent sprite sheets, in dungeon pool order.
+const packCells=[[0,1,2,3,4],[5,6,7,8,9],[10,11,12,13],[14,15,16,17,18],
+ [19,20,21,22],[23,24,25,26],[42,43,44,45,46],[47,48,49,50],[51,52,53,54],
+ [27,28,29,30,31],[32,33,34,35,36],[37,38,39,40,41]]
 function regalia(id,zone,rank=2){
  if(!habitats[zone])return beast(id,rank)
  const [key,glow,shade,mark]=habitats[zone]
+ const cell=packCells[zone][dungeons[zone][2].indexOf(id)]??(zone===0?({30:56,31:17})[id]:zone===7?({17:59,23:58})[id]:undefined)
+ if(cell!=null){
+  const gait=[15,22,29,31].includes(id)?'soar':[13,16,25,26,27,30,32].includes(id)?'prowl':[20,34,35].includes(id)?'hover':'stomp'
+  return '<div role="img" aria-label="'+petName(id)+'" class="foe sprite nativePack '+gait+' '+key+' rank'+rank+'" style="--edge:'+glow+';--sheet:url(pack-'+Math.floor(cell/12)+'.webp);--x:'+cell%4*100/3+'%;--y:'+Math.floor(cell%12/4)*50+'%"></div>'
+ }
  const sigil=crests[mark]
  const ring=[-62,-32,0,32,62].map((a,i)=>'<path d="'+sigil+'" transform="rotate('+a+' 50 54) translate(50 94) scale('+(i===2?.8:.54)+')"/>').join('')
  return beast(id,rank).replace('foe sprite','foe sprite attired '+key).replace('style="','style="--edge:'+glow+';--ink:'+shade+';').replace('</div>','<svg aria-hidden="true" viewBox="0 0 100 100" class="crest"><path d="M9 62Q50 119 91 62Q50 111 9 62Z"/>'+ring+'</svg></div>')
@@ -75,9 +84,9 @@ function scenery(zone){
  return '<svg aria-hidden="true" class="vault '+key+'" style="--edge:'+glow+';--ink:'+shade+'" viewBox="0 0 400 200" preserveAspectRatio="none">'+border+'</svg>'
 }
 function dungeonGuide(){
- return '<details><summary>Dungeon atlas · 9 Survival regions</summary><div class="biomeList">'+survivalCycle.map(zone=>{
+ return '<details><summary>Dungeon atlas · 9 Survival · 3 Campaign</summary><div class="biomeList">'+[...survivalCycle,6,7,8].map(zone=>{
   const [name,land,pool]=dungeons[zone]
-  return '<section style="background-image:linear-gradient(#07111e45,#041122ef),url(firstlight-'+land+'.webp)">'+scenery(zone)+'<h3>'+name+'</h3><div>'+pool.map(id=>'<div>'+regalia(id,zone)+'<small>'+petName(id)+'</small></div>').join('')+'</div></section>'
+  return '<section style="background-image:linear-gradient(#07111e45,#041122ef),url(firstlight-'+land+'.webp)">'+scenery(zone)+'<h3>'+name+'</h3><small>'+(survivalCycle.includes(zone)?'Survival':'Campaign')+' · '+signatures[zone]+'</small><div>'+pool.map(id=>'<div>'+regalia(id,zone)+'<small>'+petName(id)+'</small></div>').join('')+'</div></section>'
  }).join('')+'</div></details>'
 }
 const lightNames=['Dawn Wolf','River King','Stoneheart','Pearl Oracle','Snowguard','Sky Herald','Icewing','Sunmane','Golden Colossus','Suncrest Stag','Dawn Guardian','Crowned Tiger & Dragon','Royal Panther','Silver Wolf','Blossom Stag','Cloudwing','Golden Stalker','Rockwarden','Brighttusk','Honeyclaw','Brightcap','Jewelback','Spirit of Hope','Stonehide','Evergreen Guardian','Wolf of Grace','Radiant Alpha','Faithful Wolf','Golden Sentinel','Garden Dragon','Restored Lion','Silent Watcher','Golden Serpent','Canopy Guardian','Living Stone','Root of Life']
@@ -285,7 +294,7 @@ view.innerHTML='<div class="guildHome '+(tableType?'configured':'')+'"><section 
  (!tableType&&chessSeat()?btn('resumeSeat','Reconnect to Auto Chess','wide'):'')+
  '<div class="hallActions devices">'+
  btn('type:local','Local<small>Pass one device</small>',tableType==='local'?'gold':'host')+
- btn('type:online','Online<small>One device each</small>',tableType==='online'?'gold':'host')+'</div>'+
+ btn('type:online','Online<small>Host or join · shared seats</small>',tableType==='online'?'gold':'host')+'</div>'+
  (tableType==='local'?setup(true):tableType==='online'?
  '<label class="alias">Player name<input id="nickname" maxlength="14" placeholder="Guest" value="'+nickname+'"></label>'+
  '<div class="roomTabs">'+btn('lobby:join','Join a game',hosting?'':'picked')+btn('lobby:host','Host a game',hosting?'picked':'')+'</div>'+
@@ -475,7 +484,7 @@ return petSkill(id)+'<b>'+q.name+'</b> · '+petDetail(id)
 if(p)out+='<section class="pet">'+lightPet(p.id)+'<div>'+tag(lightNames[p.id]+' · Pet of the Light')+info(p.id,p.level)+'<div class="row">'+btn('pet:Pet','Bite 1','',h.petTurn===g.turn)+btn('pet:PetSkill',petSkill(p.id)+(h.petCooldown?'Rest · '+(h.petTurn===g.turn?h.petCooldown-1:h.petCooldown):petPower(p.id,1).name),'gold',h.petTurn===g.turn||h.petCooldown>0)+'</div></div></section>'
 if(Number.isInteger(id)){
 let lv=1
-out+='<section class="pet">'+beast(id)+'<div>'+tag('Tame '+petName(id)+' • '+tameNeed(id,g.foe.hp,g.foe.max,ranks().taming)+'+ · instead of attacking')+info(id,lv)+'<small>'+(items.length?'Spend all, even on a miss • '+items.length+(items.length===1?' card':' cards')+' · miss and they attack':'No food needed. If you miss, they attack.')+'</small><div class="row">'+btn('tame:1','🎲 Tame','gold')+'</div></div></section>'
+out+='<section class="pet">'+regalia(id,habitat(g.dungeon,id))+'<div>'+tag('Tame '+petName(id)+' • '+tameNeed(id,g.foe.hp,g.foe.max,ranks().taming)+'+ · instead of attacking')+info(id,lv)+'<small>'+(items.length?'Spend all, even on a miss • '+items.length+(items.length===1?' card':' cards')+' · miss and they attack':'No food needed. If you miss, they attack.')+'</small><div class="row">'+btn('tame:1','🎲 Tame','gold')+'</div></div></section>'
 }
 return out}
 function turnBanner(){
@@ -882,7 +891,7 @@ if(g.end){
  view.innerHTML=top+box('<div class="center ending '+(g.end==='Victory'||g.end.endsWith(' wins')?'won':'')+'"><div class="honorRow">'+portraits+'</div><h1>'+g.end+'</h1><p>'+g.cleared+(g.story?' chapters':' waves')+' cleared • '+g.total+' enemies defeated • '+g.turn+' turns</p>'+btn('home','Return to lobby','gold')+' '+btn('scores','Leaderboard')+'</div>')+honors()+log();return}
 if(g.reward){view.innerHTML=top+box('<h2>Victory • '+seat+'</h2><p>Half health restored. '+(mine?'Choose one reward.':'Waiting for the next reward choice.')+'</p>'+(mine?'<div class="deck">'+g.reward.map((i,j)=>tile(i,j,true)).join('')+'</div>':''));return}
 let warning=g.duel?'<p>Opponent defense • '+(e.block===99?'Evade':e.block)+'</p>':'<div class="row gap">'+die(e.roll)+'<div>'+tag('Enemy roll '+e.roll+' • Incoming → '+h.name)+'<h3>'+e.move+' · '+e.power+'</h3></div></div><p>'+(e.splash?'Also hits each other hero for '+(e.area||1)+'. '+(g.isBoss?'Guard reduces this by 1. A successful dodge protects everyone. ':''):'')+(e.armor?'Gains 2 shields after attacking. ':e.pierce?'Bypasses shields. ':'')+'</p>'+fold('enemy','Enemy die table')+moves[e.id].map((m,i)=>'<div class="diePair '+(Math.ceil(e.roll/2)===i+1?'current':'')+'">'+die(i*2+1)+die(i*2+2)+'<span>'+m+'</span></div>').join('')+'</details>'
-let enemy='<section class="box encounter"><div class="enemy">'+(g.duel?pic(e.id):beast(e.id))+'<div>'+tag(g.duel?'Opponent':g.isBoss?'Guardian':'Monster')+'<h3>'+e.name+'</h3><div class="bar"><div style="width:'+100*e.hp/e.max+'%"></div></div><b>♥ '+e.hp+' / '+e.max+'</b> '+(e.shield?'⛨ '+e.shield:'')+(e.mark?' ✦ Marked':'')+'</div></div>'+(e.open?'<b class="goldtxt">✦ Opening • next hit +3</b>':e.braced?'<b class="goldtxt">⛨ Braced • Guard for +3 next hit</b>':'')+warning+(g.isBoss?'<p class="goldtxt">Victory · '+blessing(e.id,e.scale)+' for everyone</p>':g.mode==='Survival'&&g.w%5===4?'<p>Vote for the next boss after this wave</p>':'')+'</section>'
+let enemy='<section class="box encounter"><div class="enemy">'+(g.duel?pic(e.id):regalia(e.id,habitat(g.dungeon,e.id)))+'<div>'+tag(g.duel?'Opponent':g.isBoss?'Guardian':'Monster')+'<h3>'+e.name+'</h3><div class="bar"><div style="width:'+100*e.hp/e.max+'%"></div></div><b>♥ '+e.hp+' / '+e.max+'</b> '+(e.shield?'⛨ '+e.shield:'')+(e.mark?' ✦ Marked':'')+'</div></div>'+(e.open?'<b class="goldtxt">✦ Opening • next hit +3</b>':e.braced?'<b class="goldtxt">⛨ Braced • Guard for +3 next hit</b>':'')+warning+(g.isBoss?'<p class="goldtxt">Victory · '+blessing(e.id,e.scale)+' for everyone</p>':g.mode==='Survival'&&g.w%5===4?'<p>Vote for the next boss after this wave</p>':'')+'</section>'
 let hint=mine&&g.supplyId!=null?tag('Drew '+cards[g.supplyId][0]+(g.duel?'':' · Use or give')):''
 let selected=h.hand[card],need=requiredAction(selected),fruitId=selected>=8&&selected<17?selected:h.fruit
 let strike=b[2]+attackBoost(h,fruitId)+(h.atk||0)+(g.story?.smith||g.expedition?.smith||0)+weaponAttack(h,selected)+(selected===20?3:0)

@@ -28,6 +28,10 @@ function play(key){
 }
 // Motion language shared by the party, enemy turns, companions and chess.
 const themes=[
+ [/echoing shard lance/i,'spiral','#4fffd7','stars'],
+ [/moonshadow pounce/i,'dive','#d794ff','roar'],
+ [/frost ward/i,'ice','#a9faff','ward'],
+ [/briar ward/i,'vine','#eea84b','ward'],
  [/miraculous heal|mentor’s aid|sanctuary/i,'wings','#9affdc','heal'],
  [/iron refuge|shelter|banner guard|silver ward|crystal ward/i,'ward','#74ddff','ward'],
  [/sun spear|light bolt|guiding light/i,'spiral','#ffdd6d','stars'],
