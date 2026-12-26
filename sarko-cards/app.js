@@ -394,14 +394,14 @@ function quizView(q,name,mine,op){
 const player=g.party.find(p=>p.name===name)
 const heading='<div class="questionHero">'+avatar(player?.id)+tag('Bible bonus · '+name)+'</div>'
 const levels=['Easy','Medium','Hard']
-if(q.levels)return box('<div class="outing wisdom">'+heading+'<h2>Choose your question</h2><p>Answer correctly to boost one stat for this run.</p><div class="growth">'+levels.map((label,i)=>btn(op+':'+(i+3),label+'<small>'+(i+2)+' choices</small><strong>+'+(i+1)+'</strong>','tierChoice',!mine)).join('')+'</div>'+btn(op+':-1','Skip','bare',!mine)+'</div>')
+if(q.levels)return box('<div class="outing wisdom">'+heading+'<h2>Choose a difficulty</h2><p>Get it right to earn a bonus for this game.</p><div class="growth">'+levels.map((label,i)=>btn(op+':'+(i+3),label+'<small>'+(i+2)+' choices</small><strong>+'+(i+1)+'</strong>','tierChoice',!mine)).join('')+'</div>'+btn(op+':-1','Skip','bare',!mine)+'</div>')
 let answered=q.chosen!=null,right=q.chosen===q.correct
 const n=q.level||1
 let labels=answered?['⚔ +'+n+' Attack','🛡 +'+n+' Defense','♥ +'+(q.legacy?3:n)+' Max Health']:q.answers
 return box('<div class="outing quizCard">'+heading+'<h2>'+q.prompt+'</h2>'+
-(answered?'<p>'+(right?'✓ Correct! Pick a stat for this run.':'The answer is '+q.answers[q.correct]+'. Good try!')+'</p><b>'+q.verse+'</b>':'<p>'+levels[n-1]+' · Choose correctly for +'+n+'.</p>')+
+(answered?'<p>'+(right?'✓ Correct! Choose your bonus.':'Correct answer — '+q.answers[q.correct])+'</p><b>'+q.verse+'</b>':'<p>'+levels[n-1]+' · Bonus +'+n+'</p>')+
 (!answered||right?'<div class="growth" style="display:grid;grid-template-columns:repeat('+(labels.length===4?2:labels.length)+',minmax(0,1fr))">'+labels.map((v,i)=>btn(op+':'+i,v,'',!mine)).join('')+'</div>':'')+
-btn(op+':-1',answered?'Continue without bonus':'Skip question','bare',!mine)+'</div>')
+btn(op+':-1',answered?(right?'Skip bonus':'Continue'):'Skip question','bare',!mine)+'</div>')
 }
 let drawer='',drawerContent={}
 // Only submit after a specific item and recipient (or a skill) are confirmed.
