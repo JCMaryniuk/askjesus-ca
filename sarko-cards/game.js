@@ -338,7 +338,7 @@ note(s,h.name+' drew '+cards[id][0])
 }
 export function act(s,a){
 if(!resolveAction(s,a))return false
-if(!s.end&&!s.visits&&((s.duel&&s.turn===2)||(s.mode==='Learn'&&s.turn===1)))outing(s)
+if(!s.end&&!s.visits&&(s.duel&&s.turn===2))outing(s)
 supplyTurn(s)
 return true
 }
