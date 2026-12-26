@@ -250,7 +250,10 @@ catch{if($('#tables'))$('#tables').textContent='Lobby offline. Local play still 
 let loadout={}
 function training(id,locked){
 let hero=heroes[id],buddy=heroes[hero[5]][0],choice=loadout[id]
-return box(tag(hero[0]+' • Passive')+'<p>'+passives[id]+' +1 · +2 with '+buddy+' standing</p>'+'<h3 id="powers-'+id+'">'+(locked?(choice==null?'Active skills':'Locked · '+skills[id][choice][0]):'Choose '+hero[0]+'’s active skill')+'</h3><small>Pick 1 of 4 · One turn cooldown · Partner bonus with '+buddy+'</small>'+'<div class="powers">'+skills[id].map(([name,desc],j)=>btn('ability:'+id+'-'+j,heroSkill(id,j)+'<b>'+(j===choice?'✓ ':'')+name+'</b><small>'+desc+'</small>',j===choice?'picked':'',!!locked)).join('')+'</div>')
+const intro=mode==='Auto Chess'
+ ?tag(hero[0]+' • Captain')+'<p>Gain 2 energy per strike and 1 when hit. Cast automatically at 4 energy.</p>'
+ :tag(hero[0]+' • Passive')+'<p>'+passives[id]+' +1 · +2 with '+buddy+' standing</p>'
+return box(intro+'<h3 id="powers-'+id+'">'+(locked?(choice==null?'Active skills':'Locked · '+skills[id][choice][0]):'Choose '+hero[0]+'’s active skill')+'</h3><small>Pick 1 of 4 · '+(mode==='Auto Chess'?'':'One turn cooldown · ')+'Partner bonus with '+buddy+'</small>'+'<div class="powers">'+skills[id].map(([name,desc],j)=>btn('ability:'+id+'-'+j,heroSkill(id,j)+'<b>'+(j===choice?'✓ ':'')+name+'</b><small>'+desc+'</small>',j===choice?'picked':'',!!locked)).join('')+'</div>')
 }
 function choose(){
 if(page!=='pick')scrollTo(0,0)
