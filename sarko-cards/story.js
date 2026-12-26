@@ -61,3 +61,9 @@ export function pages(s){
 export const skillVoices=[["opening-malachar-1.mp3","You will not take them. Everyone, stay together!"],["opening-levi-2.mp3","For the record, the evil panther started it."],["opening-malachar-2.mp3","He is stronger than us. Protect each other and hold the line. We need time."],["opening-kingLies-6.mp3","Formation twelve!"],["opening-restoration-6.mp3","Now! Every opening, cover one another. Together!"],["opening-guild-1.mp3","Surviving is a beginning. I am Amaya. My spear will hold the flank."],["opening-rexAfter-3.mp3","The Spirit of God sustains us."],["opening-breath-2.mp3","Celestial Rain!"]]
 
 export const storyFiles=[...new Set([...road.flat().map(p=>p[5]),...skillVoices.map(p=>p[0])])]
+
+// The flood and Diago's training are Sarko's memories, regardless of player hero.
+// The Apostle uses the blue-caped Levi illustration on the later sheet.
+export function storyArt(frame){
+ return frame<5?'sarko-origin.webp':'chapter'+(1+Math.floor(frame/9))+'.webp'
+}

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {pages} from './story.js'
+import {pages,storyArt} from './story.js'
 import {frame,lifePanel,selectSkill} from './life-view.js'
 import {heroes} from './game.js'
 test('27 story scenes follow the correct page and route',()=>{
@@ -30,5 +30,15 @@ test('Every hero has seven scenes and three distinct taming stages',()=>{
    }
   }
   assert.equal(new Set([{}, {step:1}, {phase:'won'}].map(a=>frame(heroId,6,a).join())).size,3)
+ }
+})
+test('Sarko is the lion in the flood and training, Levi appears in The Apostle',()=>{
+ for(const hero of heroes){
+  const sequence=[0,1,2].flatMap(total=>pages({total,story:{route:[]},party:[hero]}))
+  assert.equal(sequence[0][3],'Sarko')
+  for(const p of sequence.slice(0,5))assert.equal(storyArt(p[5]),'sarko-origin.webp')
+  const levi=sequence.find(p=>p[1]==='The Apostle')
+  assert.equal(levi[3],'Levi')
+  assert.equal(storyArt(levi[5]),'chapter1.webp')
  }
 })

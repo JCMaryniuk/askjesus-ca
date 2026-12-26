@@ -3,7 +3,7 @@ import {weaponAttack,weapons,shieldBonus,cookingBonus,tameNeed,learned,skillLimi
 import {lifePanel,progress,resetLife,selectSkill,allowed} from './life-view.js'
 import {skillMove,level,tiers} from './life.js'
 import {newTrip} from './fruit.js'
-import {pages,skillVoices} from './story.js'
+import {pages,skillVoices,storyArt} from './story.js'
 import {showFilm,films} from './trailers.js'
 import {perform,prepareMotion,soundEnabled,duck} from './effects.js'
 import {drawBoard,input as formationInput} from './formation.js'
@@ -517,7 +517,7 @@ function readPage(n,listen=false,only=false){
  const list=pages(g),[,title,words,speaker,lineText,frame,file]=list[n]
  drawer='story'
  show('<section class="pocketSheet">'+line(tag('Journey Toward the Light · '+(n+1)+' / '+list.length),btn('close','Skip'))+
- '<div class="storyPlate sceneCard"><i class="plate" style="--plate:url(chapter'+(1+Math.floor(frame/9))+'.webp?v=canon);--col:'+frame%3*50+'%;--row:'+Math.floor(frame%9/3)*50+'%"></i><h2>'+title+'</h2></div>'+
+ '<div class="storyPlate sceneCard"><i class="plate" style="--plate:url('+storyArt(frame)+'?v=canon);--col:'+frame%3*50+'%;--row:'+Math.floor(frame%9/3)*50+'%"></i><h2>'+title+'</h2></div>'+
  '<p style="max-width:48ch;font-size:clamp(16px,2.1svh,20px)">'+words+'</p><div class="line">'+speakerArt(speaker)+tag(speaker)+btn('listenPage:'+n,'▶ Listen')+(voiceOn?btn('quiet:'+n,'Mute'):'')+'</div><p style="max-width:48ch;color:#ffe1a3">“'+lineText+'”</p>'+
  '<div class="line">'+btn('read:'+(n-1),'Back','',!n)+(n+1<list.length?btn('read:'+(n+1),'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
  panel.scrollTop=0
