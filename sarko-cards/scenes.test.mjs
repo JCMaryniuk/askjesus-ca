@@ -1,16 +1,19 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {pages,storyArt} from './story.js'
+import {pages,storyArt,encounters,voiceScript,storyFiles,narrationKey} from './story.js'
 import {frame,lifePanel,selectSkill} from './life-view.js'
-import {heroes} from './game.js'
-test('27 story scenes follow the correct page and route',()=>{
+import {heroes,bosses} from './game.js'
+test('28 story scenes follow the correct page and route',()=>{
  for(const branch of [0,1]){
   let n=0
   for(let total=0;total<=10;total++)for(const page of pages({total,end:total===10?'First Light restored':null,story:{route:[branch,branch]}})){
-   assert.equal(page[5],n++)
+   assert.equal(page[5],n===2?27:n>2?n-1:n)
+   n++
+   assert.equal(voiceScript().get(narrationKey(page[5],[branch,branch]))[1],page[2])
+   assert(storyFiles.includes(page[6]))
    if(page[1]==='The Apostle')assert.equal(page[5],7)
   }
-  assert.equal(n,27)
+  assert.equal(n,28)
  }
 })
 test('Every hero has seven scenes and three distinct taming stages',()=>{
@@ -37,10 +40,25 @@ test('Sarko is the lion in the flood and training, Levi appears in The Apostle',
   const sequence=[0,1,2].flatMap(total=>pages({total,story:{route:[]},party:[hero]}))
   assert.equal(sequence[0][3],'Sarko')
   assert.equal(storyArt(sequence[0][5]),'unmarked.webp')
-  assert.equal(storyArt(sequence[1][5]),"awakened.webp")
-  for(const p of sequence.slice(2,5))assert.equal(storyArt(p[5]),'sarko-origin.webp')
+  assert.equal(storyArt(sequence[1][5]),'morning.webp')
+  assert(!/shield|armour/i.test(sequence[1][2]))
+  assert.equal(storyArt(sequence[2][5]),'armour.webp')
+  assert.match(sequence[2][2],/shield/)
+  for(const p of sequence.slice(3,6))assert.equal(storyArt(p[5]),'sarko-origin.webp')
   const levi=sequence.find(p=>p[1]==='The Apostle')
   assert.equal(levi[3],'Levi')
   assert.equal(storyArt(levi[5]),'chapter1.webp')
+ }
+})
+test('Every boss has a story, its own line and a recorded reply',()=>{
+ assert.deepEqual(encounters.map(x=>x[0]),bosses)
+ const script=voiceScript()
+ assert.equal(script.size,54)
+ for(const [i,[name,story,lead,reply]] of encounters.entries()){
+  assert.equal(script.get('boss-'+i+'.mp3')[1],story)
+  assert.notEqual(lead[0],reply[0])
+  assert(storyFiles.includes(reply[2]))
+  if(i<11)assert.deepEqual(script.get(lead[2]),[name,lead[1]])
+  else assert(storyFiles.includes(lead[2]))
  }
 })

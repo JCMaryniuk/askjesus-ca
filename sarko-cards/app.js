@@ -3,7 +3,7 @@ import {heroPower,healAmount,weaponAttack,weapons,shieldBonus,cookingBonus,tameN
 import {lifePanel,progress,resetLife,selectSkill,allowed} from './life-view.js'
 import {skillMove,level,tiers} from './life.js'
 import {newTrip} from './fruit.js'
-import {pages,skillVoices,storyArt} from './story.js'
+import {pages,skillVoices,storyArt,encounters,narrationKey} from './story.js'
 import {showFilm,films} from './trailers.js'
 import {perform,prepareMotion,soundEnabled,duck} from './effects.js'
 import {drawBoard,input as formationInput} from './formation.js'
@@ -254,6 +254,7 @@ let watchedTurn=0
 
 let cpuTimer
 function update(newGame){
+if(drawer==='story'&&currentScene?.boss!=null&&(newGame.end||!newGame.isBoss||newGame.foe?.id!==currentScene.boss||newGame.bossOffer||newGame.quiz)){stopScene();drawer='';panel.close()}
 if(drawer&&drawer!=='story'){drawer='';panel.close()}
 clearTimeout(cpuTimer)
 if(!online)saveLocal(newGame)
@@ -477,56 +478,117 @@ function openDrawer(key){
  const title={hand:'Cards & targets',pets:'Pets of the Light',info:'Battle details'}[key]
  show('<section class="pocketSheet">'+line(tag(title),btn('close','Done','gold'))+drawerContent[key]+'</section>')
 }
-panel.addEventListener('close',()=>{if(!panel.open){stopScene();drawer=''}})
+panel.addEventListener('close',()=>{if(!panel.open){stopScene();currentScene=null;drawer=''}})
 function passing(){
  return !online&&size>1&&!g.end&&!g.party[g.seat].cpu&&holder!==g.seat
 }
+const available=new Set()
+if(typeof window!=='undefined')fetch('recordings.json').then(r=>r.json()).then(files=>files.forEach(f=>available.add(f))).catch(()=>{})
 const dialogue=new Audio()
-let sceneEpoch=0,sceneTimer,narrating=false
+let sceneEpoch=0,sceneTimer,narrating=false,currentScene=null
+let narratorName=get('narratorName')||''
+function englishVoices(){
+ const score=v=>/natural|premium|enhanced|neural/i.test(v.name)?4:/google|siri/i.test(v.name)?3:/daniel|samantha|karen|serena/i.test(v.name)?2:Number(v.default)
+ return (globalThis.speechSynthesis?.getVoices?.()||[]).filter(v=>/^en\b/i.test(v.lang)).sort((a,b)=>score(b)-score(a))
+}
+function refreshVoices(){
+ const select=document.getElementById('storyNarrator')
+ if(!select)return
+ select.replaceChildren(new Option('Automatic',''),...englishVoices().map(v=>new Option(v.name,v.name)),new Option('Characters only','off'))
+ select.value=narratorName
+ if(select.selectedIndex<0)select.value=''
+}
+globalThis.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoices)
+document.addEventListener('change',e=>{
+ if(e.target.id!=='storyNarrator')return
+ narratorName=e.target.value;put('narratorName',narratorName)
+ replayScene()
+})
 function stopScene(){
  sceneEpoch++;clearTimeout(sceneTimer)
  dialogue.pause();dialogue.onended=dialogue.onerror=null
  if(narrating)globalThis.speechSynthesis?.cancel()
  narrating=false
 }
-function playPage(n,words,file,more,only=false){
+function replayScene(){
+ if(!currentScene||drawer!=='story')return
+ voiceOn=true;syncSound()
+ presentScene(currentScene)
+}
+function playScene(scene){
  stopScene()
  const token=sceneEpoch
  const valid=()=>token===sceneEpoch&&panel.open&&drawer==='story'
- const label=t=>{if(valid())panel.querySelector('[data-do^="listenPage"]')?.replaceChildren(t)}
+ const later=(cb,ms)=>{sceneTimer=setTimeout(()=>{if(valid())cb()},ms)}
+ const label=t=>{if(valid())panel.querySelector('[data-do="listenPage"]')?.replaceChildren(t)}
  const finish=()=>{
   if(!valid())return
   label('Replay')
-  if(more&&!only)sceneTimer=setTimeout(()=>{if(valid())readPage(n+1)},1100)
+  if(scene.next!=null)later(()=>readPage(scene.next),1000)
  }
- const talk=()=>{
+ function speak(text,role,next){
   if(!valid())return
-  narrating=false
-  label('Speaking…')
-  dialogue.src='voice/'+file
-  dialogue.onended=finish
-  dialogue.onerror=()=>label('Retry voice')
-  dialogue.play().catch(()=>label('Tap for voice'))
+  const voices=englishVoices()
+  const narrator=voices.find(v=>v.name===narratorName)||voices[0]
+  const voice=role<0?narrator:voices.filter(v=>v.name!==narrator?.name)[role]
+  const silent=()=>{narrating=false;later(next,Math.max(1900,text.length*52))}
+  if(!globalThis.SpeechSynthesisUtterance||!globalThis.speechSynthesis||(role>=0&&!voice)){silent();return}
+  const u=new SpeechSynthesisUtterance(text)
+  if(voice)u.voice=voice
+  u.lang=voice?.lang||'en-US';u.rate=.94;u.pitch=1
+  narrating=true
+  u.onend=()=>{if(valid()){narrating=false;later(next,350)}}
+  u.onerror=()=>{if(valid())silent()}
+  try{speechSynthesis.speak(u)}catch{silent()}
  }
- if(!only&&globalThis.speechSynthesis&&globalThis.SpeechSynthesisUtterance){
-  const narrator=new SpeechSynthesisUtterance(words)
-  narrator.lang='en-US';narrator.rate=.96
-  narrator.onend=narrator.onerror=talk
-  narrating=true;label('Narrating…')
-  try{speechSynthesis.speak(narrator)}catch{talk()}
- }else if(only)talk()
- else sceneTimer=setTimeout(talk,Math.max(3000,words.length*55))
+ function recorded(file,next,missing){
+  if(!valid())return
+  let done=false
+  const once=fn=>()=>{if(!done&&valid()){done=true;fn()}}
+  dialogue.onended=once(()=>later(next,280))
+  dialogue.onerror=once(missing)
+  dialogue.src='voice/'+file
+  dialogue.play().catch(once(missing))
+ }
+ const part=i=>{
+  if(!valid())return
+  if(i===scene.lines.length){finish();return}
+  const [name,text,file]=scene.lines[i]
+  label('Speaking…')
+  panel.querySelectorAll('.castLine').forEach((el,k)=>el.classList.toggle('now',i===k))
+  const next=()=>part(i+1)
+  if(file.startsWith('foe-')&&!available.has(file))speak(text,scene.boss,next)
+  else recorded(file,next,()=>{label('Retry audio');toast(name+' · recording unavailable')})
+ }
+ const start=()=>part(0)
+ if(narratorName==='off'){start();return}
+ label('Narrating…')
+ const local=()=>speak(scene.words,-1,start)
+ if(!narratorName&&available.has(scene.track))recorded(scene.track,start,local)
+ else local()
 }
-function readPage(n,listen=false,only=false){
+function presentScene(scene){
  stopVoice();stopScene()
- const list=pages(g),[,title,words,speaker,lineText,frame,file]=list[n]
- drawer='story'
- show('<section class="pocketSheet">'+line(tag('Journey Toward the Light · '+(n+1)+' / '+list.length),btn('close','Skip'))+
- '<div class="storyPlate sceneCard'+(frame<2?' stormOrigin':'')+'"><i class="plate" style="--plate:url('+storyArt(frame)+'?v=canon);--col:'+frame%3*50+'%;--row:'+Math.floor(frame%9/3)*50+'%"></i><h2>'+title+'</h2></div>'+
- '<p style="max-width:48ch;font-size:clamp(16px,2.1svh,20px)">'+words+'</p><div class="line">'+(frame===0?'<span class="stormFace" role="img" aria-label="Sarko"></span>':speakerArt(speaker))+tag(speaker)+btn('listenPage:'+n,'▶ Listen')+(voiceOn?btn('quiet:'+n,'Mute'):'')+'</div><p style="max-width:48ch;color:#ffe1a3">“'+lineText+'”</p>'+
- '<div class="line">'+btn('read:'+(n-1),'Back','',!n)+(n+1<list.length?btn('read:'+(n+1),'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
- panel.scrollTop=0
- if(voiceOn||listen)playPage(n,words,file,n+1<list.length,only)
+ currentScene=scene;drawer='story'
+ const {title,words,lines,frame,boss,heading,back,next}=scene
+ const art=boss!=null?'<div class="bossTale" style="--realm:'+land(boss)+'">'+beast(boss)+'<h2>'+title+'</h2></div>':
+ '<div class="storyPlate sceneCard'+(frame<2||frame===27?' stormOrigin':'')+'"><i class="plate" style="--plate:url('+storyArt(frame)+'?v=canon);--col:'+frame%3*50+'%;--row:'+Math.floor(frame%9/3)*50+'%"></i><h2>'+title+'</h2></div>'
+ show('<section class="pocketSheet storyReader">'+line(tag(heading),btn('close','Skip'))+art+
+ '<p>'+words+'</p>'+lines.map(([speaker,text])=>'<div class="castLine">'+(frame===0?'<span class="stormFace" role="img" aria-label="Sarko"></span>':frame===1?'<span class="morningFace" role="img" aria-label="Sarko"></span>':speakerArt(speaker))+ '<div>'+tag(speaker)+'<br>“'+text+'”</div></div>').join('')+
+ '<div class="row">'+btn('listenPage','▶ Listen')+(voiceOn?btn('quiet','Mute'):'')+'<label>Narrator <select id="storyNarrator" aria-label="Narrator"></select></label></div>'+
+ '<div class="line">'+(back==null?'':btn('read:'+back,'Back'))+(next!=null?btn('read:'+next,'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
+ refreshVoices();panel.scrollTop=0
+ if(voiceOn)playScene(scene)
+}
+function readPage(n){
+ const list=pages(g)
+ if(!list[n])return
+ const [,title,words,name,text,frame,file]=list[n]
+ presentScene({heading:'Journey Toward the Light · '+(n+1)+' / '+list.length,title,words,frame,track:narrationKey(frame,g.story.route),lines:[[name,text,file]],back:n?n-1:null,next:n+1<list.length?n+1:null})
+}
+function readBoss(id){
+ const [title,words,...lines]=encounters[id]
+ presentScene({heading:'Boss story',title,words,boss:id,track:'boss-'+id+'.mp3',lines})
 }
 function battle(){
  if(g.last?.tame&&g.last.seq>revealed)return revealPet(g.last)
@@ -593,6 +655,13 @@ top=line(tag(c.difficulty+' · '+(v?'Camp':(g.total+1)+' / 10')),(!v?btn('read:0
 fold('chapter','Chapter '+g.w+' · '+c.name)+'<div class="story">'+tag('Chapter '+g.w+' / 5 • '+c.name)+' '+pages(g)[0][1]+' · '+e.name+'<br><small>'+c.boons.join(' • ')+'</small></div></details>'
 if(v){
 view.innerHTML=top+turnBanner()+box(tag('Camp • '+v.votes.length+' / '+size+' votes')+'<h2>Which road will you take?</h2><p>Living heroes recover half health. Only a boss win revives fallen heroes. Majority wins. P'+(v.leader+1)+' breaks a tie with their vote.</p><h3>'+(mine?'Choose your route':'Waiting for '+seat)+'</h3><div class="columns">'+v.options.map(([name,id,text,bonus],i)=>btn('route:'+i,'<div class="routeArt" style="--route:'+land(id)+'">'+beast(id)+'</div>'+'<h3>'+name+'</h3>'+text+'<p>'+bonus+'</p>','',!mine)).join('')+'</div>');return}
+}
+if(g.isBoss&&!g.end&&!g.reward&&e.hp>0&&encounters[e.id]){
+ const key=[g.seed,g.mode,g.w,e.id].join('/')
+ top+=btn('bossTale:'+e.id,'▶ Boss story · '+e.name,'taleButton')
+ if(!g.story&&storyKey!==key&&!panel.open&&mine){
+  storyKey=key;readBoss(e.id)
+ }
 }
 const heading=compact.matches?top:top+turnBanner()
 top=heading
@@ -746,8 +815,9 @@ switch(op){
 case 'cheer':cheer();break
 case 'acLevel':case 'train':case 'scout':case 'forge':case 'attune':case 'gear':case 'freeze':case 'study':case 'match':case 'bonus':case 'reroll':case 'closeFight':case 'lock':case 'place':case 'buy':case 'sell':if(g?.chess)await formationInput(op,i,room?.seat??g.seat,online?transact:null);break
 case 'voice':toggleSound();break
-case 'listenPage':{const only=/voice|Speaking|Narrating/.test(el.textContent);voiceOn=true;syncSound();readPage(i,true,only);break}
-case 'quiet':voiceOn=false;syncSound();readPage(i);break
+case 'listenPage':replayScene();break
+case 'quiet':voiceOn=false;syncSound();presentScene(currentScene);break
+case 'bossTale':readBoss(i);break
 case 'equipment':equipment();break
 case 'gift':chooseGift();break
 case 'extra':quickChoice('extra',i);break
@@ -767,7 +837,7 @@ case 'cast':case 'sendItem':{
  else if(act(g,action))update(g)
  break}
 case 'drawer':openDrawer(arg);break
-case 'close':{const story=drawer==='story';if(story)stopScene();drawer='';panel.close();if(story&&g?.story)battle();break}
+case 'close':{const story=drawer==='story';if(story)stopScene();drawer='';panel.close();if(story&&g)battle();break}
 case 'lobby':hosting=arg==='host';menu();break
 case 'type':hosting=false;tableType=arg;mode='Survival';size=arg==='local'?2:4;menu();break
 case 'help':help();break

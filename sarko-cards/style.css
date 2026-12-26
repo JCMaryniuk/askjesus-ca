@@ -986,3 +986,14 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
 .storyPlate.stormOrigin{aspect-ratio:2}
 .storyPlate.stormOrigin .plate{width:101%;aspect-ratio:2;background-size:cover;background-position:center top}
 .stormFace{display:inline-block;width:44px;height:44px;border:1px solid #e4bb6b;border-radius:50%;background:url(unmarked.webp?v=canon) 50% 17% / 440% auto}
+.morningFace{display:inline-block;flex:none;width:44px;height:44px;border:1px solid #e4bb6b;border-radius:50%;background:url(morning.webp?v=canon) 42% 8% / 440% auto}
+.storyReader p,.castLine{max-width:48ch;font-size:clamp(16px,2.1svh,20px);line-height:1.36;margin:9px 0}
+.castLine{display:flex;gap:10px;align-items:center;color:#ffe1a3;padding:3px 7px;border-left:2px solid transparent}
+.castLine.now{border-color:#f0c05a;background:#f8cc5c0b}
+.storyReader .row{align-items:center;margin:10px 0;gap:5px}
+.storyReader label{flex:1;min-width:0;font-size:12px}
+.storyReader select{width:100%;max-width:210px;height:38px;padding:2px 4px;font-size:14px}
+.bossTale{position:relative;display:flex;justify-content:center;align-items:center;background:linear-gradient(#06132433,#07101ff7),var(--realm) center/cover;border-radius:10px;min-height:145px}
+.bossTale .foe{width:min(42vw,24svh);height:min(42vw,24svh);margin-bottom:24px}
+.bossTale h2{position:absolute;bottom:4px;text-align:center;margin:0;font-size:clamp(19px,5vw,28px);text-shadow:0 2px 3px #000}
+.taleButton{display:block;margin:4px auto;min-height:34px;padding:4px 12px;font-size:14px}
