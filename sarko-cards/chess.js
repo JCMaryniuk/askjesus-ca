@@ -27,7 +27,7 @@ return a
 export function tournament(s){
 s.chess=true;s.round=1;s.seat=0
 for(let h of s.party){
-Object.assign(h,{gold:8,points:0,board:Array(23).fill(null),level:3,rolls:0,bag:[]})
+Object.assign(h,{tactic:0,gold:8,points:0,board:Array(23).fill(null),level:3,rolls:0,bag:[]})
 h.max+= [6,-3,-1,2,5,0,-2,-2][h.id];h.hp=h.max
 if(h.id===0)h.def=4
 h.board[h.id===7||h.id===5?8:2]={id:h.id,rank:1,active:h.active}
@@ -83,6 +83,8 @@ let score=v=>!v?-1:h.board.some(x=>x?.id===v.id)?10:v.cost+(roster[v.id].partner
 for(let i of [0,1,2,3,4,5].sort((a,b)=>score(h.shop[b])-score(h.shop[a]))){
 if(field(h).length<h.level||score(h.shop[i])===10)purchase(h,i)
 }
+const rows=[0,1,2].map(row=>h.board.slice(row*6,row*6+6).filter(Boolean).length)
+h.tactic=rows.indexOf(Math.max(...rows))
 if(h.level<10&&h.gold>=9){h.level++;h.gold-=4}
 for(let u of field(h)){
 
@@ -112,9 +114,10 @@ let pick=options.sort((x,y)=>value(y)-value(x))[0]
 if(pick)manage(h,'gear',h.board.indexOf(pick),i)
 }
 }
+export const timed=s=>s.party.filter(h=>!h.cpu).length>1&&s.timed!==false
 export function order(s,seat,action){
 let h=s.party[seat]
-if((s.deadline&&s.deadline<=Date.now())||!h||h.ready||s.end||action?.round!==s.round)return false
+if((timed(s)&&s.deadline&&s.deadline<=Date.now())||!h||h.ready||s.end||action?.round!==s.round)return false
 let {cmd,i,j}=action
 if(!Number.isInteger(i))return false
 if(h.quiz){
@@ -135,6 +138,7 @@ if(cmd==='buy')return purchase(h,i)
 if(cmd==='reroll'&&h.gold>=2){h.gold-=2;market(s,h);return true}
 
 let u=h.board[i]
+if(cmd==='tactic'&&i>=0&&i<3){h.tactic=i;return true}
 if(cmd==='freeze'){h.frozen=!h.frozen;return true}
 if(cmd==='acLevel'&&h.level<10&&h.gold>=4){h.level++;h.gold-=4;return true}
 if(cmd==='train'&&u&&u.rank<3&&h.gold>=training(u)){h.gold-=training(u);u.rank++;return true}
@@ -152,8 +156,9 @@ h.ready=true;return true
 }
 export function tick(s){
 if(s.end)return false
+// Do not spend an absent player's gold or lock their board on a poll.
+if(!s.party.every(h=>h.cpu||h.ready)&&!(timed(s)&&s.deadline&&Date.now()>=s.deadline))return false
 bots(s)
-if(!s.party.every(h=>h.ready)&&!(s.deadline&&Date.now()>=s.deadline))return false
 let boss=siege(s.round)
 let results=[]
 for(let [i,h] of s.party.entries()){
@@ -169,6 +174,7 @@ income(h,r.points,boss!=null)
 h.message=''
 }
 if(s.round===12){s.end='Tournament complete';return true}
-s.deadline=Date.now()+61000+Math.max(...results.map(r=>r.frames.length))*550
+if(timed(s))s.deadline=Date.now()+61000+Math.max(...results.map(r=>r.frames.length))*550
+else delete s.deadline
 s.round++;prepare(s);return true
 }

@@ -6,7 +6,7 @@ import {newTrip} from './fruit.js'
 import {pages,skillVoices,storyArt,encounters,narrationKey} from './story.js'
 import {showFilm,films} from './trailers.js?v=training44'
 import {perform,prepareMotion,soundEnabled,duck} from './effects.js'
-import {drawBoard,input as formationInput} from './formation.js'
+import {drawBoard,resetBoard,input as formationInput} from './formation.js'
 import {adjacent} from './fruit.js'
 import {continueRun,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,bookScenes,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
 const $=q=>document.querySelector(q),view=$('#view'),panel=$('#panel')
@@ -145,13 +145,54 @@ try{recovered=await api('recover',{id,token,checkpoint})}catch(err){if(err.statu
 toast('Survival restored • unranked')
 return recovered
 }}
+// Keep one durable local tournament, separate from campaign and online seats.
+function chessSave(){
+ try{
+  const s=JSON.parse(get('chessSave'))
+  if(s?.chess&&!s.end&&s.mode==='Auto Chess'&&Number.isInteger(s.round)&&s.round>=1&&s.round<=12&&
+    Array.isArray(s.party)&&s.party[s.seat]&&!s.party[s.seat].cpu&&s.party.every(h=>h.board?.length===23&&h.shop?.length===6))return s
+ }catch{}
+}
+function saveChess(state){
+ try{
+  if(state.end){
+   if(chessSave()?.seed===state.seed)localStorage.removeItem('sarkoCCG.chessSave')
+   sessionStorage.removeItem('chessActive')
+   return true
+  }
+  const data=JSON.stringify(state,(key,v)=>key==='deadline'||key==='remaining'||key==='serverClock'?undefined:v)
+  localStorage.setItem('sarkoCCG.chessSave',data)
+  sessionStorage.setItem('chessActive',state.seed)
+  return true
+ }catch{toast('Could not save Auto Chess. Check browser storage.');return false}
+}
+function restoreChess(s){
+ resetBoard();holder=-1;online=false;room=null;size=s.people;mode=s.mode;tableType='local'
+ s.timed=false;delete s.deadline;delete s.remaining;delete s.serverClock
+ update(s);scrollTo(0,0);toast('Auto Chess resumed · Round '+s.round)
+}
+function chessSeat(){
+ try{
+  const seat=JSON.parse(get('chessSeat'))
+  if(seat?.id&&seat.token&&seat.until>Date.now())return seat
+ }catch{}
+}
 function saveLocal(state){
+ if(state?.chess){saveChess(state);return}
  try{
   if(!state||state.end||state.chess)sessionStorage.removeItem('sarkoLocal')
   else sessionStorage.setItem('sarkoLocal',JSON.stringify({state,size}))
  }catch{}
 }
-function saveRoom(){try{sessionStorage.setItem('sarkoSeat',room?JSON.stringify({id:room.id,token:room.token,checkpoint:room.checkpoint}):'')}catch{}}
+function saveRoom(){try{
+ if(room?.g?.chess){
+  if(room.g.end)forgetChessSeat(room.id)
+  else put('chessSeat',JSON.stringify({id:room.id,token:room.token,until:Date.now()+3600000}))
+ }
+ sessionStorage.setItem('sarkoSeat',room?JSON.stringify({id:room.id,token:room.token,checkpoint:room.checkpoint}):'')}catch{}}
+function forgetChessSeat(id){
+ if(chessSeat()?.id===id)put('chessSeat','')
+}
 function guildTable(t,inside=false){
  const name=t.title+' · '+t.mode+(t.mode==='Campaign'?' · '+t.difficulty:'')
  const seats=Array.from({length:t.size},(_,i)=>{
@@ -174,10 +215,17 @@ function setup(local){
  '<div class="line">'+seats+btn('movie:'+mode,'▶ Watch '+mode,'bare')+'</div>'+
  (local?btn('local',size===1?'Choose hero':'Choose heroes','gold wide'):'<div class="hallActions">'+btn('open','Open a table','gold')+btn('create','Private room')+'</div>')+'</section>'
 }
-function menu(){stopScene();resetLife();if(drawer){drawer='';panel.close()}revealed=0;showingRoll=false;storyKey='';holder=-1;clearTimeout(cpuTimer);loadout={};document.body.style.removeProperty('--place');watchedTurn=0;callout.pause();stopVoice();if(mode==='Learn')mode='Survival';
+function menu(){
+ resetBoard()
+ try{sessionStorage.removeItem('chessActive')}catch{}
+ const saved=chessSave()
+ stopScene();resetLife();if(drawer){drawer='';panel.close()}revealed=0;showingRoll=false;storyKey='';holder=-1;clearTimeout(cpuTimer);loadout={};document.body.style.removeProperty('--place');watchedTurn=0;callout.pause();stopVoice();if(mode==='Learn')mode='Survival';
 saveLocal(null);page='home';g=null;room=null;saveRoom();serial++;ids=[];online=false
 view.innerHTML='<div class="guildHome '+(tableType?'configured':'')+'"><section class="welcome">'+tag('SARKO')+'<h1>First Light</h1>'+btn('movie','▶ Watch guide','bare')+'</section>'+
- '<div class="hallBody"><div class="hallActions devices">'+
+ '<div class="hallBody">'+
+ (!tableType&&saved?btn('resumeChess','Resume Auto Chess · Round '+saved.round,'gold wide'):'')+
+ (!tableType&&chessSeat()?btn('resumeSeat','Reconnect to Auto Chess','wide'):'')+
+ '<div class="hallActions devices">'+
  btn('type:local','Local<small>Pass one device</small>',tableType==='local'?'gold':'host')+
  btn('type:online','Online<small>One device each</small>',tableType==='online'?'gold':'host')+'</div>'+
  (tableType==='local'?setup(true):tableType==='online'?
@@ -600,7 +648,7 @@ function battle(){
   return
  }
  if(!g.chess)for(const h of g.party)prepareMotion(h.id)
-if(g.chess){drawBoard(g,room?.seat??g.seat,{pass:!online&&size>1,advance:()=>update(g),view,who,tag,btn,pic,face,beast,lifeView,quizView,box,line,land});return}
+if(g.chess){drawBoard(g,room?.seat??g.seat,{online,save:()=>saveChess(g),pass:!online&&size>1,advance:()=>update(g),view,who,tag,btn,pic,face,beast,lifeView,quizView,box,line,land});return}
 if(!g.duel)document.body.style.setProperty('--place',g.mode==='Learn'?'url(firstlight-Light.webp)':g.dungeon?'url(firstlight-'+g.dungeon.land+'.webp)':land(g.foe.id))
 else document.body.style.setProperty('--place','url(firstlight-Light.webp)')
 let h=g.party[index],b=heroes[h.id],e=g.duel?g.party[1-index]:g.foe
@@ -812,9 +860,18 @@ if(['solo','quickSolo','open','create','join'].includes(op)&&!/[a-z0-9]/i.test(n
  if($('#nickname'))$('#nickname').value=nickname
 }
 switch(op){
+case 'saveChess':if(!online&&g?.chess&&saveChess(g)){tableType='';menu();scrollTo(0,0)}break
+case 'resumeChess':{const saved=chessSave();if(saved)restoreChess(saved);else menu();break}
+case 'resumeSeat':{
+ const seat=chessSeat();if(!seat){menu();break}
+ busy=true
+ try{receive(await resume(seat))}
+ catch(e){if([403,404].includes(e.status)){forgetChessSeat(seat.id);menu();toast('This online table has expired.')}else toast('Connection lost. Try again.')}
+ finally{busy=false}
+ break}
 case 'movie':return movie(arg||(g?.chess?'Auto Chess':undefined))
 case 'cheer':cheer();break
-case 'acLevel':case 'train':case 'scout':case 'forge':case 'attune':case 'gear':case 'freeze':case 'study':case 'match':case 'bonus':case 'reroll':case 'closeFight':case 'lock':case 'place':case 'buy':case 'sell':if(g?.chess)await formationInput(op,i,room?.seat??g.seat,online?transact:null);break
+case 'tactic':case 'acLevel':case 'train':case 'scout':case 'forge':case 'attune':case 'gear':case 'freeze':case 'study':case 'match':case 'bonus':case 'reroll':case 'closeFight':case 'lock':case 'place':case 'buy':case 'sell':if(g?.chess)await formationInput(op,i,room?.seat??g.seat,online?transact:null);break
 case 'voice':toggleSound();break
 case 'listenPage':replayScene();break
 case 'quiet':voiceOn=false;syncSound();presentScene(currentScene);break
@@ -861,8 +918,13 @@ case 'reconnect':{
  finally{busy=false}
  break}
 case 'retry':location.reload();break
-case 'home':if(g&&mode!=='Learn'&&!g.end&&!confirm('Leave this table? An active match will end for everyone.'))return
-if(panel.open)panel.close();if(room)api('leave').then(()=>{if(page==='home')refresh()}).catch(()=>{});tableType='';menu();scrollTo(0,0);break
+case 'home':if(g?.chess&&!online&&!g.end){
+ if(!saveChess(g))return
+ if(panel.open)panel.close()
+ tableType='';menu();scrollTo(0,0);break
+}
+if(g&&mode!=='Learn'&&!g.end&&!confirm('Leave this table? An active match will end for everyone.'))return
+if(panel.open)panel.close();if(room?.g?.chess)forgetChessSeat(room.id);if(room)api('leave').then(()=>{if(page==='home')refresh()}).catch(()=>{});tableType='';menu();scrollTo(0,0);break
 case 'acceptPet':revealed=g.last.seq;showingRoll=false;battle();break
 case 'take':holder=g.seat;battle();scrollTo(0,0);break
 case 'difficulty':difficulty=arg;menu();break
@@ -880,7 +942,8 @@ case 'ability':{let [id,n]=arg.split('-').map(Number);loadout[id]=n;choose();let
 case 'hero':delete loadout[i];if(ids.includes(i))ids=ids.filter(v=>v!==i);else if(ids.length<(mode==='Learn'?4:online?1:size))ids.push(i);else if(online)ids=[i];else toast('Remove a selected hero first.');choose();if(ids.includes(i))document.getElementById('powers-'+i)?.parentElement.scrollIntoView({block:'start'});if(online&&size>1&&ids.length)await transact('preview',{hero:i});break
 case 'continue':if(!online){if(continueRun(g)){mode=g.mode;update(g)}break}await transact('continue',{choice:arg});break
 case 'begin':case 'unready':await transact(op,{rev:room.rev});break
-case 'go':if(busy){while(busy)await new Promise(done=>setTimeout(done,40));if(page!=='pick'||!ids.length)break}if(mode!=='Learn'&&ids.some(x=>loadout[x]==null))break;scrollTo(0,0);if(online)await transact('choose',{hero:ids,active:loadout[ids[0]]??0});else {const fresh=start(ids,mode,size,mode==='Survival'?new Date().toISOString().slice(0,10):String(Date.now()),pick,difficulty,true,ids.map(id=>loadout[id]??0));fresh.quizKey=String(Date.now());update(fresh)}
+case 'go':if(busy){while(busy)await new Promise(done=>setTimeout(done,40));if(page!=='pick'||!ids.length)break}if(mode!=='Learn'&&ids.some(x=>loadout[x]==null))break;scrollTo(0,0);if(online)await transact('choose',{hero:ids,active:loadout[ids[0]]??0});else {if(mode==='Auto Chess'&&chessSave()&&!confirm('Start a new tournament and replace your saved Auto Chess game?'))break
+const fresh=start(ids,mode,size,mode==='Survival'?new Date().toISOString().slice(0,10):String(Date.now()),pick,difficulty,true,ids.map(id=>loadout[id]??0));fresh.quizKey=String(Date.now());if(fresh.chess)fresh.timed=false;update(fresh)}
 scrollTo(0,0);break
 case 'aim':ally=i;battle();if(drawer&&!giving&&![17,18,19].includes(g.party[index].hand[card]))panel.close();break
 case 'seat':giving=false;index=i;ally=i;card=-1;battle();break
@@ -910,6 +973,8 @@ try{old=JSON.parse(sessionStorage.getItem('sarkoSeat'))}catch{}
 if(old?.id&&(!join||join===old.id)){try{receive(await resume(old));return}catch(e){view.innerHTML=box('<h2>Connection lost</h2><p>Unable to reconnect. Try again or leave this table.</p>'+btn('retry','Reconnect','gold')+btn('home','Leave'));return}}
 if(!join&&!old?.id){
  try{
+  const saved=chessSave()
+  if(saved&&sessionStorage.getItem('chessActive')===saved.seed){restoreChess(saved);return}
   const local=JSON.parse(sessionStorage.getItem('sarkoLocal'))
   if(local?.state?.party?.length&&!local.state.end&&!local.state.chess){
    size=local.size;mode=local.state.mode;watchedTurn=local.state.seq||0

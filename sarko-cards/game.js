@@ -771,12 +771,12 @@ export function petLessons(mode){return ['Survival','Campaign','Learn'].includes
 export function lessons(mode){
 if(mode==='Auto Chess')return [
 ['Build a team',0,4,'Recruit with gold. Buy another copy to rank up, up to three stars. Your chosen hero leads and keeps your selected skill.'],
-['Form up',2,1,'Tap a hero, then a space to move or swap. Front units gain shields. Back units strike for +1. Raise your level to deploy up to ten. Reserves wait on the bench.'],
+['Form up',2,1,'Tap a hero, then a space to move or swap. Front units gain shields. Choose Bulwark for +3 front shields, Focus for +1 middle energy, or Volley for +1 back attack. Raise your level to deploy up to ten. Reserves wait on the bench.'],
 ['Find partners',4,5,'A living partner adds one to strikes and boosts skills. Units cast at four energy. Match classes at 2, 4, 6 and 9. Equip class stones to fill gaps.'],
 ['First Light forge',3,2,'Merge two components in your bag or equip both on one ally. Fossils make class stones. Each ally holds three items. Remove a stone to change its class for two gold.'],
-['Life skills',4,7,'Earn one gold per completed activity. Your deployment timer keeps running. Wisdom is a fruit puzzle.'],
+['Life skills',4,7,'Earn one gold per completed activity. Only online matches with multiple active players have a deployment timer. Wisdom is a fruit puzzle.'],
 ['Guild treasury',3,6,'Each round pays five gold plus one per ten saved, up to five extra. Rival win and loss streaks pay more. Equip gear from your pack.'],
-['Twelve rounds',8,12,'Deploy in 60 seconds or lock early. Battles play automatically. Every third round is a boss. A win earns three points and a draw one. Most points wins.']]
+['Twelve rounds',8,12,'Solo has no timer. Online with other players, deploy in 60 seconds or lock early. Battles play automatically. Every third round is a boss. A win earns three points and a draw one. Most points wins.']]
 const rules=[
 ['Your company',0,3,'Choose one hero. Computer allies fill parties to four. Up to eight people can team up. Choose one of four skills for the run. Your living partner boosts both your skill and passive.'],
 ['Take turns',1,2,'Each living hero acts once per round. Computer allies take their own turns. Follow seat order. Knocked-out heroes wait.'],

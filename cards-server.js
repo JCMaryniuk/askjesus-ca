@@ -129,7 +129,12 @@ let h=r.g.party[i],away=now-r.p[i].seen>30000
 if(away!==h.cpu){h.cpu=away;r.rev++;r.nextCPU=now+1000}
 }
 }
-if(r.g?.chess&&!r.g.end&&!r.g.deadline){r.g.deadline=now+60000;r.rev++}
+if(r.g?.chess&&!r.g.end){
+ const timed=r.p.filter((_,i)=>!r.g.party[i].cpu).length>1
+ if(!timed)delete r.g.deadline
+ else if(!r.g.deadline)r.g.deadline=now+60000
+ if(r.g.timed!==timed){r.g.timed=timed;r.rev++}
+}
 if(op==='chess'){
 if(!r.g?.chess||!order(r.g,seat,action))return fail('That move is unavailable. Check your gold and formation.',409)
 r.rev++
@@ -165,7 +170,7 @@ if(q?.chosen==null)delete g.quiz.correct
 if(q)g.seat=seat
 delete g.questionsBySeat
 }
-if(g?.chess){g.remaining=g.deadline-now;g.party[seat].quiz=publicQuiz(g.party[seat].quiz)}
+if(g?.chess){if(g.deadline)g.remaining=g.deadline-now;g.party[seat].quiz=publicQuiz(g.party[seat].quiz)}
 if(g?.chess)for(let [i,h] of g.party.entries())if(i!==seat){delete h.replay;delete h.shop;delete h.trip;delete h.quiz}
 let checkpoint=r.mode==='Survival'&&r.g&&!r.g.expedition&&!r.g.end&&(r.history?.length||0)<=4096?{gearRules:!!r.g.gearRules,packs:!r.g.legacy,players:r.p.map(x=>({ids:x.ids,active:x.active,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
 res.json({checkpoint,restored:r.restored,id:r.id,difficulty:r.difficulty,token,seat,size:r.size,mode:r.mode,pick:r.pick,rev:r.rev,title:r.title,open:r.open,p:r.p.map(x=>({nickname:x.nickname,choice:x.left?'no':x.choice,preview:x.preview,active:x.active,ids:x.ids,here:recent(x)})),g})

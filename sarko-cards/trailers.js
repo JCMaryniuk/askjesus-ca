@@ -5,7 +5,7 @@ import {lessons} from './lesson.js'
 // Recording IDs follow the order used by cast-recordings.mjs.
 const lines=Object.values(lessons).flat()
 const chessShots=[0,0,0,0,1,1,2,2,2,1,3,4,4,2]
-const chessLabels=['','','','Captain + skill','Find Hailey','Hire again ★','Back row','Volley or Bulwark','Focus · Forge','Freeze · Interest','Scout · Battle','Boss every 3 rounds','12 rounds','Back row!']
+const chessLabels=['','','','Captain + skill','Find Hailey','Rank up ★','Back row','Volley or Bulwark','Focus · Forge','Freeze · Interest','Scout · Battle / Ready','Boss every 3 rounds','12 rounds','Back row!']
 
 // Five beats per short. These are isolated demonstrations, never game actions.
 export const films={
@@ -26,17 +26,17 @@ export const films={
  ['Hall','Take a seat','Online, tap Join on an open chair. Locally, select the number of players.','＋ Join','join'],
  ['Light','Choose your hero','Choose heroes in player order on one device. Online, pick a hero and tap Ready.','Ready','pair'],
  ['Hall','Start together','Tap Start battle locally. Online, the host taps Start game once everyone is ready.','Start game','ready'],
- ['Light','Take turns','Pass to the player shown. Tap I’m ready to reveal your move.','✦ Cheer for Waiz','cheer']],
+ ['Light','Take turns','Pass to the player shown. Tap I’m ready to reveal your move.','Pass the phone','cheer']],
  Survival:[
  ['Rescue','Survive the waves','Choose Local or Online, then Survival. Keep your team standing.','Survival','pick'],
  ['Light','Save your hearts','Health carries over. Heal a hurt friend when you can.','Use item','heal'],
  ['Thunder','Vote for a boss','Every fifth wave brings a boss. Pick one together.','1×     2×     3×','vote'],
- ['Fire','Risk or reward?','Twice the boss health means twice the team bonus. Start with 1×.','1× health','boss'],
+ ['Fire','Risk or reward?','Twice the boss health means twice the team bonus. Start with 1×.','2× health · 2× bonus','boss'],
  ['Light','Back on your feet','Beat the boss to bring fallen friends back. Pick a reward and keep going.','Pick a reward','pair']],
  Campaign:[
  ['Hall','The Dragon King','Choose Campaign and a difficulty. Finish the story in one sitting.','Easy','captain'],
- ['Shadow','Follow the story','Tap Story to reread a scene. Take turns across ten encounters, from training to the Dragon King.','Sound off','strike'],
- ['Earth','Grow stronger','After a win, choose a bonus for the rest of your journey.','+1 Attack','pair'],
+ ['Shadow','Follow the story','Tap Story to reread a scene. Take turns across ten encounters, from training to the Dragon King.','Story','strike'],
+ ['Earth','Grow stronger','After a win, choose a bonus for the rest of your journey.','More health','pair'],
  ['Snow','Choose a road','Vote at camp. Your route changes who you fight and the bonus you earn.','Vote','path'],
  ['Fire','Face the king','Defeat Malachar and Rex Draconum to restore First Light.','Chapter 5','king']],
  Challenge:[
@@ -95,15 +95,15 @@ export function showFilm({pic,beast,mode,sound,onSound,onDone}){
   if(right!=null){
    art=shot(left,'lead')+'<div class="filmActor foeSide '+(rival?'human':'')+'">'+(rival?pic(right):beast(right))+'</div>'
    if(kind==='guard')art+='<b class="warningCue">Lunge · 5 damage</b>'
-   if(kind==='volley')art+=shot(3,'tank')
+   if(kind==='volley')art+=shot(0,'tank')
   }else if(kind==='place'||kind==='hire'){
-   art='<div class="filmGrid">'+Array.from({length:18},(_,j)=>'<div class="'+(j>=12?'goodTile':'')+'">'+(j===2?pic(3):j===8?pic(7):'')+'</div>').join('')+'</div>'
+   art='<div class="filmGrid">'+Array.from({length:18},(_,j)=>'<div class="'+(j>=12?'goodTile':'')+'">'+(j===2?pic(0):j===8?pic(7):'')+'</div>').join('')+'</div>'
   }else if(['host','join','ready'].includes(kind)){
    art='<div class="filmSeats">'+pic(0)+(kind==='host'?'<b>Open</b>':pic(1))+'<b>Open</b><b>Open</b></div>'
   }else if(kind==='vote')art='<div class="filmSeats">'+[0,8,11].map(i=>beast(i)).join('')+'</div>'
   else if(kind==='pair')art=shot(0,'lead')+shot(1,'foeSide')
   else if(kind==='path')art=shot(6,'lead')+shot(3,'foeSide')
-  else if(kind==='captain'&&map!=='Hall')art=shot(3,'lead')
+  else if(kind==='captain')art=shot(0,'lead')
   stage.className='filmStage shot-'+kind+(paused?' stillShot':'')
   if(!label||index===0)stage.innerHTML='<div class="filmSky" style="background-image:url(training.webp)"></div>'
   else stage.innerHTML='<div class="filmSky" style="background-image:url(firstlight-'+map+'.webp?v=book)"></div>'+art+'<strong class="filmTap">'+label+'</strong>'
