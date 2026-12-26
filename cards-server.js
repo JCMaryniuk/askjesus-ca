@@ -17,6 +17,8 @@ let g=start(ids,'Survival',players.length,seed,0,'Medium',true,players.map(p=>p.
 for(let row of history){
 if(!Array.isArray(row)||row.length!==5||!row.every(Number.isInteger))return
 let [seat,ally,card,i,u]=row
+// Votes saved before tiered bosses were introduced always selected normal health.
+if(g.ballot&&moves[i]==='Vote')g.ballot.legacy=!(u&4)
 if(!moves[i]||!act(g,{seat,ally,card,action:g.reward&&i===0?'Reward':moves[i],united:!!(u&1),give:!!(u&2)}))return
 }
 return {id,mode:'Survival',difficulty:'Medium',size:players.length,pick:0,rev:rev+1,time:Date.now(),title:name,open:false,p:players.map(({key,nickname,ids,active})=>({key,nickname,ids,active,seen:0})),g,intro:{done:true},history,restored:true}
@@ -128,7 +130,7 @@ if(!r.g||!cpu&&(q?!parallel:r.rev!==rev)||!cpu&&(!parallel&&seat!==r.g.seat||act
 r.rev++;r.time=now;r.nextCPU=now+2100
 if(r.mode==='Survival'){
 r.history??=[]
-r.history.push([action.seat,action.ally,action.card,Math.max(0,moves.indexOf(action.action)),(action.united?1:0)+(action.give===true?2:0)])
+r.history.push([action.seat,action.ally,action.card,Math.max(0,moves.indexOf(action.action)),(action.united?1:0)+(action.give===true?2:0)+(action.action==='Vote'?4:0)])
 }
 if(!r.restored&&!r.g.expedition&&r.mode==='Survival'&&r.g.total){
 let row=scores.find(x=>x.title===r.title)
