@@ -332,7 +332,7 @@ body[style*="--place"]::before{background-image:linear-gradient(#06132644,#08121
 body:has(.guildHome){background:linear-gradient(#06172866,#061320ef 75%),url(firstlight-Light.webp) center top/cover fixed}
 main:has(.guildHome){max-width:970px;padding:14px 3% 30px}
 .guildHome{overflow:hidden;border-radius:18px;border:1px solid #c79858;background:linear-gradient(130deg,#13374a,#0c2135 54%,#071322);box-shadow:0 20px 52px #020d1caa}
-.welcome{aspect-ratio:3;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:linear-gradient(0deg,#0b2030,transparent 20%),url(firstlight-Hall.webp) center/cover;padding:4%;text-shadow:0 3px 9px #000}
+.welcome{aspect-ratio:3;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:linear-gradient(0deg,#0b2030,transparent 20%),url(firstlight-Hall.webp?v=book) center/cover;padding:4%;text-shadow:0 3px 9px #000}
 .welcome .tag{font-size:clamp(12px,1.7vw,20px);letter-spacing:.38em}
 .welcome h1{font:bold clamp(27px,6.7vw,69px)/1 Georgia;color:#fff0c2;letter-spacing:-.045em;margin:5px 0 12px}
 .welcome button{background:#051427bd;border:1px solid #cda769;border-radius:30px;color:#fff2d6;padding:8px 16px}
@@ -374,10 +374,7 @@ main:has(.guildHome){max-width:970px;padding:14px 3% 30px}
 /* A shared arena for the party and its opponent */
 header #sound{margin-left:auto;background:transparent;border-color:#688899;color:#ffe5a7;padding:6px 12px}
 #caption:not(:empty){position:sticky;top:0;z-index:10;text-align:center;margin:auto;padding:8px 12px;color:#ffedc9;background:#051427f7;border-bottom:1px solid #dbaa53;font:600 16px/1.4 system-ui;max-width:860px;pointer-events:none}
-.portrait.sprite.equipped{background-size:300% 200%}
-.portrait.sprite.equipped:not(.inMotion){clip-path:inset(0 var(--trim,0%) 0 0)}
-.portrait.sprite.hero1{position:relative;background-image:none}
-.portrait.sprite.hero1:not(.inMotion)::before{content:'';position:absolute;left:50%;bottom:0;translate:-50% 0;height:90%;aspect-ratio:1;background:url(stride-1.webp) 0 0/400% 200% no-repeat}
+.portrait.sprite{aspect-ratio:1;background-size:400% 200%;background-repeat:no-repeat}
 .arena{position:relative;border:2px solid #d8b36f;box-shadow:0 10px 26px #030915bb,0 0 0 2px #3f281d}
 .field{position:relative;background:linear-gradient(0deg,#07132270,transparent 58%),var(--place,url(firstlight-Light.webp)) center/cover;padding:clamp(28px,7svh,78px) 1.5% 10px}
 .team{gap:7px 4px;align-items:end}
@@ -448,3 +445,90 @@ header #sound{margin-left:auto;background:transparent;border-color:#688899;color
 }
 .tactics .deploy>.ac-grid:not(.reserve){background:linear-gradient(#0a21385c,#0413228c),var(--scene) center/cover}
 .ac-field{background:linear-gradient(#45132b70,#0a163033,#07373791),var(--scene,url(firstlight-Light.webp)) center/cover,url(firstlight-Light.webp) center/cover}
+
+/* First Light screening room */
+.welcome button[data-do=movie]{background:linear-gradient(#ffe6a6,#dca958);color:#261901;font-weight:800;margin-bottom:6px;box-shadow:0 2px 10px #08091388}
+body:has(.cinema[open]){overflow:hidden}
+dialog.cinema{width:min(800px,96vw);max-height:96dvh;max-width:none;border:1px solid #ddbb7a;border-radius:16px;overflow:auto;padding:0;background:#081523;box-shadow:0 20px 90px #000;color:#fff9df;container-type:inline-size}
+.cinema::backdrop{background:#020813ed;backdrop-filter:blur(6px)}
+.filmHead,.filmFoot{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 12px;background:#0c1f31}
+.cinema button,.cinema select{margin:0;padding:7px 11px;font:700 15px/1.1 system-ui;min-height:42px;min-width:0;width:auto;border-radius:10px;background:#112f45;border:1px solid #638097;color:#fff5d9}
+.cinema select{flex:1;max-width:240px}
+.filmFoot button{flex:1}
+.filmFoot [data-f=next]{background:#ffdb8d;color:#2b1b08;border-color:#fff2ce}
+.filmStage{height:min(53cqw,49dvh);min-height:165px;overflow:hidden;isolation:isolate;position:relative;background:#11283b}
+.filmSky{position:absolute;inset:0;z-index:-1;background:center/cover;animation:filmPan 4.1s ease-out both}
+.filmSky:after{content:'';position:absolute;inset:0;background:linear-gradient(#04091955,transparent 25%,transparent 55%,#050d1abb),radial-gradient(ellipse,transparent 59%,#0b091b77)}
+@keyframes filmPan{from{transform:scale(1.025)}to{transform:scale(1.14) translateX(-1%)}}
+.filmStage .filmActor{position:absolute;height:70%;bottom:21%;left:10%;width:32%;display:grid;place-items:end center;animation:arrive .65s ease-out both}
+.filmActor:before{content:'';position:absolute;width:86%;height:11%;bottom:0;background:#08061188;box-shadow:0 0 9px #0007;border-radius:50%}
+.filmActor.lead:before{border:2px solid #fff597;box-shadow:0 0 12px #ffcd37,inset 0 0 12px #ff9e1c}
+.filmActor .sprite{position:relative;height:100%;width:auto;max-height:40cqw;filter:drop-shadow(0 3px 6px #061120b0)}
+.filmStage .foeSide{left:58%;animation-name:arriveRight}
+.filmStage .tank{left:26%;height:58%;bottom:19%}
+.filmStage.shot-volley .lead{left:0}
+.filmStage .human .sprite:not(.inMotion){scale:-1 1}
+.filmActor.vanquished .sprite{opacity:.28;transition:opacity .4s}
+.filmActor.performing{z-index:3}
+@keyframes arrive{from{opacity:0;transform:translateX(-42%)}to{opacity:1;transform:none}}
+@keyframes arriveRight{from{opacity:0;transform:translateX(42%)}to{opacity:1;transform:none}}
+.filmTap,.filmHit,.warningCue{position:absolute;z-index:9;bottom:4%;left:50%;translate:-50% 0;white-space:nowrap;border-radius:11px;background:linear-gradient(#ffe6a6,#dca958);border:2px solid #ffedbe;color:#241905;text-shadow:none;box-shadow:0 4px 20px #000a;padding:.38em 1.2em;font:bold clamp(15px,3.5cqw,24px) Georgia}
+.filmTap{animation:tapButton 4s both}
+.filmTap:after{content:'';position:absolute;top:50%;right:0;translate:50% -50%;width:1em;height:1em;border-radius:50%;border:3px solid white;background:#fff6;box-shadow:0 0 0 3px #775000;animation:touchRing 4s both}
+@keyframes tapButton{0%,13%{opacity:0;transform:translateY(35%)}25%,32%,43%,100%{opacity:1;transform:none}36%{transform:scale(.9)}}
+@keyframes touchRing{0%,22%,55%,100%{opacity:0;transform:scale(1.7)}35%{opacity:1;transform:scale(.65)}}
+.filmHit,.warningCue{background:#071321ec;color:#ffe9a8;font:bold clamp(14px,3cqw,20px) system-ui;bottom:55%;padding:4px 10px}
+.warningCue{left:73%;bottom:auto;top:4%;background:#611e28;border-color:#ffac85}
+.filmHit{animation:filmHit .5s ease-out both}
+@keyframes filmHit{from{transform:scale(.7)}to{transform:translateY(-35%)}}
+.filmCopy{text-align:center;padding:12px 4% 14px;min-height:135px}
+.filmCopy small{color:#ffd17d;font:bold 12px system-ui;letter-spacing:.12em;text-transform:uppercase}
+.filmCopy h2{font:bold clamp(23px,5cqw,32px)/1.1 Georgia;margin:6px 0;color:#fff0c0}
+.filmCopy p{font:500 clamp(16px,3.6cqw,20px)/1.35 system-ui;margin:auto;max-width:48ch;color:#f2f6ff}
+.filmProgress{height:4px;background:linear-gradient(90deg,#ffcb69 var(--pct,0%),#33485b 0)}
+.filmGrid,.filmSeats{position:absolute;inset:4% 9% 24%;display:grid;gap:3px;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.filmGrid>div,.filmSeats{background:#06182b80;border:1px solid #fff6;border-radius:8px;display:grid;place-items:center}
+.filmGrid .sprite{height:100%;width:auto;position:relative;z-index:2}
+.filmGrid .goodTile,.ac-grid button.suggested{background:#086763a8;border:2px solid #81ffe1;box-shadow:inset 0 0 9px #77fdde95;color:#dcfff3}
+.shot-place .filmGrid>div:nth-child(9) .sprite{animation:moveBack 4s both}
+.shot-hire .filmGrid>div:nth-child(9) .sprite,.shot-join .filmSeats>:nth-child(2){animation:joinSeat 4s both}
+@keyframes moveBack{0%,36%{translate:0 0}58%,100%{translate:0 calc(100% + 5px)}}
+@keyframes joinSeat{0%,36%{opacity:0}49%,100%{opacity:1}}
+.filmSeats{inset:12% 4% 27%;display:flex;justify-content:space-evenly;padding:2%;gap:5px}
+.filmSeats>*{max-width:23%;flex:1}
+.filmSeats .sprite{height:auto;max-height:100%;flex:0 1 auto;width:20%}
+.filmSeats b{color:#ffe699;text-align:center;background:#041122bd;padding:9px 0;border:1px dashed #ffdf94;border-radius:9px;font:700 clamp(12px,3cqw,20px) system-ui}
+.cinema.held *,.cinema.held *:after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.cinema *,.cinema *:after{animation:none!important}.filmTap:after{display:none}.shot-place .filmGrid>div:nth-child(9) .sprite{translate:0 calc(100% + 5px)}}
+@media(max-width:440px){.cinema button,.cinema select{font-size:13px;padding:5px 6px}.filmHead,.filmFoot{padding:7px}.filmCopy{min-height:144px}.welcome button{min-height:32px}.welcome h1{font-size:24px;max-width:6em}}
+@media(max-height:510px) and (orientation:landscape){dialog.cinema{width:min(97vw,930px);display:grid;grid-template-columns:54% 46%}.filmHead,.filmFoot,.filmProgress{grid-column:1/-1}.filmStage{height:48dvh;min-height:125px}.filmCopy{align-self:center;min-height:0;padding:6px}.filmCopy h2{font-size:20px}.filmCopy p{font-size:14px}.filmTap{font-size:14px}}
+.warRoom .easyDeck small{display:block;font:600 12px/1.2 system-ui;color:#fff7d4;margin-top:3px}
+.rival small.threat{display:inline-block;padding:4px 8px;background:#541924ed;line-height:1.18;font-weight:bold;color:#ffe7d7}
+.rival small.threat.danger{border:2px solid #ffae76;color:#fff5bf;background:#79141d;box-shadow:0 0 10px #ff623966}
+.rival small.threat.opening{background:#105546;border-color:#6affca}
+.rival small.threat.duel{background:#133e64;border-color:#8ed8ff}
+.rowHint{font:700 13px/1.3 system-ui;text-align:center;color:#aaffea;padding:3px}
+
+.wisdom{padding:14px;background:linear-gradient(#051322ba,#061326de),url(firstlight-Light.webp) center/cover;border-radius:16px}
+.wisdom .growth{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px auto;max-width:530px}
+.wisdom .tierChoice{min-width:0;padding:14px 2px;background:linear-gradient(#1c695c,#113d39);border:1px solid #86dac1;font-weight:bold}
+.wisdom .tierChoice:nth-child(2){background:linear-gradient(#325a90,#183457);border-color:#91c9ff}
+.wisdom .tierChoice:nth-child(3){background:linear-gradient(#804052,#521c32);border-color:#f7b898}
+.wisdom .tierChoice strong{display:block;font:700 28px Georgia;color:#ffe4a5;margin-top:8px}
+.field .team .portrait.sprite{max-height:100%;width:auto;aspect-ratio:1}
+.ac .pawn .sprite{margin-inline:auto}
+.filmActor .sprite{max-width:42cqw;aspect-ratio:1}
+.filmCheer{filter:drop-shadow(0 0 14px #ffe98a)}
+.previewStage{height:clamp(170px,31dvh,300px);border-radius:12px}
+.previewStage .filmActor{max-width:38%;height:64%;bottom:17%;grid-template-rows:minmax(0,1fr)}
+.previewStage .sprite{max-height:min(33vw,21dvh)}
+#panel .previewSelectors{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.previewSelectors select{min-width:0;padding:10px 6px;font-size:15px}
+.previewStage .filmSky{animation:none}
+.filmStage .filmActor{grid-template-rows:minmax(0,1fr)}
+.filmActor .sprite{max-height:min(39cqw,32dvh)}
+.filmStage .filmGrid>div{grid-template-rows:minmax(0,1fr)}
+.filmStage .filmGrid .sprite{max-width:12cqw}
+@media(prefers-reduced-motion:no-preference){
+ .filmCheer{animation:arrive .4s both,turnLight .6s alternate infinite}
+}

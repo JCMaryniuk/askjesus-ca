@@ -1,5 +1,5 @@
 import {tournament} from './chess.js'
-import {victoryQuestion,answer,stat} from './bonus.js'
+import {victoryQuestion,answer,stat,restoreLegacyQuiz} from './bonus.js'
 export const heroes=[
 ['Sarko',15,3,3,5,4,'Miraculous Heal','Heal 5 and block 3. Levi adds 2 shields.','Sword & shield'],
 ['Waiz',12,3,2,3,2,'Radiant Mark','Hit 5 and mark. Hit 6 with Diago.','Twin blades'],
@@ -615,3 +615,5 @@ if(heal>=0)return move(action,heal,friend.slot)
 if(action==='Strike')return move(action,h.hand.indexOf(h.id))
 return move(action,action==='Guard'?h.hand.indexOf(23):-1)
 }
+
+export function restoreBible(s,seat){restoreLegacyQuiz(s,seat,(key,size)=>shuffled(s,key,size))}

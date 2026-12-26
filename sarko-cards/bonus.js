@@ -22,9 +22,7 @@ const bank=[
 ['What did Jesus wash for his disciples?','John 13','Their feet','Their coats','Their boats']
 ]
 export function question(index,shuffle){
-let [prompt,verse,...choices]=bank[shuffle('questions'+Math.floor(index/bank.length),bank.length)[index%bank.length]]
-let order=shuffle('answers'+index,3)
-return {prompt,verse,answers:order.map(i=>choices[i]),correct:order.indexOf(0)}
+return victoryQuestion(index,0,shuffle)
 }
 export function stat(h,i){
 if(i===0)h.atk=(h.atk||0)+1
@@ -33,14 +31,28 @@ if(i===2){h.max+=3;if(h.hp)h.hp+=3}
 return ['+1 Attack','+1 Defense','+3 Health'][i]
 }
 export function answer(q,h,i,log){
-if(!Number.isInteger(i)||i< -1||i>2)return false
+if(!Number.isInteger(i)||i< -1)return false
+if(i===-1)return 'done'
+if(q.levels){
+ if(i<3||i>5)return false
+ const picked=q.levels[i-3]
+ delete q.levels
+ Object.assign(q,picked,{level:i-2})
+ return 'show'
+}
+if(i>2||!q.answers||q.claimed)return false
 if(q.chosen===undefined&&i>=0){
 q.chosen=i
 log(h.name+(i===q.correct?' answered correctly!':' · '+q.answers[q.correct])+' · '+q.verse)
 return 'show'
 }
-if(q.chosen===q.correct&&i>=0)log(h.name+' earned '+stat(h,i)+' for this run')
-else if(i!==-1)return false
+if(q.chosen!==q.correct)return false
+const n=q.level||1
+if(i===0)h.atk=(h.atk||0)+n
+if(i===1)h.def=(h.def||0)+n
+if(i===2){const hp=q.legacy?3:n;h.max+=hp;if(h.hp)h.hp+=hp}
+q.claimed=true
+log(h.name+' earned +'+n+' '+['Attack','Defense','Max Health'][i]+' for this run')
 return 'done'
 }
 
@@ -144,9 +156,32 @@ What did Lydia sell before she welcomed Paul and his companions into her home?|A
 What were Paul and Silas doing just before an earthquake shook the prison at midnight?|Acts 16:25–26|Praying and singing|Sleeping|Writing letters
 What trade did Paul share with Aquila and Priscilla in Corinth?|Acts 18:2–3|Making tents|Building boats|Working silver
 In Paul’s description of the armor of God, what does the shield represent?|Ephesians 6:16|Faith|Truth|Salvation`.split('\n').map(row=>row.split('|'))
-export function victoryQuestion(n,seat,shuffle){
+function classic(n,seat,shuffle){
 let deck=shuffle('victory-deck',victoryBank.length)
 let [prompt,verse,...answers]=victoryBank[deck[(n+13*seat)%deck.length]]
 let order=shuffle('victory-'+n+'-'+seat,3)
 return {prompt,verse,answers:order.map(i=>answers[i]),correct:order.indexOf(0),number:n}
+}
+// One-based source rows. Classify detailed names, places and numbers separately.
+const hardRows=new Set([9,13,15,21,22,23,25,26,27,28,31,35,36,39,40,41,42,46,48,52,55,58,62,64,70,72,77,79,82,85,86,87,89,91,93,94,97,99])
+const decks=[bank,victoryBank.filter((_,i)=>!hardRows.has(i+1)),victoryBank.filter((_,i)=>hardRows.has(i+1))]
+export function victoryQuestion(n,seat,shuffle){
+ const levels=decks.map((deck,d)=>{
+  const order=shuffle('level-'+d+'-'+Math.floor(n/deck.length),deck.length)
+  const [prompt,verse,...choices]=deck[order[(n+seat)%deck.length]]
+  const choicesOrder=shuffle('choices-'+d+'-'+seat+'-'+n,3)
+  return {prompt,verse,answers:choicesOrder.map(i=>choices[i]),correct:choicesOrder.indexOf(0)}
+ })
+ return {number:n,levels}
+}
+export function publicQuiz(q){
+ if(!q)return q
+ if(q.levels)return {number:q.number,levels:true}
+ const copy={...q}
+ if(copy.chosen==null)delete copy.correct
+ return copy
+}
+export function restoreLegacyQuiz(s,seat,shuffle){
+ const q=s.questionsBySeat?.[seat]
+ if(q?.levels)Object.assign(q,classic(q.number,seat,shuffle),{levels:null,legacy:true})
 }

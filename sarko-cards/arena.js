@@ -115,7 +115,10 @@ if(v.hp*2<v.max&&v.has(3)&&!v.saved){heal(v,3);v.saved=true}
 damage(u,(v.has(15)&&!cast&&v.blocked?1:0)+v.kit[6])
 let line=u.name+' · '+name+' → '+v.name+' −'+loss+' HP'
 if(cast)log.unshift(line);else log.push(line)
-}else log.unshift(u.name+' · '+name+' → '+friend.name)
+ }else {
+ shots.push([units.indexOf(u),units.indexOf(friend),cast,true])
+ log.unshift(u.name+' · '+name+' → '+friend.name)
+ }
 }
 frame(log.slice(0,2).join('   /   ')||'Closing the distance')
 }

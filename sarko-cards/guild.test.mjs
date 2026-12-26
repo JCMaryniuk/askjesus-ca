@@ -58,8 +58,8 @@ test('Three practice moves win without a detour',()=>{
 })
 test('Every new game asset is served and present',()=>{
  const {files}=harness()
- const assets=files.filter(n=>/firstlight-|stride-|fx-|effects.js/.test(n))
- assert.equal(assets.length,34)
+ const assets=files.filter(n=>/firstlight-|stride-|fx-|effects.js|trailers.js|guide-score.mp3/.test(n))
+ assert.equal(assets.length,37)
  for(const n of assets)assert(existsSync(new URL('..'+n,import.meta.url)),n)
 })
 
@@ -67,14 +67,14 @@ import {poseBox} from './effects.js'
 test('Walk and attack crops preserve scale, include protruding weapons and isolate neighbors',()=>{
  // Extents of the four attack silhouettes on each sheet at 800px width.
  const spans=[
-  [[12,177],[213,377],[404,618],[617,776]],
-  [[12,173],[210,374],[409,608],[629,776]],
-  [[16,189],[197,377],[398,607],[617,790]],
-  [[9,172],null,[404,582],[621,763]],
-  [[12,174],[210,361],[392,603],[613,781]],
-  [[15,180],[198,364],[378,601],[613,786]],
-  [[25,170],[226,376],[427,581],[628,768]],
-  [[19,181],[210,373],[406,601],[613,757]]
+  [[11,172],[211,376],[404,618],[616,777]],
+  [[9,171],[205,379],[403,612],[613,781]],
+  [[5,188],[201,386],[393,601],[605,785]],
+  [[7,175],null,[389,599],[614,772]],
+  [[10,178],[205,375],[403,605],[611,781]],
+  [[12,189],[204,392],[390,598],[611,790]],
+  [[17,164],[216,364],[407,582],[616,760]],
+  [[17,174],[218,379],[415,622],[617,763]]
  ]
  for(let id=0;id<8;id++)for(let frame=0;frame<8;frame++){
   const box=poseBox(id,frame)
@@ -95,7 +95,7 @@ test('Both facings finish walk, attack, lunge and chess sequences with uniform s
  const ctx={
   scale:(x,y)=>scales.push([x,y]),translate(){},clearRect(){},
   drawImage(img,...args){
-   files.push(img.src)
+   files.push(img.src.split('?')[0])
    const [,,w,h,,,dw,dh]=args
    if(args.length===8)assert(Math.abs(w/dw-h/dh)<1e-8)
    else assert.equal(w,h)
@@ -121,5 +121,78 @@ test('Both facings finish walk, attack, lunge and chess sequences with uniform s
   assert.equal(files.includes('stride-lift.webp'),id===3&&mode!=='walk')
   assert(scales.every(([x,y])=>Math.abs(x)===Math.abs(y)))
   assert.equal(scales.some(([x])=>x<0),dir===-1)
+ }
+})
+
+import {victoryQuestion,publicQuiz,answer} from './bonus.js'
+import {skills,moves,petPower} from './game.js'
+import {roster} from './roster.js'
+import {findTheme} from './effects.js'
+import {films} from './trailers.js'
+import {order,tick} from './chess.js'
+
+const shuffle=(_,len)=>Array.from({length:len},(_,i)=>len-1-i)
+test('Bible tiers lock before the question and pay only the selected personal stat once',()=>{
+ for(let level=1;level<=3;level++)for(let i=0;i<3;i++){
+  const q=victoryQuestion(1,0,shuffle),h={name:'Sarko',atk:0,def:0,max:15,hp:10}
+  assert.deepEqual(publicQuiz(q),{levels:true,number:1})
+  assert.equal(answer(q,h,0,()=>{}),false)
+  assert.equal(answer(q,h,level+2,()=>{}),'show')
+  assert.equal(answer(q,h,5,()=>{}),false)
+  assert.equal(publicQuiz(q).correct,undefined)
+  assert.equal(answer(q,h,q.correct,()=>{}),'show')
+  assert.equal(answer(q,h,i,()=>{}),'done')
+  assert.equal(answer(q,h,i,()=>{}),false)
+  assert.deepEqual([h.atk,h.def,h.max-15,h.hp-10],[0,1,2,2].map(j=>j===i?level:0))
+ }
+})
+test('Different prompts per seat, three plausible choices, wrong answer and skip leave stats alone',()=>{
+ for(let level=0;level<3;level++)for(let n=0;n<100;n++){
+  const seen=new Set()
+  for(let seat=0;seat<8;seat++){
+   const q=victoryQuestion(n,seat,shuffle),h={}
+   answer(q,h,level+3,()=>{});seen.add(q.prompt)
+   assert.equal(q.answers.length,3);assert(q.answers.every(Boolean))
+   answer(q,h,(q.correct+1)%3,()=>{})
+   assert.equal(answer(q,h,0,()=>{}),false)
+   assert.equal(answer(q,h,-1,()=>{}),'done');assert.deepEqual(h,{})
+  }
+  assert.equal(seen.size,8)
+ }
+})
+test('A real victory and a chess boss round both grant +3 defense on Hard',()=>{
+ const s=start([0],'Survival',1,'wisdom')
+ s.foe.hp=1;s.foe.shield=0
+ const play=(action,card)=>act(s,{seat:0,ally:0,action,card})
+ assert(play('Strike',-1));assert(play('Grow',0));assert(s.quiz?.levels)
+ const def=s.party[0].def||0
+ assert(play('Bible',5));assert(play('Bible',s.quiz.correct));assert(play('Bible',1))
+ assert.equal(s.party[0].def,def+3)
+ const t=start([0],'Auto Chess',1,'wisdom')
+ for(let round=1;round<3;round++){
+  if(t.party[0].trip)assert(order(t,0,{round,cmd:'match',i:-1}))
+  assert(order(t,0,{round,cmd:'lock',i:0}));tick(t)
+ }
+ const h=t.party[0],base=h.def||0
+ assert(h.quiz?.levels)
+ for(const i of [5,()=>h.quiz.correct,1])assert(order(t,0,{round:3,cmd:'bonus',i:typeof i==='function'?i():i}))
+ assert.equal(h.def,base+3);assert(!h.quiz)
+})
+test('Every skill, enemy move, pet and chess ability has an effect and a sound',()=>{
+ const names=[...skills.flat().map(x=>x[0]),...moves.flat(),...roster.slice(8).map(x=>x.skill.name),...Array.from({length:36},(_,i)=>petPower(i,1).name)]
+ for(const name of names){
+  const [rule,kind,color,sound]=findTheme(name)
+  assert(rule&&kind&&color&&sound,name)
+  assert(existsSync(new URL('./fx-'+sound+'.mp3',import.meta.url)))
+ }
+})
+test('All seven movie guides have five scenes with artwork and instructions',()=>{
+ assert.equal(Object.keys(films).length,7)
+ for(const scenes of Object.values(films)){
+  assert.equal(scenes.length,5)
+  for(const [world,title,copy,tap] of scenes){
+   assert(title&&copy&&tap)
+   assert(existsSync(new URL('./firstlight-'+world+'.webp',import.meta.url)))
+  }
  }
 })

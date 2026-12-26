@@ -1,3 +1,5 @@
+import {publicQuiz} from './sarko-cards/bonus.js'
+import {restoreBible} from './sarko-cards/game.js'
 import {randomBytes,createHash} from 'node:crypto'
 import {order,tick} from './sarko-cards/chess.js'
 import {continueRun,start,act,heroes,bosses,wild,computerMove} from './sarko-cards/game.js'
@@ -19,6 +21,7 @@ if(!Array.isArray(row)||row.length!==5||!row.every(Number.isInteger))return
 let [seat,ally,card,i,u]=row
 // Votes saved before tiered bosses were introduced always selected normal health.
 if(g.ballot&&moves[i]==='Vote')g.ballot.legacy=!(u&4)
+if(moves[i]==='Bible'&&card>=0&&card<3&&!(u&8))restoreBible(g,seat)
 if(!moves[i]||!act(g,{seat,ally,card,action:g.reward&&i===0?'Reward':moves[i],united:!!(u&1),give:!!(u&2)}))return
 }
 return {id,mode:'Survival',difficulty:'Medium',size:players.length,pick:0,rev:rev+1,time:Date.now(),title:name,open:false,p:players.map(({key,nickname,ids,active})=>({key,nickname,ids,active,seen:0})),g,history,restored:true}
@@ -36,10 +39,10 @@ setInterval(tidy,30000).unref()
 app.get(['/','/sarko-cards'],(req,res)=>res.sendFile('sarko-cards/index.html',{root,headers:{'Cache-Control':'no-cache'}}))
 app.use('/sarko-cards/voice',express.static(root+'/sarko-cards/voice',{index:false,maxAge:'1d'}))
 const cues=['blade','heal','stars','fire','roar','ward','quake','bow']
-for(const file of ['effects.js','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
+for(const file of ['effects.js','trailers.js','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('.js')?'no-cache':'public, max-age=86400'}}))
 }
-const artwork=['arms','Guild','Hall','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden']
+const artwork=['arms','Guild','Hall','Rescue','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden']
 for(const name of artwork){
  const file='firstlight-'+name+'.webp'
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':'public, max-age=86400'}}))
@@ -132,7 +135,7 @@ if(!r.g||!cpu&&(q?!parallel:r.rev!==rev)||!cpu&&(!parallel&&seat!==r.g.seat||act
 r.rev++;r.time=now;r.nextCPU=now+2100
 if(r.mode==='Survival'){
 r.history??=[]
-r.history.push([action.seat,action.ally,action.card,Math.max(0,moves.indexOf(action.action)),(action.united?1:0)+(action.give===true?2:0)+(action.action==='Vote'?4:0)])
+r.history.push([action.seat,action.ally,action.card,Math.max(0,moves.indexOf(action.action)),(action.united?1:0)+(action.give===true?2:0)+(action.action==='Vote'?4:0)+(action.action==='Bible'?8:0)])
 }
 if(!r.restored&&!r.g.expedition&&r.mode==='Survival'&&r.g.total){
 let row=scores.find(x=>x.title===r.title)
@@ -146,12 +149,12 @@ let g=r.g?{...r.g,party:r.g.party.map((h,i)=>({...h,deck:undefined,hand:i===seat
 if(g?.questionsBySeat){
 let q=g.questionsBySeat[seat]
 g.waitingFor=g.questionsBySeat.map((v,i)=>v?i:-1).filter(i=>i>=0)
-g.quiz=q?{...q}:{waiting:true}
+g.quiz=q?publicQuiz(q):{waiting:true}
 if(q?.chosen==null)delete g.quiz.correct
 if(q)g.seat=seat
 delete g.questionsBySeat
 }
-if(g?.chess)g.remaining=g.deadline-now
+if(g?.chess){g.remaining=g.deadline-now;g.party[seat].quiz=publicQuiz(g.party[seat].quiz)}
 if(g?.chess)for(let [i,h] of g.party.entries())if(i!==seat){delete h.replay;delete h.shop;delete h.trip;delete h.quiz}
 let checkpoint=r.mode==='Survival'&&r.g&&!r.g.expedition&&!r.g.end&&(r.history?.length||0)<=4096?{players:r.p.map(x=>({ids:x.ids,active:x.active,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
 res.json({checkpoint,restored:r.restored,id:r.id,difficulty:r.difficulty,token,seat,size:r.size,mode:r.mode,pick:r.pick,rev:r.rev,title:r.title,open:r.open,p:r.p.map(x=>({nickname:x.nickname,choice:x.left?'no':x.choice,preview:x.preview,active:x.active,ids:x.ids,here:recent(x)})),g})

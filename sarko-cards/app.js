@@ -1,3 +1,4 @@
+import {showFilm} from './trailers.js'
 import {perform,prepareMotion,soundEnabled,duck} from './effects.js'
 import {drawBoard,input as formationInput} from './formation.js'
 import {trips,skills,passives,blessing,computerMove,wild,weaponBonus,bookScenes,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
@@ -11,16 +12,9 @@ let difficulty='Easy',mode='Survival',size=1,pick=0,ids=[],room=null,g=null,page
 const btn=(action,text,cls='',off=false)=>'<button data-do="'+action+'" class="'+cls+'" '+(off?'disabled':'')+'>'+text+'</button>'
 const tag=t=>'<div class="tag">'+t+'</div>', box=t=>'<section class="box">'+t+'</section>', line=(a,b)=>'<div class="line">'+a+b+'</div>'
 function pic(i,extra='',rank=2){
- const special=i===3||i===6
- const asset=special?'arms':'party'+(rank===2?'':rank)
- // The corrected equipment atlas has three ranks across, with Isaac above Naomi.
- const x=special?[0,48.35,100][rank-1]:i%4*100/3
- // Keep neighboring capes outside each unevenly spaced equipment portrait.
- if(special)extra+=';--trim:'+(i===3?['4.5%','6%','0']:['0','1.8%','0'])[rank-1]
- const y=special?(i===6?100:0):Math.floor(i/4)*100
- return '<div role="img" aria-label="'+heroes[i][0]+'" class="portrait sprite hero'+i+(special?' equipped':'')+'" style="--sheet:url(firstlight-'+asset+'.webp);--x:'+x+'%;--y:'+y+'%;'+extra+'"></div>'
+ return '<div role="img" aria-label="'+heroes[i][0]+'" class="portrait sprite hero'+i+' rank'+rank+'" style="--sheet:url(stride-'+i+'.webp?v=book);--x:0%;--y:0%;'+extra+'"></div>'
 }
-const beast=(i,rank=2)=>'<div role="img" aria-label="'+petName(i)+'" class="foe sprite rank'+rank+'" style="--sheet:url(firstlight-'+['guardians','wilds','garden'][Math.floor(i/12)]+'.webp);--x:'+i%4*100/3+'%;--y:'+Math.floor(i%12/4)*50+'%"></div>'
+const beast=(i,rank=2)=>'<div role="img" aria-label="'+petName(i)+'" class="foe sprite rank'+rank+'" style="--sheet:url(firstlight-'+['guardians','wilds','garden'][Math.floor(i/12)]+'.webp?v=book);--x:'+i%4*100/3+'%;--y:'+Math.floor(i%12/4)*50+'%"></div>'
 function die(n){return '<span class="die" aria-label="Rolled '+n+'">'+Array.from({length:9},(_,i)=>'<i class="'+(['','4','08','048','0268','02468','023568'][n].includes(i)?'pip':'')+'"></i>').join('')+'</span>'}
 function toast(t){clearTimeout(msg);$('#notice').textContent=t;msg=setTimeout(()=>$('#notice').textContent='',4500)}
 function show(t){panel.innerHTML=t;if(!panel.open)panel.showModal()}
@@ -82,11 +76,19 @@ function battleVoice(id){
  callout.src='voice/'+(32+id)+'.mp3'
  callout.play().catch(()=>{})
 }
-function quickTips(){
- const tips=g?.chess||mode==='Auto Chess'
- ?['Hire a fighter from the shop.','Tap a fighter, then a square. Keep archers behind your team.','Tap Battle and watch the teams fight!']
- :['Attack to take hearts from the enemy.','Defend when a big hit is coming.','When a friend loses hearts, look for a green Heal button.']
- show(line(tag('Three quick tips'),btn('close','Close ×'))+tips.map((tip,i)=>'<p class="tip">'+gem(i)+'<b>'+tip+'</b></p>').join('')+btn('close','Got it','gold'))
+function movie(feature){
+ if(panel.open)panel.close()
+ const musicPlaying=!track.paused
+ if(musicPlaying)track.pause()
+ const narration=!voice.paused
+ if(narration)voice.pause()
+ callout.pause()
+ showFilm({pic,beast,mode:feature||((page==='home'||mode==='Learn')?'First battle':mode),
+  sound:voiceOn,onSound:soundEnabled,onDone(){
+   soundEnabled(voiceOn)
+   if(musicPlaying)track.play().catch(()=>{})
+   if(narration&&voiceOn&&g?.story)voice.play().catch(()=>{})
+  }})
 }
 function practice(){
  size=1;mode='Learn';ids=[0,1,2,3];online=false;watchedTurn=0
@@ -128,12 +130,12 @@ function guildTable(t,inside=false){
 let setupOpen=false
 function menu(){loadout={};document.body.style.removeProperty('--place');watchedTurn=0;callout.pause();stopVoice();if(mode==='Learn')mode='Survival';
 page='home';g=null;room=null;saveRoom();serial++;ids=[];online=false
-view.innerHTML='<div class="guildHome"><section class="welcome">'+tag('SARKO')+'<h1>First Light</h1>'+btn('learn','Practice · 3 moves','bare')+'</section>'+
+view.innerHTML='<div class="guildHome"><section class="welcome">'+tag('SARKO')+'<h1>First Light</h1>'+btn('movie','▶ How to play','bare')+btn('learn','Practice · 3 moves','bare')+'</section>'+
  '<div class="hallBody"><label class="alias">Player name<input id="nickname" maxlength="14" placeholder="Guest" value="'+nickname+'"></label>'+
  '<div class="hallActions">'+btn('quickSolo','Play solo','gold')+btn('host','Open a table','host')+'</div>'+
  '<div class="line"><h2>Join a table</h2>'+btn('refresh','Refresh','bare')+'</div><div id="tables" aria-live="polite">Looking for chairs…</div>'+
  '<details id="invite"><summary>Private invite</summary><div class="row"><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code">'+btn('join','Join','gold')+'</div></details>'+
- '<details class="setup" '+(setupOpen?'open':'')+'><summary>More games &amp; players</summary>'+tag('01   /   Choose a battle')+'<div class="choices">'+['Survival','Campaign','Challenge','Duel','Auto Chess'].map((m,i)=>btn('mode:'+m,gem([1,3,0,2,3][i])+m+'<small>'+['Endless waves','Online story','One boss','Head to head','Build a squad'][i]+'</small>',mode===m?'picked':'')).join('')+'</div>'+tag('02   /   Players')+'<div class="group">'+[1,2,3,4,5,6,7,8].map(n=>btn('size:'+n,n===1?'Solo':n+' players',size===n?'picked':'',mode==='Duel'&&n!==2)).join('')+'</div>'+(mode==='Campaign'?'<h3>The Dragon King</h3><p>Five battles • Follow the book from the silver garden to Malachar and Rex Draconum. Allow one sitting.</p><div class="group">'+['Easy','Medium','Hard'].map(d=>btn('difficulty:'+d,d,d===difficulty?'picked':'')).join('')+'</div><small>'+({Easy:'Family • enemies have 20% fewer hearts and hit for 1 less.',Medium:'Standard hearts and damage.',Hard:'Enemies have 25% more hearts and hit for 1 more.'}[difficulty])+'</small>':'')+(mode==='Challenge'?'<select aria-label="Choose boss" id="pick">'+bosses.map((m,i)=>'<option value="'+i+'" '+(pick===i?'selected':'')+'>'+m+'</option>').join('')+'</select>':'')+'<p>'+(mode==='Auto Chess'?'Choose a captain. Recruit allies, arrange your troops and face rivals over 12 rounds. Computers fill empty tables to four.':size===1?'Choose one hero. Three computer teammates join you.':mode==='Duel'?'One hero each. Two rival players.':'One hero each. '+(size<4?(4-size)+' computer teammates join.':'Enemy strength scales with the team.')+' United Stand unlocked.')+'</p><div class="row">'+(size===1?btn('solo','Choose hero →','gold'):btn('create','Private room','gold')+btn('open','Public table')+(['Campaign','Auto Chess'].includes(mode)?'':btn('local','Pass & play')))+'</div></details>'+'<details><summary>Top runs</summary><section id="records"></section></details>'+btn('library','Field guide','bare')+'</div></div>'
+ '<details class="setup" '+(setupOpen?'open':'')+'><summary>More games &amp; players</summary>'+tag('01   /   Choose a battle')+'<div class="choices">'+['Survival','Campaign','Challenge','Duel','Auto Chess'].map((m,i)=>btn('mode:'+m,gem([1,3,0,2,3][i])+m+'<small>'+['Endless waves','Online story','One boss','Head to head','Build a squad'][i]+'</small>',mode===m?'picked':'')).join('')+'</div>'+btn('movie:'+mode,'▶ Watch '+mode,'bare')+tag('02   /   Players')+'<div class="group">'+[1,2,3,4,5,6,7,8].map(n=>btn('size:'+n,n===1?'Solo':n+' players',size===n?'picked':'',mode==='Duel'&&n!==2)).join('')+'</div>'+(mode==='Campaign'?'<h3>The Dragon King</h3><p>Five battles • Follow the book from the silver garden to Malachar and Rex Draconum. Allow one sitting.</p><div class="group">'+['Easy','Medium','Hard'].map(d=>btn('difficulty:'+d,d,d===difficulty?'picked':'')).join('')+'</div><small>'+({Easy:'Family • enemies have 20% fewer hearts and hit for 1 less.',Medium:'Standard hearts and damage.',Hard:'Enemies have 25% more hearts and hit for 1 more.'}[difficulty])+'</small>':'')+(mode==='Challenge'?'<select aria-label="Choose boss" id="pick">'+bosses.map((m,i)=>'<option value="'+i+'" '+(pick===i?'selected':'')+'>'+m+'</option>').join('')+'</select>':'')+'<p>'+(mode==='Auto Chess'?'Choose a captain. Recruit allies, arrange your troops and face rivals over 12 rounds. Computers fill empty tables to four.':size===1?'Choose one hero. Three computer teammates join you.':mode==='Duel'?'One hero each. Two rival players.':'One hero each. '+(size<4?(4-size)+' computer teammates join.':'Enemy strength scales with the team.')+' United Stand unlocked.')+'</p><div class="row">'+(size===1?btn('solo','Choose hero →','gold'):btn('create','Private room','gold')+btn('open','Public table')+(['Campaign','Auto Chess'].includes(mode)?'':btn('local','Pass & play')))+'</div></details>'+'<details><summary>Top runs</summary><section id="records"></section></details>'+btn('library','Field guide','bare')+'</div></div>'
 refresh()}
 async function refresh(){if(loading)return;loading=true;try{let {tables,scores,records}=await api('list');if(page!=='home')return;
 let leaders=scores.filter(r=>r.size===size).slice(0,3),best=records?.[size]||{}
@@ -233,8 +235,28 @@ function supplyList(h,render){
 return h.hand.map((v,i)=>offering(v)&&h.hand.indexOf(v)!==i?'':render(v,i,h.hand.filter(x=>x===v).length)).join('')
 }
 function easyDeck(h){
+ function preview(intent){
+  const move=assist(g,index,intent)
+  if(!move)return ''
+  const item=h.hand[move.card]
+  if(move.action==='Skill')return skills[h.id][h.active??0][0]
+  if(move.action==='Dodge')return 'Evade hit'
+  if(move.action==='Guard'){
+   const fruit=item>=8&&item<17?item:h.fruit
+   const block=heroes[h.id][3]+(h.def||0)+(h.id===3?(canLink(g,h)?2:1):0)+(g.story?.frost||g.expedition?.frost?1:0)+(fruit===15?2:0)
+   return 'Block '+block
+  }
+  const foe=g.duel?g.party[1-index]:g.foe
+  const mark=foe.mark||item===21
+  let hit=heroes[h.id][2]+(h.atk||0)+(g.story?.smith||g.expedition?.smith||0)+weaponBonus(h.id,item<8?item:h.weapon)+(item===20?3:0)
+  if(h.id===2&&mark||h.id===7&&foe.hp*2<=foe.max)hit+=canLink(g,h)?2:1
+  if(foe.braced&&!foe.open&&!mark)hit=Math.max(1,hit-3)
+  hit+=(foe.open?3:0)+(mark?2:0)
+  if(g.duel)hit=Math.max(0,hit-(foe.block||0)-(foe.fruit===10?1:0))
+  return 'Hit '+hit
+ }
  const heals=g.party.map((x,j)=>assist(g,index,j)?btn('assist:'+j,'♥ Heal '+(j===index?'me':x.name),'restore'):'').join('')
- return '<div class="easyDeck">'+btn('assist:attack',gem(0)+'Attack','rush')+btn('assist:defend',gem(1)+'Defend','protect')+'</div><div class="healing">'+heals+'</div>'
+ return '<div class="easyDeck">'+btn('assist:attack',gem(0)+'<span>Attack<small>'+preview('attack')+'</small></span>','rush')+btn('assist:defend',gem(1)+'<span>Defend<small>'+preview('defend')+'</small></span>','protect')+'</div><div class="healing">'+heals+'</div>'
 }
 function tile(i,j,reward=false,count=1){let c=cards[i],own=g?.party[index]?.id===i;return btn((reward?'prize:':'card:')+j,itemPic(i)+tag(own?'Matched +2':requiredAction(i)||c[1])+'<div>'+c[0]+(offering(i)&&count>1?' ×'+count:'')+'</div><small>'+(own?'Strike +2 for '+heroes[i][0]:c[2])+'</small>',(i>=8&&i<17?'fruit ':i>=20?'skill ':'')+(card===j&&!reward?'picked':''))}
 let watchedTurn=0
@@ -313,10 +335,13 @@ let h=g.party[g.seat],lead=g.trip?'Life skill':g.quiz?'Bible bonus':g.ballot?'Bo
 return '<div class="turnBanner '+(mine?'active':'')+'" role="status">'+avatar(h.id)+'<div>'+tag(lead)+'<strong>'+(mine?'Your move':who(g.seat)+'’s move')+' · '+h.name+'</strong></div><div class="order">'+g.party.map((x,i)=>'<span class="'+(i===g.seat?'current':'')+'">'+(i===g.seat?'▶ ':'')+(size===1?x.name:who(i))+(x.hp?'':' · KO')+'</span>').join('')+'</div></div>'
 }
 function quizView(q,name,mine,op){
+const levels=['Easy','Medium','Hard']
+if(q.levels)return box('<div class="outing wisdom">'+tag('✦ Bible bonus · '+name)+'<h2>Choose your question</h2><p>Answer correctly to boost one stat for this run.</p><div class="growth">'+levels.map((label,i)=>btn(op+':'+(i+3),label+'<strong>+'+(i+1)+'</strong>','tierChoice',!mine)).join('')+'</div>'+btn(op+':-1','Skip','bare',!mine)+'</div>')
 let answered=q.chosen!=null,right=q.chosen===q.correct
-let labels=answered?['⚔ +1 Attack','🛡 +1 Defense','♥ +3 Health']:q.answers
+const n=q.level||1
+let labels=answered?['⚔ +'+n+' Attack','🛡 +'+n+' Defense','♥ +'+(q.legacy?3:n)+' Max Health']:q.answers
 return box('<div class="outing">'+tag('✦ Bible bonus · '+name)+'<h2>'+q.prompt+'</h2>'+
-(answered?'<p>'+(right?'✓ Correct! Pick a stat for this run.':'The answer is '+q.answers[q.correct]+'. Good try!')+'</p><b>'+q.verse+'</b>':'<p>One right answer earns an extra stat.</p>')+
+(answered?'<p>'+(right?'✓ Correct! Pick a stat for this run.':'The answer is '+q.answers[q.correct]+'. Good try!')+'</p><b>'+q.verse+'</b>':'<p>'+levels[n-1]+' · Choose correctly for +'+n+'.</p>')+
 (!answered||right?'<div class="growth">'+labels.map((v,i)=>btn(op+':'+i,v,'',!mine)).join('')+'</div>':'')+
 btn(op+':-1',answered?'Continue without bonus':'Skip question','bare',!mine)+'</div>')
 }
@@ -397,6 +422,7 @@ let strike=b[2]+(h.atk||0)+(g.story?.smith||g.expedition?.smith||0)+weaponBonus(
 let mark=e.mark||selected===21
 if(h.id===2&&mark||h.id===7&&e.hp*2<=e.max)strike+=canLink(g,h)?2:1
 strike=Math.max(1,strike-(e.braced&&!e.open&&!mark?3:0))+(e.open?3:0)+(mark?2:0)
+if(g.duel)strike=Math.max(0,strike-(e.block||0)-(e.fruit===10?1:0))
 let aid=selected>=17&&selected<=19,recipient=g.party[ally]
 let ineffective=giving?ally===index:selected===18&&recipient.hp===recipient.max||selected===19&&recipient.shield===8
 let chain=combo(g,h)
@@ -435,7 +461,42 @@ try{let {scores}=await api('list');if(!$('#ranks')||filter!==f)return
 let rows=scores.filter(r=>r.size===f)
 $('#ranks').innerHTML='<p>Device best • '+Math.floor(rec/100000)+' waves + '+rec%100000+' enemies</p>'+(rows.map((r,i)=>line('<span><b>#'+(1+rows.findIndex(x=>x.waves===r.waves&&x.kills===r.kills))+' '+r.title+'</b><small>'+r.heroes.join(' · ')+' / '+r.date+'</small></span>',r.waves+' waves + '+r.kills)).join('')||'No scores yet. Defeat one enemy online to place.')}
 catch{if($('#ranks'))$('#ranks').textContent='Offline • device best '+Math.floor(rec/100000)+' waves'}}
-function library(){show(line(tag('Field guide • 8 heroes / 36 foes / 24 items & abilities'),btn('close','Close ×'))+'<h2>Heroes</h2><div class="grid">'+heroes.map((h,i)=>btn('inspect:'+i,pic(i)+h[0]+'<small>'+h[6]+'</small>','card')).join('')+'</div><h2>Enemies</h2><div class="grid">'+bosses.concat(monsters).map((n,i)=>'<div>'+beast(i)+'<b>'+n+'</b>'+petSkill(i)+'<small>'+petPower(i,1).name+' · '+petDetail(i)+'</small></div>').join('')+'</div><h2>Items, equipment and abilities</h2>'+cards.map((c,i)=>'<p>'+itemPic(i)+' <b>'+c[0]+'</b> • '+c[1]+'<br>'+c[2]+'</p>').join(''))}
+function skillShowcase(){
+ const cast=[...heroes.map(h=>h[0]),...bosses,...monsters]
+ show(line(tag('Skill showcase'),btn('close','Close ×'))+
+  '<div class="previewSelectors"><select id="castList" aria-label="Character">'+cast.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+
+  '</select><select id="castMove" aria-label="Move"></select></div><div class="filmStage previewStage"></div><div class="line"><strong id="castName"></strong>'+btn('demonstrate','▶ Show move','gold')+'</div><p id="castInfo"></p>')
+ const who=$('#castList'),move=$('#castMove'),stage=$('.previewStage')
+ function preview(){
+  const id=+who.value,j=+move.value,hero=id<8
+  const skill=hero?power(id,false,false,j):null
+  const ally=hero&&!skill.hit
+  const name=move.selectedOptions[0].textContent
+  const base=hero?id===7?4:id: id-8
+  if(hero)prepareMotion(id)
+  stage.innerHTML='<div class="filmSky" style="background-image:'+land(base)+'"></div>'+
+    '<div class="filmActor lead">'+(hero?pic(id):pic(0))+'</div><div class="filmActor foeSide">'+(hero?(ally?pic(id===1?0:1):beast(13)):beast(id-8))+'</div>'
+  $('#castName').textContent=name
+  $('#castInfo').textContent=hero?skills[id][j][1]:j===3?'Companion skill · '+petDetail(id-8):'Enemy move · '+cast[id]
+  const from=stage.querySelector(hero?'.lead':'.foeSide'),to=stage.querySelector(hero?'.foeSide':'.lead')
+  const demo=()=>{if(!from.isConnected||!panel.open)return
+   perform(stage,from,to,name,{hero:hero?id:null,support:ally,healed:ally&&!!skill.hp,shield:ally&&!!skill.shield,impact(color){
+    if(!to.isConnected)return
+    const hit=document.createElement('b');hit.className='filmHit';hit.textContent=ally?'Aid':'Hit';hit.style.color=color
+    to.append(hit);setTimeout(()=>hit.remove(),700)
+   }})
+  }
+  setTimeout(demo,700)
+ }
+ function change(){
+  const id=+who.value,names=id<8?skills[id].map(s=>s[0]):[...moves[id-8],petPower(id-8,1).name]
+  move.innerHTML=names.map((n,j)=>'<option value="'+j+'">'+n+'</option>').join('')
+  preview()
+ }
+ who.onchange=change;move.onchange=preview;change()
+}
+
+function library(){show(line(tag('Field guide • 8 heroes / 36 foes / 24 items & abilities'),btn('close','Close ×'))+btn('showcase','▶ Skill showcase','gold')+'<h2>Heroes</h2><div class="grid">'+heroes.map((h,i)=>btn('inspect:'+i,pic(i)+h[0]+'<small>'+h[6]+'</small>','card')).join('')+'</div><h2>Enemies</h2><div class="grid">'+bosses.concat(monsters).map((n,i)=>'<div>'+beast(i)+'<b>'+n+'</b>'+petSkill(i)+'<small>'+petPower(i,1).name+' · '+petDetail(i)+'</small></div>').join('')+'</div><h2>Items, equipment and abilities</h2>'+cards.map((c,i)=>'<p>'+itemPic(i)+' <b>'+c[0]+'</b> • '+c[1]+'<br>'+c[2]+'</p>').join(''))}
 document.addEventListener('change',e=>{if(e.target.id==='pick')pick=+e.target.value;if(e.target.id==='ally')ally=+e.target.value;if(e.target.id==='united')united=e.target.checked})
 document.addEventListener('click',async e=>{
 let el=e.target.closest('[data-do]');if(!el||busy&&!(page==='pick'&&['go','ability'].includes(el.dataset.do.split(':')[0])))return
@@ -458,7 +519,7 @@ let action=assist(g,index,arg)
 if(!action)break
 if(online)await transact('play',{rev:room.rev,action});else if(act(g,action))update(g)
 scrollTo(0,0);break}
-case 'movie':quickTips();break
+case 'movie':movie(arg);break
 case 'close':panel.close();break
 case 'host':size=4;mode='Survival';await transact('create',{size,mode,pick,difficulty,open:true});break
 case 'practice':{
@@ -475,6 +536,8 @@ case 'practice':{
 }
 case 'help':help();break
 case 'library':library();break
+case 'showcase':skillShowcase();break
+case 'demonstrate':$('#castMove').onchange();break
 case 'inspect':show(line(tag('Hero • '+heroes[i][8]),btn('close','Close ×'))+'<div class="zoom">'+pic(i)+'</div><h2>'+heroes[i][0]+'</h2>'+training(i,true)+'<p>HP '+heroes[i][1]+' · Attack '+heroes[i][2]+' · Defense '+heroes[i][3]+'</p>'+btn('library','Field guide'));break
 case 'scores':filter=size;scores();break
 case 'filter':filter=i;scores();break
@@ -548,11 +611,14 @@ function arena(h,e,mine,seat){
   return '<div class="'+cls+'"'+key+'>'+content+'</div>'
  }
  const party=g.duel?[h]:g.party
- const incoming=g.duel?'Defense · '+(e.block===99?'Evade':e.block):e.move+' · '+e.power+(e.pierce?' · Pierces':e.splash?' · Hits team':e.armor?' · +2 shields':'')
+ const incoming=g.duel?(e.block===99?'Evade ready':'Blocks '+(e.block||0)+(e.fruit===10?' +1':'')+' damage'):
+  e.move+' · '+e.power+' damage'+(e.pierce?' · Ignores shields':e.splash?' · Hits team':e.armor?' · +2 shields':'')
+ const risk=!g.duel&&(e.power>=h.hp+(h.bonus||0)+(e.pierce?0:h.shield||0)||e.splash)
+ const threat=g.duel?'duel':e.open?'opening':risk?'danger':''
  const status=(e.scale>1?e.scale+'× HP · ':'')+(e.mark?'Marked · ':'')+(e.open?'Opening +3 · ':e.braced?'Braced · ':'')
  return '<section class="arena"><div class="turn" role="status">'+(mine?'Your turn · '+seat:seat+'’s turn')+'</div>'+
  '<div class="field"><div class="glints" aria-hidden="true">'+Array.from({length:15},(_,k)=>'<i style="left:'+(k*37%99)+'%;top:'+(k*17%94)+'%;animation-delay:-'+k*.47+'s"></i>').join('')+'</div><div class="team '+(party.length>4?'large':'')+'">'+party.map(x=>unit(x,false)).join('')+'</div>'+
- '<div class="rival">'+unit(e,true)+'<small>'+status+incoming+'</small></div></div>'+
+ '<div class="rival">'+unit(e,true)+'<small class="threat '+threat+'">'+(risk?'⚠ ':'')+status+incoming+'</small></div></div>'+
  '<div class="ticker" aria-live="polite">'+(g.last?g.last.name+' · '+g.last.action+' · '+g.last.frames.map(f=>f.dest.name+' '+f.amount).join(' / '):'The golden ring shows whose turn it is.')+'</div></section>'+
  (!mine&&!g.duel?btn('cheer','✦ Cheer for '+h.name,'cheer'):'')
 }
@@ -582,11 +648,12 @@ function animateTurn(x){
   const from=f.source.pet?find({hero:true,id:x.actor}):find(f.source),to=find(f.dest)
   if(!from||!to)return
   const healed=f.after>f.dest.hp,shield=f.fx==='heal'&&f.amount.includes('shield')
-  const name=f.fx==='heal'?(healed?'Heal':shield?'Shield':f.label):f.fx==='evade'?'Wind veil':f.fx==='enemy'&&f.after===f.dest.hp?'Shield':x.skill&&f.source.hero?x.action:f.label
+  const name=x.skill&&f.source.hero?x.action:f.fx==='heal'?(healed?'Heal':shield?'Shield':f.label):f.fx==='evade'?'Wind veil':f.label
+  const blocked=f.fx==='enemy'&&f.after===f.dest.hp
   const bar=to.querySelector('.bar'),before=100*f.dest.hp/f.dest.max,after=100*f.after/f.dest.max
   if(bar&&!reduced.matches&&before!==after)bar.firstElementChild.style.width=before+'%'
   perform(field,from,to,f.fx==='Strike'&&!x.skill?'Strike':name,{
-   hero:f.source.hero?f.source.id:null,shield,blockSelf:x.action==='Guard'&&f.source.hero,
+   hero:f.source.hero?f.source.id:null,support:f.fx==='heal',healed,shield:shield||blocked,blockSelf:x.action==='Guard'&&f.source.hero,
    impact(color){
     if(bar&&before!==after){
      bar.firstElementChild.style.width=after+'%'
