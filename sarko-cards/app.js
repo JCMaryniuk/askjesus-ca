@@ -6,7 +6,8 @@ const $=q=>document.querySelector(q),view=$('#view'),panel=$('#panel')
 const get=k=>{try{return localStorage.getItem('sarkoCCG.'+k)}catch{}}
 const put=(k,v)=>{try{localStorage.setItem('sarkoCCG.'+k,v)}catch{}}
 let nickname=''
-const avatar=i=>i==null?'':`<span class="avatar">${pic(i)}</span>`
+const face=i=>'<span role="img" aria-label="'+heroes[i][0]+'" class="face" style="--col:'+(i%4*100/3)+'%;--row:'+(i<4?0:100)+'%"></span>'
+const avatar=i=>i==null?'':`<span class="avatar">${face(i)}</span>`
 const who=i=>g?.party[i]?.cpu?'CPU '+g.party[i].name:room?.p[i]?.nickname||(online&&i===0?nickname:'')||'Player '+(i+1)
 let difficulty='Easy',mode='Survival',size=1,pick=0,ids=[],room=null,g=null,page='',busy=false,index=0,ally=0,card=-1,united=false,msg,filter=1,online=false,serial=0,loading=false
 const btn=(action,text,cls='',off=false)=>'<button data-do="'+action+'" class="'+cls+'" '+(off?'disabled':'')+'>'+text+'</button>'
@@ -41,10 +42,22 @@ let spoken=-1,voiceOn=false,lineIndex=0,voiceEpoch=0
 const sound=document.createElement('button')
 sound.id='sound';sound.textContent='Sound off';$('header').insertBefore(sound,$('.options'))
 sound.onclick=toggleSound
+function speakerArt(name){
+ const id=heroes.findIndex(h=>h[0]===name)
+ if(id>=0)return avatar(id)
+ if(name==='Rex'||name==='Malachar')return '<span class="avatar">'+beast(name==='Rex'?11:12)+'</span>'
+ return ''
+}
 function caption(speaker='',words=''){
  const sub=$('#caption')
  if(!sub)return
- sub.textContent=words?speaker+' · '+words:''
+ sub.replaceChildren()
+ if(words){
+  sub.innerHTML=speakerArt(speaker)
+  const text=document.createElement('span')
+  text.textContent=speaker+' · '+words
+  sub.append(text)
+ }
  duck(!!words)
  track.volume=words?.06:.22
 }
@@ -191,7 +204,7 @@ const groupSkills=simplePick&&compact.matches&&ids.length>1
 view.innerHTML=line(tag(mode+(mode==='Campaign'?' • '+(room?.difficulty||difficulty):'')+' • '+(online?room.title:'Local table')),btn('home','Leave'))+
 (online&&size>1?box(line('<div>'+tag(room.open?'Public table':'Invite code')+'<b class="big">'+room.id+'</b></div>',btn('copy','Copy invite'))+guildTable(room,true)+(room.seat===0&&mode!=='Duel'?'<details><summary>Change table size</summary><div class="group">'+[2,3,4,5,6,7,8].map(n=>btn('resize:'+n,n,n===size?'picked':'',n<room.p.length)).join('')+'</div></details>':'')+line(locked?btn('unready','Change hero'):'',room.seat===0?btn('begin','Start game','gold',(room.open?room.p.length<2:room.p.length!==size)||room.p.some(x=>!x.ids.length)):'Waiting for host to start')):'')+
 '<h2>'+(locked?'Waiting for the party':need===1?'Choose your hero':ids.length===need?'Your team':'Player '+(ids.length+1)+' · Choose your hero')+'</h2><p>'+(locked?'You’re ready. '+(room.open?'The host can start with two or more ready players.':'The host starts when everyone is ready.')+'':online&&size>1?'Each player chooses one unique hero.':'Tap a card to add or remove it. '+(size>1?'Select in player order.':mode==='Learn'?'Choose partners to activate their bonuses.':mode==='Auto Chess'?'Choose your captain.':'Pick one hero. Three computer heroes will join.'))+'</p>'+
-'<div class="grid heroPick">'+heroes.map((h,i)=>btn('hero:'+i,pic(i)+'<strong>'+(groupSkills&&ids.includes(i)?(ids.indexOf(i)+1)+' · ':'')+h[0]+'</strong><small>'+'Partner · '+heroes[h[5]][0]+' · '+h[1]+' HP</small><small>'+(other.includes(i)?'Taken':ids.includes(i)?'✓ '+(ids.indexOf(i)+1)+' • ':'')+h[8]+'</small>','card '+(ids.includes(i)?'picked':''),other.includes(i)||locked)).join('')+'</div>'+(groupSkills?'<details class="teamSkills"><summary>Change skills</summary>':'')+(mode==='Learn'?'':ids.map(i=>simplePick?'<details class="powerChoice"><summary>'+heroes[i][0]+' · '+skills[i][loadout[i]][0]+'</summary>'+training(i,locked)+'</details>':training(i,locked)).join(''))+(groupSkills?'</details>':'')+'<div class="line gap"><div>'+tag('Selected • '+ids.length+' / '+need)+'<p class="teamNames">'+ids.map((x,j)=>(!online&&size>1?'P'+(j+1)+' · ':'')+heroes[x][0]+(ids.concat(other).includes(heroes[x][5])?' ✦':'')).join(' · ')+'</p></div>'+btn('go',online&&size>1?'Ready':'Start battle','gold',ids.length!==need||locked||mode!=='Learn'&&ids.some(x=>loadout[x]==null))+'</div>'}
+'<div class="grid heroPick">'+heroes.map((h,i)=>btn('hero:'+i,face(i)+'<strong>'+(groupSkills&&ids.includes(i)?(ids.indexOf(i)+1)+' · ':'')+h[0]+'</strong><small>'+'Partner · '+heroes[h[5]][0]+' · '+h[1]+' HP</small><small>'+(other.includes(i)?'Taken':ids.includes(i)?'✓ '+(ids.indexOf(i)+1)+' • ':'')+h[8]+'</small>','card '+(ids.includes(i)?'picked':''),other.includes(i)||locked)).join('')+'</div>'+(groupSkills?'<details class="teamSkills"><summary>Change skills</summary>':'')+(mode==='Learn'?'':ids.map(i=>simplePick?'<details class="powerChoice"><summary>'+heroes[i][0]+' · '+skills[i][loadout[i]][0]+'</summary>'+training(i,locked)+'</details>':training(i,locked)).join(''))+(groupSkills?'</details>':'')+'<div class="line gap"><div>'+tag('Selected • '+ids.length+' / '+need)+'<p class="teamNames">'+ids.map((x,j)=>(!online&&size>1?'P'+(j+1)+' · ':'')+heroes[x][0]+(ids.concat(other).includes(heroes[x][5])?' ✦':'')).join(' · ')+'</p></div>'+btn('go',online&&size>1?'Ready':'Start battle','gold',ids.length!==need||locked||mode!=='Learn'&&ids.some(x=>loadout[x]==null))+'</div>'}
 function tokens(h){return '<div class="tokens">'+Array.from({length:Math.floor(h.hp/5)},()=>'<span class="heart five">♥<i>5</i></span>').join('')+'<span class="heart">♥</span>'.repeat(h.hp%5)+(h.bonus?'<span class="heart green">♥<i>'+h.bonus+'</i></span>':'')+'<b>'+h.hp+'/'+h.max+'</b> <span class="blue">'+(h.shield?'⛨ '+h.shield:'')+'</span></div>'}
 function gem(i){return '<span class="gem" style="--gx:'+i%4*100/3+'%;--gy:'+(i<4?0:100)+'%"></span>'}
 function icon(k){
@@ -261,7 +274,8 @@ const petSkill=id=>skillArt(symbols[26+id])
 const supplies=['<path fill="#cc7534" d="M7 31h50Q53 54 32 54T7 31"/><ellipse fill="#f5b947" cx="32" cy="31" rx="25" ry="7"/><path stroke="#fff3b9" fill="none" d="M18 23q-6-4 0-12M32 21q-5-5 0-14M45 22q-6-5 0-11"/><path stroke="#529a43" d="M23 30l7 3m8-4l6 2"/>','<path fill="#f8d797" d="M23 8h18v9H23z"/><path fill="#b53251" d="M25 17h14v8q14 6 11 22c-3 14-33 14-36 0q-3-16 11-22z"/><path fill="ivory" stroke="none" d="M29 29h6v7h7v6h-7v7h-6v-7h-7v-6h7z"/>']
 const itemPic=id=>supplies[id-17]?'<svg class="sigil" viewBox="0 0 64 64" stroke="#ffda83" stroke-width="3">'+supplies[id-17]+'</svg>':skillArt([64,17,9,57,68,33,41,49,44,46,66,31,5,6,7,69,65,null,null,1,27,2,12,14][id]??(id===17?31:5))
 const lands=['Earth','Snow','Water','Shadow','Light','Fire','Thunder']
-const land=id=>'url(firstlight-'+lands[[3,2,0,2,1,6,1,5,6,5,4,5,3,3,0,6,3,0,0,5,4,2,3,0,4,3,6,1,6,5,4,3,2,0,6,0][id]??0]+'.webp)'
+const realm=id=>lands[[3,2,0,2,1,6,1,5,6,5,4,5,3,3,0,6,3,0,0,5,4,2,3,0,4,3,6,1,6,5,4,3,2,0,6,0][id]??0]
+const land=id=>'url(firstlight-'+realm(id)+'.webp)'
 function supplyList(h,render){
 return h.hand.map((v,i)=>offering(v)&&h.hand.indexOf(v)!==i?'':render(v,i,h.hand.filter(x=>x===v).length)).join('')
 }
@@ -367,13 +381,23 @@ let mine=!g.party[g.seat].cpu&&(!online||room.seat===g.seat)
 let h=g.party[g.seat],lead=g.trip?'Life skill':g.quiz?'Bible bonus':g.ballot?'Boss vote':g.growth?'Power up':g.release?'Keep one pet':g.bossOffer?'Boss capture':g.story?.vote?'Vote':g.reward?'Pick a reward':'Turn '+(g.turn+1)
 return '<div class="turnBanner '+(mine?'active':'')+'" role="status">'+avatar(h.id)+'<div>'+tag(lead)+'<strong>'+(mine?'Your move':who(g.seat)+'’s move')+' · '+h.name+'</strong></div><div class="order">'+g.party.map((x,i)=>'<span class="'+(i===g.seat?'current':'')+'">'+(i===g.seat?'▶ ':'')+(size===1?x.name:who(i))+(x.hp?'':' · KO')+'</span>').join('')+'</div></div>'
 }
+function outingArt(kind){
+ return [trips[kind][0],...treasures[kind].map((name,i)=>'<span class="treasure" role="img" aria-label="'+name+'" style="--tx:'+i*20+'%;--ty:'+(8+kind*38)+'%"></span>')]
+}
+const treasures=[
+ ['Salmon','Reef fish','Pufferfish','Crab','Shrimp','Octopus'],
+ ['Diamond','Iron','Amethyst','Gold coin','Topaz','Emerald'],
+ ['Leaf','Mushroom','Strawberry','Blueberries','Sunflower','Grapes']
+]
 function quizView(q,name,mine,op){
+const player=g.party.find(p=>p.name===name)
+const heading='<div class="questionHero">'+avatar(player?.id)+tag('Bible bonus · '+name)+'</div>'
 const levels=['Easy','Medium','Hard']
-if(q.levels)return box('<div class="outing wisdom">'+tag('✦ Bible bonus · '+name)+'<h2>Choose your question</h2><p>Answer correctly to boost one stat for this run.</p><div class="growth">'+levels.map((label,i)=>btn(op+':'+(i+3),label+'<strong>+'+(i+1)+'</strong>','tierChoice',!mine)).join('')+'</div>'+btn(op+':-1','Skip','bare',!mine)+'</div>')
+if(q.levels)return box('<div class="outing wisdom">'+heading+'<h2>Choose your question</h2><p>Answer correctly to boost one stat for this run.</p><div class="growth">'+levels.map((label,i)=>btn(op+':'+(i+3),label+'<strong>+'+(i+1)+'</strong>','tierChoice',!mine)).join('')+'</div>'+btn(op+':-1','Skip','bare',!mine)+'</div>')
 let answered=q.chosen!=null,right=q.chosen===q.correct
 const n=q.level||1
 let labels=answered?['⚔ +'+n+' Attack','🛡 +'+n+' Defense','♥ +'+(q.legacy?3:n)+' Max Health']:q.answers
-return box('<div class="outing">'+tag('✦ Bible bonus · '+name)+'<h2>'+q.prompt+'</h2>'+
+return box('<div class="outing quizCard">'+heading+'<h2>'+q.prompt+'</h2>'+
 (answered?'<p>'+(right?'✓ Correct! Pick a stat for this run.':'The answer is '+q.answers[q.correct]+'. Good try!')+'</p><b>'+q.verse+'</b>':'<p>'+levels[n-1]+' · Choose correctly for +'+n+'.</p>')+
 (!answered||right?'<div class="growth">'+labels.map((v,i)=>btn(op+':'+i,v,'',!mine)).join('')+'</div>':'')+
 btn(op+':-1',answered?'Continue without bonus':'Skip question','bare',!mine)+'</div>')
@@ -392,15 +416,15 @@ function battle(){
  if(g.last?.tame?.won&&g.last.seq>revealed)return revealPet(g.last)
  if(passing()){
   const h=g.party[g.seat]
-  view.innerHTML='<section class="handoff">'+tag('Local · '+g.mode)+pic(h.id)+'<h1>Pass to '+who(g.seat)+'</h1><h2>'+h.name+'</h2>'+
+  view.innerHTML='<section class="handoff">'+tag('Local · '+g.mode)+face(h.id)+'<h1>Pass to '+who(g.seat)+'</h1><h2>'+h.name+'</h2>'+
    btn('take','I’m ready','gold')+btn('home','Leave','bare')+'</section>'
   scrollTo(0,0)
   return
  }
  if(!g.chess)for(const h of g.party)prepareMotion(h.id)
-if(g.chess){drawBoard(g,room?.seat??g.seat,{pass:!online&&size>1,advance:()=>update(g),view,who,tag,btn,pic,beast,quizView,box,line,land});return}
+if(g.chess){drawBoard(g,room?.seat??g.seat,{pass:!online&&size>1,advance:()=>update(g),view,who,tag,btn,pic,face,beast,outingArt,quizView,box,line,land});return}
 if(!g.duel)document.body.style.setProperty('--place',g.mode==='Learn'?'url(firstlight-Light.webp)':land(g.foe.id))
-else document.body.style.removeProperty('--place')
+else document.body.style.setProperty('--place','url(firstlight-Light.webp)')
 let h=g.party[index],b=heroes[h.id],e=g.duel?g.party[1-index]:g.foe
 let mine=!g.party[g.seat].cpu&&(!online||room.seat===g.seat),seat=size===1?h.name:who(index)+' • '+h.name
 let top=line(tag(g.mode+'   /   '+(g.duel?'Turn '+(g.turn+1):'Wave '+g.w+' • '+(g.isBoss?'Boss':(g.kills+1)+' of '+g.count))+(room?'   /   '+room.title:'')),btn('home',g.end?'Lobby':'Leave'))
@@ -416,14 +440,14 @@ if(storyId>=0){
 say(storyId)
 if(storyId>=100){
 let lines=bookScenes[storyId-100]
-let dialog='<details class="book"><summary>✦ Book dialogue · '+lines.length+' lines</summary>'+lines.map(([,name,text])=>'<p><b>'+name+'</b> · '+text+'</p>').join('')+'</details>'
+let dialog='<details class="book"><summary>✦ Book dialogue · '+lines.length+' lines</summary>'+lines.map(([,name,text])=>'<p>'+speakerArt(name)+'<span><b>'+name+'</b> · '+text+'</span></p>').join('')+'</details>'
 recent=dialog+recent
 }
 recent='<div class="row">'+btn('voice',voiceOn?'Voice on • Mute':'▶ Listen')+'</div>'+recent
 }else stopVoice()
 }
 if(!g.end&&g.trip){
-let t=g.trip,icons=trips[t.kind]
+let t=g.trip,icons=outingArt(t.kind)
 view.innerHTML=top+turnBanner()+box('<div class="outing">'+tag('Life skills · '+(t.step+1)+' / 3 · '+t.score+' ✓')+'<h2>'+icons[0]+' · '+h.name+'</h2><p>Match the picture · +1 shield per match for '+(g.duel?'you':'each standing hero')+'</p><div class="find">'+t.order.map((n,j)=>j<t.step?'·':j===t.step?icons[n+1]:'?').join(' ')+'</div><div class="tiles">'+t.tiles.map(n=>btn('gather:'+n,icons[n+1],'',!mine)).join('')+'</div>'+btn('gather:-1','Skip · keep earned shields','',!mine)+'</div>')+log()
 return
 }
@@ -446,7 +470,7 @@ let c=g.story,v=c.vote
 top=line(tag('The Dragon King • '+c.difficulty+' • '+(room?.title||'Local')),btn('home','Leave'))+
 fold('chapter','Chapter '+g.w+' · '+c.name)+'<div class="story">'+tag('Chapter '+g.w+' / 5 • '+c.name)+' '+c.text+'<br><small>'+c.boons.join(' • ')+'</small></div></details>'
 if(v){
-view.innerHTML=top+turnBanner()+box(tag('Camp • '+v.votes.length+' / '+size+' votes')+'<h2>Which road will you take?</h2><p>Living heroes recover half health. Only a boss win revives fallen heroes. Majority wins. P'+(v.leader+1)+' breaks a tie with their vote.</p><h3>'+(mine?'Choose your route':'Waiting for '+seat)+'</h3><div class="columns">'+v.options.map(([name,id,text,bonus],i)=>btn('route:'+i,beast(id)+'<h3>'+name+'</h3>'+text+'<p>'+bonus+'</p>','',!mine)).join('')+'</div>');return}
+view.innerHTML=top+turnBanner()+box(tag('Camp • '+v.votes.length+' / '+size+' votes')+'<h2>Which road will you take?</h2><p>Living heroes recover half health. Only a boss win revives fallen heroes. Majority wins. P'+(v.leader+1)+' breaks a tie with their vote.</p><h3>'+(mine?'Choose your route':'Waiting for '+seat)+'</h3><div class="columns">'+v.options.map(([name,id,text,bonus],i)=>btn('route:'+i,'<div class="routeArt" style="--route:'+land(id)+'">'+beast(id)+'</div>'+'<h3>'+name+'</h3>'+text+'<p>'+bonus+'</p>','',!mine)).join('')+'</div>');return}
 }
 const heading=compact.matches?top:top+turnBanner()
 top=heading
@@ -463,7 +487,10 @@ view.innerHTML=line(tag('The Dragon King • '+g.story.difficulty),btn('home','L
 '<section class="finale '+(won?'dawn':'')+'">'+tag(won?'✦ Victory • Rex Draconum defeated ✦':'Campaign results')+'<h1>'+g.end+'</h1><p>'+(won?'The battle is over. Beyond the horizon, the Heavenly City comes into view.':route.at(-1)+' • '+g.cleared+' chapters cleared')+'</p><b>'+g.cleared+'/5 chapters · '+g.total+' foes · '+g.turn+' turns</b><small>'+route.join(' → ')+'</small></section>'+
 decision+'<h2>Party results</h2><div class="results">'+g.party.map((x,i)=>'<div class="box">'+avatar(x.id)+tag(who(i))+'<h3>'+x.name+'</h3><b>'+x.damage+' damage</b><div>'+x.help+' aid · '+x.plans+' tactics</div>'+tokens(x)+'</div>').join('')+'</div>'+honors()+recent+log()+btn('home','Return to lobby','gold')
 return}
-if(g.end){view.innerHTML=top+box('<div class="center"><h1>'+g.end+'</h1><p>'+g.cleared+(g.story?' chapters':' waves')+' cleared • '+g.total+' enemies defeated • '+g.turn+' turns</p>'+btn('home','Return to lobby','gold')+' '+btn('scores','Leaderboard')+'</div>')+honors()+log();return}
+if(g.end){
+ const victors=g.duel?g.party.filter(p=>p.hp):g.party
+ const portraits=victors.map(p=>avatar(p.id)).join('')
+ view.innerHTML=top+box('<div class="center ending '+(g.end==='Victory'||g.end.endsWith(' wins')?'won':'')+'"><div class="honorRow">'+portraits+'</div><h1>'+g.end+'</h1><p>'+g.cleared+(g.story?' chapters':' waves')+' cleared • '+g.total+' enemies defeated • '+g.turn+' turns</p>'+btn('home','Return to lobby','gold')+' '+btn('scores','Leaderboard')+'</div>')+honors()+log();return}
 if(g.reward){view.innerHTML=top+box('<h2>Victory • '+seat+'</h2><p>Half health restored. '+(mine?'Choose one reward.':'Waiting for the next reward choice.')+'</p>'+(mine?'<div class="deck">'+g.reward.map((i,j)=>tile(i,j,true)).join('')+'</div>':''));return}
 let warning=g.duel?'<p>Opponent defense • '+(e.block===99?'Evade':e.block)+'</p>':'<div class="row gap">'+die(e.roll)+'<div>'+tag('Enemy roll '+e.roll+' • Incoming → '+h.name)+'<h3>'+e.move+' · '+e.power+'</h3></div></div><p>'+(e.splash?'Also hits each other hero for 1. ':e.armor?'Gains 2 shields after attacking. ':e.pierce?'Bypasses shields. ':'')+'</p>'+fold('enemy','Enemy die table')+moves[e.id].map((m,i)=>'<div class="diePair '+(Math.ceil(e.roll/2)===i+1?'current':'')+'">'+die(i*2+1)+die(i*2+2)+'<span>'+m+'</span></div>').join('')+'</details>'
 let enemy='<section class="box encounter"><div class="enemy">'+(g.duel?pic(e.id):beast(e.id))+'<div>'+tag(g.duel?'Opponent':g.isBoss?'Guardian':'Monster')+'<h3>'+e.name+'</h3><div class="bar"><div style="width:'+100*e.hp/e.max+'%"></div></div><b>♥ '+e.hp+' / '+e.max+'</b> '+(e.shield?'⛨ '+e.shield:'')+(e.mark?' ✦ Marked':'')+'</div></div>'+(e.open?'<b class="goldtxt">✦ Opening • next hit +3</b>':e.braced?'<b class="goldtxt">⛨ Braced • Guard for +3 next hit</b>':'')+warning+(g.isBoss?'<p class="goldtxt">Victory · '+blessing(e.id,e.scale)+' for everyone</p>':g.mode==='Survival'&&g.w%5===4?'<p>Vote for the next boss after this wave</p>':'')+'</section>'
@@ -563,7 +590,7 @@ function skillShowcase(){
  who.onchange=change;move.onchange=preview;change()
 }
 
-function library(){show(line(tag('Field guide • 8 heroes / 36 foes / 24 items & abilities'),btn('close','Close ×'))+btn('showcase','▶ Skill showcase','gold')+'<details><summary>Pets of the Light · 36</summary><div class="grid">'+lightNames.map((n,i)=>'<div>'+lightPet(i)+'<b>'+n+'</b><small>From '+petName(i)+'</small></div>').join('')+'</div></details><h2>Heroes</h2><div class="grid">' +heroes.map((h,i)=>btn('inspect:'+i,pic(i)+h[0]+'<small>'+h[6]+'</small>','card')).join('')+'</div><h2>Enemies</h2><div class="grid">'+bosses.concat(monsters).map((n,i)=>'<div>'+beast(i)+'<b>'+n+'</b>'+petSkill(i)+'<small>'+petPower(i,1).name+' · '+petDetail(i)+'</small></div>').join('')+'</div><h2>Items, equipment and abilities</h2>'+cards.map((c,i)=>'<p>'+itemPic(i)+' <b>'+c[0]+'</b> • '+c[1]+'<br>'+c[2]+'</p>').join(''))}
+function library(){show(line(tag('Field guide • 8 heroes / 36 foes / 24 items & abilities'),btn('close','Close ×'))+btn('showcase','▶ Skill showcase','gold')+'<details><summary>Pets of the Light · 36</summary><div class="grid">'+lightNames.map((n,i)=>'<div>'+lightPet(i)+'<b>'+n+'</b><small>From '+petName(i)+'</small></div>').join('')+'</div></details><h2>Heroes</h2><div class="grid">' +heroes.map((h,i)=>btn('inspect:'+i,face(i)+h[0]+'<small>'+h[6]+'</small>','card')).join('')+'</div><h2>Enemies</h2><div class="grid">'+bosses.concat(monsters).map((n,i)=>'<div>'+beast(i)+'<b>'+n+'</b>'+petSkill(i)+'<small>'+petPower(i,1).name+' · '+petDetail(i)+'</small></div>').join('')+'</div><h2>Items, equipment and abilities</h2>'+cards.map((c,i)=>'<p>'+itemPic(i)+' <b>'+c[0]+'</b> • '+c[1]+'<br>'+c[2]+'</p>').join(''))}
 document.addEventListener('change',e=>{if(e.target.id==='players'){size=+e.target.value;menu()}if(e.target.id==='pick')pick=+e.target.value;if(e.target.id==='ally')ally=+e.target.value;if(e.target.id==='united')united=e.target.checked})
 document.addEventListener('click',async e=>{
 let el=e.target.closest('[data-do]');if(!el||busy&&!(page==='pick'&&['go','ability'].includes(el.dataset.do.split(':')[0])))return
@@ -607,7 +634,7 @@ case 'help':help();break
 case 'library':library();break
 case 'showcase':skillShowcase();break
 case 'demonstrate':$('#castMove').onchange();break
-case 'inspect':drawer='';show(line(tag('Hero • '+heroes[i][8]),btn('close','Close ×'))+'<div class="zoom">'+pic(i)+'</div><h2>'+heroes[i][0]+'</h2>'+training(i,true)+'<p>HP '+heroes[i][1]+' · Attack '+heroes[i][2]+' · Defense '+heroes[i][3]+'</p>'+btn('library','Field guide'));break
+case 'inspect':drawer='';show(line(tag('Hero • '+heroes[i][8]),btn('close','Close ×'))+'<div class="zoom heroArt">'+face(i)+'</div><h2>'+heroes[i][0]+'</h2>'+training(i,true)+'<p>HP '+heroes[i][1]+' · Attack '+heroes[i][2]+' · Defense '+heroes[i][3]+'</p>'+btn('library','Field guide'));break
 case 'scores':filter=size;scores();break
 case 'filter':filter=i;scores();break
 case 'theme':{
@@ -676,7 +703,7 @@ function arena(h,e,mine,seat){
   const art=hero?pic(x.id):beast(x.id)
   const health=x.hp?'♥ '+x.hp+'/'+x.max+(x.shield?' ⛨'+x.shield:'')+(x.bonus?' +'+x.bonus:''):'KO'
   const content=art+(hero&&x.pet?'<div class="companion" data-pet="'+x.id+'">'+lightPet(x.pet.id)+'</div>':'')+'<b>'+x.name+'</b><span>'+health+'</span><div class="bar"><div style="width:'+100*x.hp/x.max+'%"></div></div>'
-  const cls='unit '+(selected?'acting ':'')+(!x.hp?'down ':'')+(foe?'opponent':'')
+  const cls='unit '+(x.hp&&x.hp*4<=x.max?'critical ':'')+(selected?'acting ':'')+(!x.hp?'down ':'')+(foe?'opponent':'')
   const key=' data-unit="'+(hero?'h':'m')+x.id+'"'
   if(g.mode!=='Learn'&&!foe&&mine&&ready.length>1&&ready.includes(x.slot))return '<button class="'+cls+'"'+key+' data-do="seat:'+x.slot+'">'+content+'</button>'
   return '<div class="'+cls+'"'+key+'>'+content+'</div>'
@@ -688,7 +715,7 @@ function arena(h,e,mine,seat){
  const threat=g.duel?'duel':e.open?'opening':risk?'danger':''
  const status=(e.scale>1?e.scale+'× HP · ':'')+(e.mark?'Marked · ':'')+(e.open?'Opening +3 · ':e.braced?'Braced · ':'')
  return '<section class="arena"><div class="turn" role="status">'+(mine?'Your turn · '+seat:seat+'’s turn')+'</div>'+
- '<div class="field"><div class="glints" aria-hidden="true">'+Array.from({length:15},(_,k)=>'<i style="left:'+(k*37%99)+'%;top:'+(k*17%94)+'%;animation-delay:-'+k*.47+'s"></i>').join('')+'</div><div class="team '+(party.length>4?'large':'')+'">'+party.map(x=>unit(x,false)).join('')+'</div>'+
+ '<div class="field '+(g.duel||g.mode==='Learn'?'Light':realm(e.id))+'"><div class="glints" aria-hidden="true">'+Array.from({length:18},(_,k)=>'<i style="left:'+(k*37%99)+'%;top:'+(k*17%94)+'%;animation-duration:'+(3+k%5*.72)+'s;animation-delay:-'+k*.47+'s"></i>').join('')+'</div><div class="team '+(party.length>4?'large':'')+'">'+party.map(x=>unit(x,false)).join('')+'</div>'+
  '<div class="rival">'+unit(e,true)+'<small class="threat '+threat+'">'+(risk?'⚠ ':'')+status+incoming+'</small></div></div>'+
  '<div class="ticker" aria-live="polite">'+(g.last?g.last.name+' · '+g.last.action+' · '+g.last.frames.map(f=>f.dest.name+' '+f.amount).join(' / '):'The golden ring shows whose turn it is.')+'</div></section>'+
  (!mine&&!g.duel?btn('cheer','✦ Cheer for '+h.name,'cheer'):'')
