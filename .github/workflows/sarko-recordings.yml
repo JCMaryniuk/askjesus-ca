@@ -1,0 +1,42 @@
+name: Record SARKO dialogue
+on:
+  workflow_dispatch:
+    inputs:
+      render:
+        description: Generate missing ElevenLabs audio using account credits and publish it
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: write
+concurrency: sarko-recordings
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check cast and record
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          SARKO_VOICE_IDS: ${{ vars.SARKO_VOICE_IDS }}
+          RENDER: ${{ inputs.render }}
+        run: |
+          if [ "$RENDER" = true ]; then
+            node sarko-cards/cast-recordings.mjs --render
+          else
+            node sarko-cards/cast-recordings.mjs
+          fi
+      - name: Publish completed recordings
+        if: inputs.render
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f sarko-cards/voice/{boss-*,page-*,foe-*}.mp3 sarko-cards/voice/cast-index.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record SARKO narration and boss dialogue with ElevenLabs'
+            git push origin HEAD:main
+          fi
