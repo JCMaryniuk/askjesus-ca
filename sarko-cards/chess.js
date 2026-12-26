@@ -1,3 +1,5 @@
+import {skillMove} from './life.js'
+import {newTrip} from './fruit.js'
 import {rand} from './game.js'
 import {question,answer} from './bonus.js'
 import {roster,field,rates,counts,traits,manage,equipment,equipPlan,income} from './roster.js'
@@ -57,7 +59,7 @@ h.bag.push(mix('pack',8)[0])
 if(s.round%2||s.round===12)h.bag.push(8)
 if(s.round===4||s.round===8)h.bag.push(9)
 if(siege(s.round)!=null)h.quiz=question(s.round/3-1,(key,n)=>shuffle(s,key,n),h.slot,s.party.length)
-if(s.round===2||s.round===5)h.trip={kind:mix('trip',3)[0],tiles:mix('tiles',6),order:mix('find',6).slice(0,3),step:0}
+if(s.round===2||s.round===5)h.trip=newTrip((k,n)=>shuffle(s,k,n),'orchard-'+s.round+'-'+h.slot)
 }
 }
 function purchase(h,i){
@@ -122,10 +124,11 @@ if(result==='done')h.quiz=null
 return !!result
 }
 if(h.trip){
-if(cmd!=='match'||i< -1||i>5)return false
-let t=h.trip
-if(i===t.order[t.step])h.gold++
-if(i===-1||++t.step===3)h.trip=null
+if(cmd!=='match')return false
+const before=h.trip.score,result=skillMove(h.trip,i,(k,n)=>shuffle(s,k,n),action.trace)
+if(!result)return false
+h.gold+=h.trip.score-before
+if(result==='done')h.trip=null
 return true
 }
 if(cmd==='buy')return purchase(h,i)

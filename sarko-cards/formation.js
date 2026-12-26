@@ -84,8 +84,7 @@ view.innerHTML=head+box('<div class="honorRow">'+rank.filter(x=>x.points===rank[
 }
 if(h.quiz){view.innerHTML=head+ladder+quizView(h.quiz,h.name,true,'bonus');return}
 if(h.trip){
-let t=h.trip,icons=ui.outingArt(t.kind)
-view.innerHTML=head+box('<div class="outing">'+tag('Life skills · '+h.gold+' gold')+'<h2>'+icons[0]+' · Match for +1 gold</h2><div class="find">'+icons[t.order[t.step]+1]+'</div><div class="tiles">'+t.tiles.map(i=>btn('match:'+i,icons[i+1])).join('')+'</div>'+btn('match:-1','Skip')+'</div>');return
+view.innerHTML=head+box(ui.lifeView(h.trip,true,h.name,'gold'));return
 }
 
 let u=h.board[chosen],boss=siege(g.round),group=field(h),totals=counts(h)
@@ -168,7 +167,7 @@ el.ondragover=e=>e.preventDefault()
 el.ondrop=e=>{e.preventDefault();let n=parseInt(e.dataTransfer.getData('text/plain'));if(h.board[n]&&idx!==n){chosen=n;el.click()}}
 })
 }
-export async function input(cmd,i,seat,send){
+export async function input(cmd,i,seat,send,trace){
 let {g,ui}=current,h=g.party[seat]
 
 if(cmd==='closeFight'){clearTimeout(clock);showing=null;drawBoard(g,seat,ui);return}
@@ -185,7 +184,7 @@ if(chosen===-1||chosen===i){chosen=chosen===i||!h.board[i]?-1:i;drawBoard(g,seat
 cmd='swap';i=chosen
 }
 if(!['gear','train','attune','forge'].includes(cmd))chosen=-1
-let action={cmd,i,j,round:g.round}
+let action={cmd,i,j,round:g.round,trace}
 if(send)await send('chess',{action})
 else if(order(g,seat,action)){
  tick(g)
@@ -196,3 +195,4 @@ else if(order(g,seat,action)){
  }else drawBoard(g,seat,ui)
 }
 }
+

@@ -860,3 +860,51 @@ body:has(.tactics,.ac.replay):before{background:linear-gradient(#071322b8,#06132
  .configured .hallActions,.configured .choices,.configured .tableSetup .line{margin-block:2px}
  .configured .hallBody .alias{margin-block:2px}
 }
+
+
+/* Fruit match */
+.orchard{max-width:580px;margin:auto;padding:clamp(6px,1.4svh,14px);text-align:center;border-radius:14px;background:linear-gradient(#061322c9,#07182ce8),url(firstlight-Earth.webp) center/cover}
+.orchard .tag{font-size:13px;letter-spacing:1px}
+.fruitStats{display:flex;justify-content:space-between;gap:6px;max-width:350px;margin:7px auto;color:#ffdc93;font:600 15px system-ui}
+.orchard p{margin:4px auto 8px;max-width:370px;min-height:2.45em;font:500 14px/1.22 system-ui;text-wrap:balance}
+.fruitGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:min(100%,42svh,356px);min-width:min(100%,205px);margin:6px auto 10px;touch-action:manipulation}
+.fruitGrid .fruitCell{display:grid;place-items:center;aspect-ratio:1;min-width:0;min-height:0;padding:0;border:1px solid #bc9c65;border-radius:16%;font:clamp(26px,min(9vw,5.8svh),48px)/1 system-ui;background:radial-gradient(ellipse at 48% 30%,#426588,#172f4a 72%);box-shadow:inset 0 1px 3px #fff4,0 3px 0 #031125;opacity:1;user-select:none;-webkit-user-select:none}
+.fruitCell.swapped{border-color:#8bcef8}
+.fruitCell.neighbor{border:2px solid #83defc;background:#285270}
+.fruitCell[aria-pressed=true],.fruitCell.lined{outline:2px solid #ffdf8d;outline-offset:-3px;background:radial-gradient(#a27330,#382218);box-shadow:0 0 11px #ffd37177}
+.fruitCell.lined{background:radial-gradient(#548c56,#0c483a)}
+@media(prefers-reduced-motion:no-preference){.fruitCell.swapped,.fruitCell.lined{animation:fruitPlace .24s ease-out}}
+@keyframes fruitPlace{from{scale:.86}65%{scale:1.05}to{scale:1}}
+@media(orientation:landscape) and (max-height:520px){.orchard{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4px}.orchard .fruitGrid{grid-column:1;grid-row:1/5;width:min(100%,58svh);margin:0 auto}.fruitStats{flex-wrap:wrap;justify-content:center}.orchard p{min-height:auto}}
+.lifePane{max-width:600px;margin:0 auto;text-align:center;padding:6px}
+.lifePane h2{margin:6px 0 12px;font-size:clamp(21px,4vw,28px)}
+.lifePane p{margin:10px auto;max-width:43ch;line-height:1.35}
+.lifeGrid,.levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px auto}
+.levels{display:flex}
+.levels button{flex:1;min-width:0;padding:9px 3px;font-size:clamp(14px,3vw,18px)}
+.levels button:disabled{opacity:.72}
+.lifeGrid button,.lifeArt{display:flex;gap:8px;align-items:center;text-align:left;padding:10px 6px;font-size:clamp(14px,3.6vw,18px);line-height:1.2;overflow-wrap:anywhere}
+.lifeGrid button{background:linear-gradient(145deg,#204463,#0c2036);min-height:clamp(63px,10svh,88px)}
+.lifeGrid button:last-child{grid-column:1/-1;justify-content:center}
+.lifeGrid button span,.lifeArt span{font-size:clamp(23px,6vw,39px)}
+.lifePane small{display:block;color:#efd49c;font:500 12px/1.35 system-ui}
+.lifeArt{padding:12px 6%;margin:8px 0;background:linear-gradient(90deg,#041226f5,#112a44b8 50%,#112a4444),var(--life) center 45%/cover;border:1px solid #b69156;border-radius:12px;font-size:22px;min-height:clamp(80px,18svh,155px)}
+.lifeArt span{font-size:48px}
+.lifePane progress{height:12px;width:100%;accent-color:#eabf67}
+.lifeMeter{position:relative;background:#5f2737;height:25px;border-radius:7px;margin:18px 6px 6px;box-shadow:0 0 0 2px #d9b578}
+.lifeMeter i,.lifeMeter b{position:absolute;top:0;bottom:0}
+.lifeMeter i{background:repeating-linear-gradient(120deg,#197754 0 6px,#289562 6px 12px);border-inline:2px solid #aefbc8}
+.lifeMeter b{top:-6px;bottom:-6px;width:6px;transform:translateX(-50%);border-radius:6px;background:#fff;box-shadow:0 0 6px #031126,0 0 0 1px #061728}
+#lifeHint{min-height:3.8em;font:500 15px/1.25 system-ui}
+#lifeTap{min-height:56px;touch-action:manipulation;user-select:none}
+#lifeTap.onTarget{background:linear-gradient(#b4f8c8,#60c79b);color:#05271b}
+#lifeSlot{width:auto;max-width:40vw}
+@media(max-height:540px) and (orientation:landscape){.lifeGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.lifeGrid button:last-child{grid-column:auto}.lifePane:has(#roundTimer){display:grid;grid-template-columns:1fr 2fr;gap:5px}.lifePane #roundTimer{grid-column:2;grid-row:1/4}.lifeArt{margin:0;min-height:58px}.lifePane .lifeArt span{font-size:30px}}
+.targetRow{display:flex;gap:5px;padding:4px;background:#071522}
+.targetRow button{min-width:0;flex:1;display:flex;align-items:center;justify-content:center;padding:3px;gap:4px;font:600 clamp(11px,3.1vw,15px)/1.12 Georgia;border-radius:9px}
+.targetRow button.aimed{border-color:#ffdb85;color:#ffe9aa;background:linear-gradient(#553e22,#261d18);opacity:1;box-shadow:inset 0 0 0 1px #f4c474}
+.targetRow .foe.sprite{width:clamp(28px,9vw,54px);flex:none;margin:0}
+.targetRow small{display:block;font:600 clamp(10px,2.8vw,13px)/1.3 system-ui;color:#fff}
+.targetRow span{min-width:0;overflow-wrap:anywhere}
+.field.jungle{--ambient:#95ff88;--mist:#55ff9226;box-shadow:inset 0 15px 30px #02291d99,inset 0 -12px 30px #003b22aa}
+.jungle .glints i{width:6px;height:12px;border-radius:100% 0;background:linear-gradient(40deg,#458937,#def8a1);animation-name:snowfall}

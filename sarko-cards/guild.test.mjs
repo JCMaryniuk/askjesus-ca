@@ -163,7 +163,7 @@ test('Different prompts per seat, tier-specific choices, wrong answer and skip l
 })
 test('A real victory and a chess boss round both grant +3 defense on Hard',()=>{
  const s=start([0],'Survival',1,'wisdom')
- s.foe.hp=1;s.foe.shield=0
+ s.flank=[];s.foe.hp=1;s.foe.shield=0
  const play=(action,card)=>act(s,{seat:0,ally:0,action,card})
  assert(play('Strike',-1));assert(play('Grow',0));assert(s.quiz?.levels)
  const def=s.party[0].def||0

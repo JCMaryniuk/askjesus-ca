@@ -1,3 +1,4 @@
+import {fruitBot} from './fruit.js'
 import assert from 'node:assert/strict'
 import {start,act} from './game.js'
 import {order,tick} from './chess.js'
@@ -7,7 +8,7 @@ for(let round=1;round<=12;round++){
 for(let i=0;i<size;i++){
 let h=g.party[i],send=(cmd,k=0,j)=>order(g,i,{round,i:k,j,cmd})
 if(h.quiz){assert(send('bonus',3));let before=h.atk||0;assert(send('bonus',h.quiz.correct));assert(send('bonus',0));assert.equal(h.atk,before+1)}
-while(h.trip)assert(send('match',h.trip.order[h.trip.step]))
+while(h.trip)assert(send('match',fruitBot(h.trip)))
 assert(send('reroll'));assert(!send('buy',-1))
 assert(send('swap',h.board.findIndex(x=>x?.id===h.id),round%2?1:2))
 for(let n=0;n<6;n++)send('buy',n)
@@ -88,7 +89,7 @@ for(let mode of ['Learn','Duel','Challenge','Campaign','Survival']){
 let s=start(mode==='Learn'?[0,1,2,3]:[1,2],mode,mode==='Learn'?1:2,20,5,'Medium',true)
 let n=0,bonus=0,life=0
 while(!s.end&&s.w<12&&n++<500){
-if(s.trip){life++;assert(run(s,'Gather',s.trip.order[s.trip.step]));continue}
+if(s.trip){life++;assert(run(s,'Gather',fruitBot(s.trip)));continue}
 if(s.quiz){
 let q=s.quiz,h=s.party[s.seat],before=h.max
 assert(!run(s,'Strike'))

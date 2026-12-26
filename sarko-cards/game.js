@@ -1,3 +1,5 @@
+import {skillMove,SKILLS} from './life.js'
+import {newTrip,fruitBot} from './fruit.js'
 import {tournament} from './chess.js'
 import {victoryQuestion,answer,stat,restoreTieredQuiz,restoreLegacyQuiz} from './bonus.js'
 export const heroes=[
@@ -115,13 +117,13 @@ c.vote=null;s.w++;wave(s)
 }
 return true
 }
-export function start(ids,mode,people,seed,pick=0,difficulty="Medium",fill=false,loadout=[]){
+export function start(ids,mode,people,seed,pick=0,difficulty="Medium",fill=false,loadout=[],legacy=false){
 let humanSeats=ids.length
 if(fill&&mode!=='Duel'&&mode!=='Learn'){
 ids=ids.slice()
 while(ids.length<4)ids.push([...ids.map(id=>heroes[id][5]),0,1,2,3,4,5,6,7].find(id=>!ids.includes(id)))
 }
-let s={mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,active:loadout[slot]??0,cpu:slot>=humanSeats,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
+let s={legacy,mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,active:loadout[slot]??0,cpu:slot>=humanSeats,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
 if(mode==='Auto Chess'){tournament(s);return s}
 for(let h of s.party)h.hand=mode==='Learn'?[h.id,10,18]:[draw(s,h),draw(s,h)]
 if(mode==='Campaign')s.story={difficulty,route:[],boons:[]}
@@ -149,31 +151,81 @@ outing(s)
 }
 function outing(s){
 let kind=Math.floor(rand(s,'life'+s.w)*3)
-s.trip={kind,order:shuffled(s,'find'+s.w,6).slice(0,3),tiles:shuffled(s,'tiles'+s.w,6),step:0,score:0,next:s.seat}
+s.trip={kind,next:s.seat,...newTrip((k,n)=>shuffled(s,k,n),'fruit-'+s.mode+'-'+s.w)}
 s.seat=(s.visits||0)%s.people;s.visits=s.seat+1
 }
-function gather(s,a){
-let t=s.trip
-if(a.action!=='Gather'||a.seat!==s.seat||a.card< -1||a.card>5)return false
-let ok=t.order[t.step]===a.card
-if(a.card!==-1){
-t.score+=Number(ok)
-note(s,s.party[s.seat].name+' · '+trips[t.kind][a.card+1]+(ok?' ✓':' missed'))
-if(++t.step<3){if(!s.duel)s.seat=(s.seat+1)%s.people;return true}
+export function upgradeTrip(s){
+ const t=s.trip
+ if(!t||t.key)return
+ const mix=(k,n)=>shuffled(s,k,n)
+ const updated=newTrip(mix,'fruit-'+s.mode+'-'+s.w+(t.second?'-second':''))
+ s.trip={...updated,kind:t.kind,next:t.next,second:t.second,step:t.step,score:t.score}
 }
+function gather(s,a){
+ let t=s.trip
+ if(a.action!=='Gather'||a.seat!==s.seat)return false
+ const mix=(k,n)=>shuffled(s,k,n)
+ if(s.replayPictures){
+  // Only server replay of pre-puzzle Survival checkpoints can enter here.
+  if(a.card!==-1){
+   if(a.card<0||a.card>5)return false
+   if(mix('find'+s.w,6)[t.step]===a.card)t.score++
+   if(++t.step<3){s.seat=(s.seat+1)%s.people;return true}
+  }
+ }else{
+  const result=skillMove(t,a.card,mix,a.trace)
+  if(!result)return false
+  if(result==='start')return true
+  if(result==='swap'){
+   if(t.result)note(s,actor(s).name+' · '+SKILLS[t.skill]+(t.result==='won'?' completed!':' · missed'))
+   return true
+  }
+  if(result==='next'){
+   if(!s.duel)s.seat=(s.seat+1)%s.people
+   return true
+  }
+ }
 if(s.duel){
 shield(s.party[s.seat],t.score)
 note(s,s.party[s.seat].name+' earned '+t.score+' shields')
-if(!t.second){t.second=true;t.score=t.step=0;s.seat=1-s.seat;t.order=shuffled(s,'duel2',6).slice(0,3);return true}
+if(!t.second){s.trip={...newTrip(mix,t.key+'-second'),kind:t.kind,next:t.next,second:true};s.seat=1-s.seat;return true}
 s.seat=t.next;s.trip=null;return true
 }
 for(let h of s.party)if(h.hp)shield(h,t.score)
 s.seat=t.next;s.trip=null
-note(s,trips[t.kind][0]+' · '+t.score+'/3 · +'+t.score+' shield per standing hero')
+note(s,'Life skills · '+t.score+'/3 · +'+t.score+' shield per standing hero')
 return true
 }
 function beginWave(s){s.chain=null;s.kills=0;s.step=0;s.united=s.people>1;if(s.story)return chapter(s);if(s.expedition?.river)for(let h of s.party)shield(h,2);s.isBoss=s.mode==='Challenge'||s.w%5===0;s.count=s.isBoss?1:s.w-Math.floor(s.w/5);for(let h of s.party)h.bonus=0;spawn(s)}
-function spawn(s){let id=s.story?s.story.foes[s.kills]:s.mode==='Learn'?13:s.mode==='Challenge'?s.pick:s.isBoss?boss(s,s.w):13+shuffled(s,'wild'+Math.floor((s.total-Math.floor((s.w-1)/5))/monsters.length),monsters.length)[(s.total-Math.floor((s.w-1)/5))%monsters.length]
+// Distinct portraits and attack tables, with a stable backdrop for the entire encounter.
+export const dungeons=[
+ ['Hidden Jungle','Earth',[33,32,24,35,29]],
+ ['Wolf Hollow','Shadow',[13,25,26,27,16]],
+ ['Thunder Quarry','Thunder',[34,17,28,23]],
+ ['Briarwood','Earth',[18,19,20,16,24]],
+ ['Flooded Ruins','Water',[21,32,20,24]],
+ ['Ashen Pass','Fire',[14,15,29,22]],
+ ['First Light Trials','Light',[27,28,30,31,16]],
+ ['King’s Canyon','Fire',[29,34,35,15]],
+ ['Hidden Garden','Shadow',[31,30,32,33]]
+]
+function dungeonPack(s){
+ const index=s.story?[[6,6,8,3][s.kills],0,null,7][s.w-1]:(s.w-1-Math.floor(s.w/5))%6
+ const [name,land,pool]=dungeons[index]
+ s.dungeon={name,land}
+ const ids=shuffled(s,'pack'+s.w+'-'+s.kills,pool.length).map(i=>pool[i])
+ if(s.story){
+  const lead=s.story.foes[s.kills]
+  if(s.w===2)ids.splice(0,ids.length,...(lead===30?[31,s.story.foes[0]]:[24,35]))
+  if(s.w===4)ids.splice(0,ids.length,...(lead===29?[15,34]:[17,23]))
+  return [lead,...ids.filter(x=>x!==lead)]
+ }
+ return ids
+}
+function spawn(s){
+s.dungeon=null;s.flank=[]
+const pack=!s.legacy&&!s.isBoss&&(s.story||s.mode==='Survival')?dungeonPack(s):null
+let id=pack?pack[0]:s.story?s.story.foes[s.kills]:s.mode==='Learn'?13:s.mode==='Challenge'?s.pick:s.isBoss?boss(s,s.w):13+shuffled(s,'wild'+Math.floor((s.total-Math.floor((s.w-1)/5))/monsters.length),monsters.length)[(s.total-Math.floor((s.w-1)/5))%monsters.length]
 let tier=s.mode==='Challenge'?[0,1,2,3,4].indexOf(Math.floor(id/3)):Math.floor((s.w-1)/5)
 let hp=s.isBoss?Math.round((30+7*tier)*(.5+.125*s.party.length)):s.mode==='Learn'?22:Math.ceil((7+(id===14?2:id>=16?wild[id-16][2]-3:0)+tier)*(.6+.1*s.party.length))
 if(s.story){
@@ -193,9 +245,19 @@ hp+=s.isBoss?4*growth+5*pressure:Math.ceil(.7*growth+pressure)
 }
 const scale=s.mode==='Survival'&&s.isBoss?s.bossScale??1:1
 hp*=scale
+if(s.isBoss&&!s.legacy)hp=Math.ceil(hp*(s.story?1.05:1.12))
 s.foe={scale,pressure,name:(s.isBoss?bosses[id]:monsters[id-13]),id,hp,max:hp,shield:0,mark:false,tier}
+if(pack){
+ const n=s.story?s.story.difficulty==='Hard'||s.w===4?3:2:s.w>=3?3:2
+ const group=pack.slice(0,n).map((id,place)=>{
+  const health=Math.max(place?2:3,Math.round(hp*(place?(n===3?.24:.42):.68)))
+  return {...s.foe,id,name:monsters[id-13],hp:health,max:health,place}
+ })
+ s.foe=group.shift();s.flank=group
+}
 intent(s)}
-function intent(s){let e=s.foe,d=s.mode==='Learn'?[2,4,6][s.step%3]:1+Math.floor(rand(s,'hit'+s.w+'-'+s.step)*6),k=Math.floor((d-1)/2)
+function intent(s){for(const e of [s.foe,...(s.flank||[])])plan(s,e)}
+function plan(s,e){let d=s.mode==='Learn'?[2,4,6][s.step%3]:1+Math.floor(rand(s,'hit'+s.w+'-'+s.step+(e.place?'-'+e.place:''))*6),k=Math.floor((d-1)/2)
 let dmg=(s.isBoss?[3,5,7]:[2,3,5])[k]+Math.floor(e.tier/2)+Math.min(3,Math.floor((s.count-s.kills-1)/2))
 dmg+=s.story?.difficulty==='Easy'?Math.floor(e.pressure/2):e.pressure
 if(s.isBoss&&e.hp<=e.max/2)dmg++
@@ -203,7 +265,13 @@ if(s.people>=5)dmg+=s.people>=7&&!s.story?2:1
 e.braced=s.mode!=='Learn'&&s.step%3===1
 if(s.step>=12+s.count*4)dmg+=Math.floor((s.step-12-s.count*4)/3)+1
 if(s.story)dmg=Math.max(1,dmg+({Easy:-1,Medium:s.w>=3?2:1,Hard:s.w>=3?3:2}[s.story.difficulty]))
-let move=moves[e.id][k];e.roll=d;e.power=dmg;e.move=move;e.armor=/Guard|Ward/.test(move)?2:0;e.splash=/Wave|Breath|Sweep|Burst|Quaking/.test(move);e.pierce=/Lance|Dive|Thunderstrike|Pounce/.test(move)}
+let move=moves[e.id][k];e.roll=d;e.power=dmg;e.move=move;e.armor=/Guard|Ward/.test(move)?2:0;e.splash=/Wave|Breath|Sweep|Burst|Quaking/.test(move);e.pierce=/Lance|Dive|Thunderstrike|Pounce/.test(move)
+e.area=e.splash?1:0
+if(s.isBoss&&!s.legacy&&s.step%3===1){
+ e.splash=true;e.area=s.story?.difficulty==='Easy'?1:s.story?.difficulty==='Hard'?3:2
+ e.move+=' · Shockwave';e.power++
+}
+}
 export function actor(s){return s.party[s.seat]}
 export function target(s){return s.duel?s.party[1-s.seat]:s.foe}
 export function canLink(s,h){return !s.duel&&s.party.some(x=>x.hp&&x.id===heroes[h.id][5])}
@@ -272,7 +340,7 @@ if(!h.pet)h.pet={id,level:1}
 else s.release={seat:h.slot,id}
 }
 function finishKill(s,h){
-if(!s.foe.hp&&!s.isBoss&&(s.story||s.mode==='Survival')){
+if(!s.foe.hp&&!s.flank?.length&&!s.isBoss&&(s.story||s.mode==='Survival')){
 s.growth={seat:h.slot,next:s.seat};s.seat=h.slot
 return true
 }
@@ -386,6 +454,13 @@ if(s.story?.vote)return vote(s,a)
 if(s.reward){if(!['Reward',undefined].includes(a.action)||a.seat!==s.seat||a.card<0||a.card>=3)return false
 let h=actor(s);h.hand.push(s.reward[a.card]);note(s,h.name+' kept '+cards[s.reward[a.card]][0]);s.seat++
 if(s.seat===s.party.length){s.seat=0;s.reward=null;s.w++;wave(s)}else prizes(s);return true}
+if(a.action==='Target'){
+ if(!legal(s).includes(a.seat)||!s.flank?.length)return false
+ const i=s.flank.findIndex(e=>e.id===a.card&&e.hp>0)
+ if(i<0)return false
+ const previous=s.foe;s.foe=s.flank[i];s.flank[i]=previous
+ return true
+}
 if(['Use','Give'].includes(a.action))return supply(s,a)
 if(['Pet','PetSkill'].includes(a.action))return companion(s,a)
 let tame=a.action==='Tame',give=a.give===true
@@ -518,7 +593,9 @@ if(evade)add(h.name+' dodged '+e.name+' · 0 damage')
 else if(incoming<e.power)add(h.name+' blocked '+(e.power-incoming)+' of '+e.power)
 let harm=evade?0:damage(e.name,h,incoming,e.pierce,e.move);log.push(e.move+' → '+h.name+' −'+harm)
 if(e.armor)shield(e,e.armor)
-if(e.splash&&!evade){for(let x of s.party)if(x!==h&&x.hp)damage(e.name,x,1,false,"Splash");log.push('others −1')}
+if(e.splash&&!evade){const spread=Math.max(0,(e.area||1)-(s.isBoss&&!s.legacy?((a.action==='Guard'?1:0)+(united?3:0)):0))
+if(spread)for(let x of s.party)if(x!==h&&x.hp)damage(e.name,x,spread,false,"Splash")
+log.push(spread?'others −'+spread:'Party protected')}
 }
 result.boost=boost;result.united=united;result.enemyRoll=e.roll;result.out=evade
 if(c>=0)result.card=cards[c][0]
@@ -530,6 +607,10 @@ if(!s.party.some(x=>x.hp)){s.end='Party defeated';return true}
 advance(s)
 return tame?finishCapture(s):finishKill(s,h)}
 function resolveFoe(s,e){
+if(!e.hp&&s.flank?.length){
+ note(s,e.name+' cleared · '+s.flank.length+' remaining')
+ s.foe=s.flank.shift();intent(s);return true
+}
 if(!e.hp){
 if(s.isBoss&&!e.offered&&e.leader!=null){
 s.bossOffer={next:s.seat,damage:e.damage[e.leader]};s.seat=e.leader
@@ -577,6 +658,7 @@ if(mode==='Auto Chess')return [
 ['Form up',2,1,'Tap a hero, then a space to move or swap. Front units gain shields. Back units strike for +1. Raise your level to deploy up to ten. Reserves wait on the bench.'],
 ['Find partners',4,5,'A living partner adds one to strikes and boosts skills. Units cast at four energy. Match classes at 2, 4, 6 and 9. Equip class stones to fill gaps.'],
 ['First Light forge',3,2,'Merge two components in your bag or equip both on one ally. Fossils make class stones. Each ally holds three items. Remove a stone to change its class for two gold.'],
+['Life skills',4,7,'Earn one gold per completed activity. Your deployment timer keeps running. Wisdom is a fruit puzzle.'],
 ['Guild treasury',3,6,'Each round pays five gold plus one per ten saved, up to five extra. Rival win and loss streaks pay more. Equip gear from your pack.'],
 ['Twelve rounds',8,12,'Deploy in 60 seconds or lock early. Battles play automatically. Every third round is a boss. A win earns three points and a draw one. Most points wins.']]
 const rules=[
@@ -595,7 +677,7 @@ const rules=[
 ['Hearts and honors',0,6,'Gold hearts count as five. At zero health a hero falls. A party wipe ends the run. Damage, tactical plays and ally aid earn awards and contribute to MVP.']]
 if(mode!=='Duel'&&mode!=='Learn')rules.push(['Break their guard',3,2,'Guard against a braced enemy or block a whole attack. Your next hit gets three extra damage. A successful Dodge also creates an opening.'])
 if(['Campaign','Survival','Challenge'].includes(mode))rules.push(['Bible bonus',0,1,'Each player draws a different question from a shuffled pool of 120. Easy has two choices, Medium three and Hard four. Choose an extra stat for a correct answer. Skip without penalty.'])
-rules.push(['Life skills',4,7,'On a fishing, mining or foraging stop, match the picture. Duel earns individual shields. Otherwise each match gives every standing hero one shield. Skip to keep your matches and move on.'])
+rules.push(['Life skills',4,7,'Pick a skill and difficulty for each of three attempts. Each win gives one shield to every standing hero, or just you in Duel. Wisdom needs three fruits in a line. Skip keeps earned shields.'])
 const extra={
 Campaign:[['The Dragon King',16,11,'Follow Sarko from First Light through ten encounters to the Heavenly City. Kill a monster to improve Strike, Guard or maximum health for this run. Only boss victories revive fallen heroes. Gear and cards carry forward.'],['Choose together',3,2,'At two crossroads, vote in turn. Majority wins, with the first voter breaking ties. The road changes your enemy and grants a lasting team bonus. Finish in one sitting.']],
 Survival:[['Survive the waves',13,15,'Four regular waves, then a boss on every fifth wave. Vote for 1×, 2× or 3× boss health and team rewards. Health carries over. Every two waiting monsters add 1 damage, up to 3.'],['Climb the ladder',12,4,'Boss wins revive and restore half health. Pick a card each. Only a boss win revives fallen heroes. Rank by waves cleared, then extra kills, against the same player count.']],
@@ -610,7 +692,7 @@ export function computerMove(s){
 let seat=s.seat,h=s.party[seat]
 if(s.end||!h?.cpu)return null
 let move=(action,card=-1,ally=seat)=>({seat,action,card,ally})
-if(s.trip)return move('Gather',s.trip.order[s.trip.step])
+if(s.trip)return move('Gather',fruitBot(s.trip))
 if(s.quiz)return move('Bible',-1)
 if(s.story?.vote)return move('Route',0)
 if(s.ballot)return move('Vote',0)
