@@ -59,6 +59,67 @@ test('Three practice moves win without a detour',()=>{
 test('Every new game asset is served and present',()=>{
  const {files}=harness()
  const assets=files.filter(n=>/firstlight-|stride-|fx-|effects.js/.test(n))
- assert.equal(assets.length,32)
+ assert.equal(assets.length,34)
  for(const n of assets)assert(existsSync(new URL('..'+n,import.meta.url)),n)
+})
+
+import {poseBox} from './effects.js'
+test('Walk and attack crops preserve scale, include protruding weapons and isolate neighbors',()=>{
+ // Extents of the four attack silhouettes on each sheet at 800px width.
+ const spans=[
+  [[12,177],[213,377],[404,618],[617,776]],
+  [[12,173],[210,374],[409,608],[629,776]],
+  [[16,189],[197,377],[398,607],[617,790]],
+  [[9,172],null,[404,582],[621,763]],
+  [[12,174],[210,361],[392,603],[613,781]],
+  [[15,180],[198,364],[378,601],[613,786]],
+  [[25,170],[226,376],[427,581],[628,768]],
+  [[19,181],[210,373],[406,601],[613,757]]
+ ]
+ for(let id=0;id<8;id++)for(let frame=0;frame<8;frame++){
+  const box=poseBox(id,frame)
+  if(id===3&&frame===5){assert(box.lift);continue}
+  assert(box.x>=0&&box.y>=0&&box.x+box.w<=250)
+  if(frame<4){assert.equal(box.left,frame*200);continue}
+  const [min,max]=spans[id][frame-4]
+  assert(box.left<=min&&box.left+box.w>=max)
+  assert(max-box.left+box.x<=250)
+ }
+ assert(poseBox(4,5).top<=198)
+})
+
+test('Both facings finish walk, attack, lunge and chess sequences with uniform scale',async t=>{
+ const {cycle}=await import('./effects.js?playback')
+ const files=[],queue=[],scales=[]
+ let pose
+ const ctx={
+  scale:(x,y)=>scales.push([x,y]),translate(){},clearRect(){},
+  drawImage(img,...args){
+   files.push(img.src)
+   const [,,w,h,,,dw,dh]=args
+   if(args.length===8)assert(Math.abs(w/dw-h/dh)<1e-8)
+   else assert.equal(w,h)
+  }
+ }
+ for(const [key,value] of Object.entries({
+  Image:class {naturalWidth=1774},
+  document:{createElement:()=>({getContext:()=>ctx,setAttribute(){},remove(){this.isConnected=false}})},
+  requestAnimationFrame:fn=>queue.push(fn)
+ })){
+  const old=globalThis[key]
+  globalThis[key]=value
+  t.after(()=>{if(old===undefined)delete globalThis[key];else globalThis[key]=old})
+ }
+ const actor={classList:{add(){},remove(){}},querySelector:()=>pose,append(p){pose=p;p.isConnected=true}}
+ for(let id=0;id<8;id++)for(const dir of [-1,1])for(const mode of ['walk','attack','both','advance']){
+  files.length=scales.length=0
+  cycle(actor,id,mode,dir)
+  const start=performance.now()
+  for(let ms=0;queue.length&&ms<=1000;ms+=16)queue.shift()(start+ms)
+  assert(!pose.isConnected)
+  assert(files.includes('stride-'+id+'.webp'))
+  assert.equal(files.includes('stride-lift.webp'),id===3&&mode!=='walk')
+  assert(scales.every(([x,y])=>Math.abs(x)===Math.abs(y)))
+  assert.equal(scales.some(([x])=>x<0),dir===-1)
+ }
 })

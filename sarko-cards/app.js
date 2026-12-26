@@ -583,9 +583,19 @@ function animateTurn(x){
   if(!from||!to)return
   const healed=f.after>f.dest.hp,shield=f.fx==='heal'&&f.amount.includes('shield')
   const name=f.fx==='heal'?(healed?'Heal':shield?'Shield':f.label):f.fx==='evade'?'Wind veil':f.fx==='enemy'&&f.after===f.dest.hp?'Shield':x.skill&&f.source.hero?x.action:f.label
-  perform(field,from,to,name,{
+  const bar=to.querySelector('.bar'),before=100*f.dest.hp/f.dest.max,after=100*f.after/f.dest.max
+  if(bar&&!reduced.matches&&before!==after)bar.firstElementChild.style.width=before+'%'
+  perform(field,from,to,f.fx==='Strike'&&!x.skill?'Strike':name,{
    hero:f.source.hero?f.source.id:null,shield,blockSelf:x.action==='Guard'&&f.source.hero,
    impact(color){
+    if(bar&&before!==after){
+     bar.firstElementChild.style.width=after+'%'
+     if(!reduced.matches&&before>after){
+      const loss=document.createElement('i')
+      loss.className='loss';loss.style.left=after+'%';loss.style.width=(before-after)+'%';bar.append(loss)
+      loss.animate([{scale:'1 1'},{scale:'0 1'}],{duration:390,easing:'ease-out'}).onfinish=()=>loss.remove()
+     }
+    }
     const hit=document.createElement('strong')
     hit.className='impactText';hit.textContent=f.amount;hit.style.color=color;to.append(hit)
     if(reduced.matches){setTimeout(()=>hit.remove(),650);return}

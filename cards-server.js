@@ -36,10 +36,10 @@ setInterval(tidy,30000).unref()
 app.get(['/','/sarko-cards'],(req,res)=>res.sendFile('sarko-cards/index.html',{root,headers:{'Cache-Control':'no-cache'}}))
 app.use('/sarko-cards/voice',express.static(root+'/sarko-cards/voice',{index:false,maxAge:'1d'}))
 const cues=['blade','heal','stars','fire','roar','ward','quake','bow']
-for(const file of ['effects.js',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
+for(const file of ['effects.js','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('.js')?'no-cache':'public, max-age=86400'}}))
 }
-const artwork=['arms','Guild','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden']
+const artwork=['arms','Guild','Hall','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden']
 for(const name of artwork){
  const file='firstlight-'+name+'.webp'
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':'public, max-age=86400'}}))
