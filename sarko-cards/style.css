@@ -572,3 +572,172 @@ dialog.cinema{width:min(800px,96vw);max-height:96dvh;max-width:none;border:1px s
 .overflowHit{width:26px}
 .previewStage .lead:has(.lightPet){scale:-1 1}
 .previewStage .lead .lightPet{transform:none}
+
+/* Keep the current decision within reach, with optional details on demand. */
+.roomTabs,.pocketTools{display:flex;gap:5px;margin:5px 0}
+.roomTabs button,.pocketTools button{flex:1;min-width:0;min-height:44px;padding:4px;font:600 14px system-ui}
+.pocketSheet>.line:first-child{position:sticky;top:-1px;background:#0b2033;padding:5px;z-index:4}
+.pocketSheet summary{padding:12px 2px}
+.pocketSheet .deck{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.pocketSheet .deck button,.pocketSheet .aim button{min-width:0;font-size:14px;padding:6px}
+.pocketSheet .pet{padding:7px;gap:6px;overflow-wrap:anywhere}
+.pocketSheet .pet .foe{width:22%}
+.pocketSheet .pet .tag{letter-spacing:.5px}
+dialog:has(.pocketSheet){padding:5px 10px 12px;max-height:86dvh;overscroll-behavior:contain}
+@media(max-width:760px),(max-height:500px){
+ main{padding:3px 2% 6px}
+ .configured .welcome{aspect-ratio:auto;min-height:86px;padding:6px 3%;display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px;background-position:center 45%}
+ .configured .welcome .tag{display:none}
+ .configured .welcome h1{grid-column:1/-1;font-size:24px;margin:0;max-width:none;text-shadow:0 2px 5px #000}
+ .configured .welcome button{margin:0;font-size:12px;min-height:36px;padding:4px 8px}
+ .configured .hallBody{padding:3px 2%}
+ .configured .hallActions{margin:5px 0;gap:6px}
+ .configured .hallActions button{min-height:46px;font-size:16px;padding:5px}
+ .configured .devices small{font-size:12px;margin-top:1px}
+ .configured .choices{margin:5px 0;gap:4px}
+ .configured .choices button{font-size:14px;padding:3px}
+ .configured .tableSetup .gem{display:none}
+ .configured .tableSetup .line{margin:4px 0;gap:3px}
+ .configured .tableSetup .group{gap:4px}
+ .configured .tableSetup .group button{flex:1;padding:5px}
+ .configured .tableSetup select,.configured .alias input{padding:6px}
+ .configured .tableSetup .bare{font-size:13px;padding:4px}
+ .configured summary{padding:9px 0}
+ .configured .wide{margin:2px 0;min-height:44px}
+ .configured .emptyTable{margin:3px auto;padding:8px;font-size:14px}
+ .configured #tables{max-height:27dvh;overflow:auto}
+ .heroPick.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .heroPick .card{padding:3px;min-width:0}
+ .heroPick .card .portrait.sprite{height:min(11svh,18vw);width:auto;margin:auto}
+ .heroPick .card strong{font-size:13px}
+ .powerChoice summary{font-size:14px;padding:6px}
+ .warRoom>.line{margin:0}
+ .warRoom .field{padding:clamp(10px,2.5svh,25px) 1% 7px}
+ .warRoom .team{gap:3px}
+ .warRoom .team:not(.large) .unit .portrait{height:min(11.5svh,23vw)}
+ .warRoom .team.large .unit .portrait{height:min(7.6svh,14vw)}
+ .warRoom .field .team .unit span{font-size:clamp(11px,3vw,13px);line-height:1.14}
+ .warRoom .field .large .unit b{font-size:11px}
+ .warRoom .arena{margin:2px auto}
+ .warRoom .turn,.warRoom .ticker{padding:4px;font-size:14px}
+ .warRoom .easyDeck{margin:4px auto}
+ .warRoom .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:4px 0}
+ .warRoom .actions button{min-width:0;padding:4px;font:700 14px/1.1 system-ui;min-height:48px}
+ .warRoom .actions button small{font:500 12px/1.15 system-ui;display:block;margin:2px 0 0}
+ .warRoom .actions .gem,.warRoom .actions .sigil{float:left;height:24px;width:24px;margin:1px}
+ .warRoom .actions .odds{display:none}
+ .warRoom .healing{display:flex;overflow:auto;gap:4px}
+ .warRoom .restore{flex:auto;min-width:max-content;font-size:14px;padding:4px 9px;min-height:44px}
+ .tactics .ac-grid button{height:clamp(44px,7svh,62px)}
+ .tactics>.line,.tactics .deploy>.line{margin:2px 0}
+ .tactics>.line .tag{letter-spacing:.5px}
+ .tactics .ac-shop{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .tactics .offer button:last-child{font-size:12px}
+ .tactics .offer small{line-height:1.1}
+ .tactics .links{padding:1px 0}
+ .tactics .links span{padding:2px 4px}
+ .tactics .economy{gap:3px}
+ .tactics .economy strong{font-size:13px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .guildHome{display:grid;grid-template-columns:32% minmax(0,1fr)}
+ .guildHome .welcome{aspect-ratio:auto;display:flex;flex-direction:column;justify-content:end;align-items:start;padding:10px;gap:5px;background-position:65% center}
+ .guildHome .hallBody{width:100%}
+ .warRoom{grid-template-columns:minmax(0,56fr) minmax(0,44fr)}
+ .warRoom .team:not(.large) .unit .portrait{height:11svh}
+ .warRoom .team.large{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .warRoom .field{padding:3px}
+ .warRoom .turn,.warRoom .ticker{font-size:12px;padding:2px}
+ .warRoom .field .unit b,.warRoom .field .team .unit span{font-size:11px}
+ .warRoom .field .rival .sprite{max-width:22svh}
+ .warRoom .easyDeck button{flex:1 1 40%;font-size:15px}
+ .warRoom #playDeck{min-width:0}
+ .warRoom .pocketTools button{font-size:13px}
+ .warRoom .actions .gem,.warRoom .actions .sigil{display:none}
+ .tactics .ac-columns{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+ .tactics .ac-grid button{height:clamp(36px,10svh,48px)}
+ .tactics .offer .sprite{height:11svh}
+ .tactics .roundPath{display:none}
+}
+@media(max-width:760px),(max-height:500px){
+ .teamSkills{margin:4px 0}
+ .teamSkills summary{min-height:44px;padding:10px 3px;font:600 15px system-ui}
+ .teamSkills+.gap .teamNames{display:none}
+ main:has(.heroPick)>h2,main:has(.heroPick)>p{margin:5px 0;font-size:15px}
+ main:has(.heroPick)>h2{font-size:20px}
+ main:has(.heroPick)>.gap{margin:5px 0}
+ .tactics .chessTools{display:flex;flex-wrap:wrap;gap:4px;align-items:start}
+ .chessTools>button,.chessTools>details{margin:0;min-width:0;flex:1 1 16%;border-radius:7px;background:#122638;color:#ffe8bb;text-align:center}
+ .chessTools>details>summary,.chessTools>button{display:grid;place-content:center;list-style:none;font:600 12px/1.2 system-ui;min-height:44px;padding:2px}
+ .chessTools summary::-webkit-details-marker{display:none}
+ .chessTools>details[open]{flex:1 0 100%;order:2;text-align:left}
+ .chessTools>details[open]>summary{background:#284860}
+ .tactics .ac-info .evolve{max-height:58px}
+ .options nav{width:min(92vw,340px);grid-template-columns:1fr 1fr;gap:5px}
+ .options nav button{min-width:0;padding:5px;text-align:center;font-size:14px}
+ .options nav button:first-child{grid-column:1/-1}
+ .configured .hallBody .roomTabs{gap:5px}
+ .warRoom .ticker{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+}
+@media(max-height:650px) and (orientation:portrait){
+ .warRoom .team:not(.large) .unit .portrait{height:9svh}
+ .warRoom .team.large{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .warRoom .field .large .unit span{font-size:10px}
+ .warRoom .field .large .unit b{font-size:10px}
+ .warRoom .field{padding:5px 1%}
+ .warRoom .field .rival .sprite{max-width:20svh}
+ .warRoom .ticker{font-size:12px}
+ .warRoom summary{padding:4px 0;min-height:34px}
+ .tactics .roundPath{display:none}
+ .tactics .offer small{display:none}
+ .configured .welcome{min-height:50px}
+ .configured .welcome h1{display:none}
+ .configured .hallBody details{margin:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .configured:has(.roomTabs){grid-template-columns:21% minmax(0,1fr)}
+ .configured .hallBody:has(.roomTabs){display:grid;grid-template-columns:minmax(0,39fr) minmax(0,61fr);column-gap:10px;grid-template-rows:auto auto auto auto auto;align-content:start}
+ .configured .hallBody:has(.roomTabs)>*{grid-column:1}
+ .configured .hallBody:has(.roomTabs)>:is(.tableSetup,.line,#tables,#invite){grid-column:2}
+ .configured .hallBody:has(.roomTabs)>.tableSetup{grid-row:1/6}
+ .configured .hallBody:has(.roomTabs)>.line{grid-row:1}
+ .configured .hallBody:has(.roomTabs)>#tables{grid-row:2/4}
+ .configured .hallBody:has(.roomTabs)>#invite{grid-row:4}
+ .configured .alias{display:block;font-size:12px}
+ .configured .alias input{width:100%}
+ .configured .hallBody .devices small{font-size:11px}
+ .heroPick.grid,.simple .grid.heroPick:has(.card){grid-template-columns:repeat(8,minmax(0,1fr))}
+ .heroPick .card .portrait.sprite{height:14svh}
+ main:has(.heroPick)>p{font-size:13px}
+}
+@media(max-height:650px) and (orientation:portrait){
+ .tactics .links{position:relative;max-width:100%;padding:0}
+ .tactics .links span{font-size:11px;padding:1px 3px}
+ .tactics .offer .sprite{height:30px}
+ .tactics .ac-grid,.tactics .ac-shop{margin:1px 0}
+ .tactics .ac-grid{padding:1px;gap:1px}
+ .tactics>.line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;font-size:12px}
+ .tactics>.line .tag{font-size:10px}
+ .tactics .deploy>.line{margin:0}
+ .tactics .offer b{font-size:10px}
+ .configured .tableSetup .line{display:grid;grid-template-columns:auto 1fr}
+ .configured .tableSetup .bare{padding:1px;font-size:12px}
+ .configured .tableSetup label{gap:4px;font-size:14px}
+ .configured .tableSetup select{padding:4px}
+ .handoff.redeemed{padding:8px;margin:1vh auto}
+ .redeemed p{margin:5px auto}
+ .redeemed .changePet{width:29svh}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .tactics>.line{margin:0}
+ .tactics .ac-grid{margin:0;padding:1px;gap:1px}
+ .tactics .links span{padding:0 4px}
+ .tactics .deploy>.line{margin:0}
+ .tactics .ac-grid button{height:clamp(34px,9.4svh,43px)}
+ .tactics .chessTools{margin-top:2px}
+ .handoff{display:grid;grid-template-columns:36% 1fr;max-width:600px;align-items:center;margin:0 auto;padding:8px}
+ .handoff>.sprite,.handoff .changePet{grid-column:1;grid-row:1/7;width:min(40svh,25vw)}
+ .handoff :is(h1,h2,p,button){margin:3px auto}
+ .handoff h1{font-size:23px}
+ .handoff button{min-height:44px}
+}

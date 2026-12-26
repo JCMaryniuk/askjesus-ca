@@ -15,7 +15,7 @@ export const films={
  ['Earth','Let them fight','Tap Ready when sharing, or Battle online. Your squad fights automatically.','Battle','volley'],
  ['Fire','Win the tournament','Win rounds for points. The highest score after 12 rounds wins.','Win   +3 points','boss']],
  'Play together':[
- ['Hall','Gather your friends','Choose Local to pass one device. On separate devices, choose Online and tap Open a table.','Open a table','host'],
+ ['Hall','Gather your friends','Choose Local to pass one device. On separate devices, choose Online → Host a game → Open a table.','Open a table','host'],
  ['Hall','Take a seat','Online, tap Join on an open chair. Locally, select the number of players.','＋ Join','join'],
  ['Light','Choose your hero','Choose heroes in player order on one device. Online, pick a hero and tap Ready.','Ready','pair'],
  ['Hall','Start together','Tap Start battle locally. Online, the host taps Start game once everyone is ready.','Start game','ready'],
