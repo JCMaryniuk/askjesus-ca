@@ -1,10 +1,11 @@
-import {lesson} from "./lesson.js"
+import {lessons} from "./lesson.js"
 // Run from the repository root. Never include keys in the browser build.
 import {voiceScript,encounters} from './story.js'
 import {readFileSync,existsSync,mkdirSync,writeFileSync,renameSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 const dir=new URL('./voice/',import.meta.url)
 const tasks=voiceScript()
+const lesson=Object.values(lessons).flat()
 const roles=['Narrator',...encounters.slice(0,11).map(row=>row[0])]
 const preferred=['Brian','Liam','Daniel','Arnold','River','Charlotte','Callum','Jessica','Charlie','Patrick','Roger','Aria']
 const hash=s=>createHash('sha256').update(s).digest('hex')
@@ -52,11 +53,12 @@ for(const [role,v] of Object.entries(assignments)){
  console.log(role+' — '+v.name)
 }
 for(const role of new Set(lesson.map(row=>row[0]))){
- const matches=voices.filter(v=>manifest.roles[role]?v.voice_id===manifest.roles[role]:first(v.name)===first(old[role]))
- if(matches.length!==1||occupied.has(matches[0].voice_id))throw Error("Need a unique campaign voice for "+role)
+ const matches=voices.filter(v=>manifest.roles[role]?v.voice_id===manifest.roles[role]:v.name.trim().toLowerCase()===old[role].toLowerCase())
+ if(matches.length!==1||occupied.has(matches[0].voice_id)){console.log(role+" exact "+matches.length+" prefix "+voices.filter(v=>first(v.name)===first(old[role])).length);continue}
  manifest.roles[role]=matches[0].voice_id;occupied.add(matches[0].voice_id)
  console.log(role+" — "+matches[0].name)
 }
+if(lesson.some(([role])=>!manifest.roles[role]))throw Error("Incomplete campaign voice match")
 lesson.forEach((row,i)=>tasks.set("lesson-"+i+".mp3",row))
 const queue=[]
 for(const [file,[role,text]] of tasks){
