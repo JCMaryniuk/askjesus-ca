@@ -331,12 +331,16 @@ return '<div class="turnBanner '+(mine?'active':'')+'" role="status">'+avatar(h.
 }
 const fruitIcons=['🍎','🍇','🍋','🍓','🥝','🍊']
 const fruitNames=['Apple','Grapes','Lemon','Strawberry','Kiwi','Orange']
+let lifeHero=Number(get('lifeHero'))||0
+if(!heroes[lifeHero])lifeHero=0
 let slotChoice=Math.min(8,Math.max(1,Number(get('lifeSlot'))||1)),freeTrip=null
 function lifeSlot(){return page==='life'||online||size===1?slotChoice:g.seat+1}
 function currentTrip(){return page==='life'?freeTrip:g?.chess?g.party[room?.seat??g.seat].trip:g?.trip}
 function lifeView(t,mine,name,reward){
  const id=[page==='life'?freeTrip.key:g.quizKey||g.seed,t.key,t.step,lifeSlot()].join('/')
- return lifePanel(t,{mine,name,reward,slot:lifeSlot(),id,fruitView})
+ const heroId=page==='life'?lifeHero:g.party[online&&g.chess?room.seat:g.seat].id
+ const selector=page==='life'?'<select id="lifeHero" aria-label="Choose hero">'+heroes.map(([hero],k)=>'<option value="'+k+'" '+(k===heroId?'selected':'')+'>'+hero+'</option>').join('')+'</select>':''
+ return lifePanel(t,{mine,name,reward,slot:lifeSlot(),id,fruitView,heroId,heroName:heroes[heroId][0],selector})
 }
 function mixFruit(_,n){
  const a=Array.from({length:n},(_,i)=>i)
@@ -370,7 +374,7 @@ async function sendLife(code,trace){
  }
 }
 document.addEventListener('lifeSubmit',e=>sendLife(7,e.detail))
-document.addEventListener('change',e=>{if(e.target.id==='lifeSlot'){slotChoice=Number(e.target.value);put('lifeSlot',slotChoice);openLife()}})
+document.addEventListener('change',e=>{if(e.target.id==='lifeHero'){lifeHero=+e.target.value;put('lifeHero',lifeHero);openLife()}if(e.target.id==='lifeSlot'){slotChoice=Number(e.target.value);put('lifeSlot',slotChoice);openLife()}})
 function fruitView(t){
  const done=!!t.result
  const cells=t.tiles.map((v,i)=>'<button class="fruitCell '+(t.win?.includes(i)?'lined':t.last.includes(i)?'swapped':'')+'" data-do="fruit:'+i+'" aria-label="'+fruitNames[v]+', row '+(1+(i>>2))+', column '+(i%4+1)+'" aria-pressed="false" '+(done?'disabled':'')+'>'+fruitIcons[v]+'</button>').join('')
@@ -440,10 +444,10 @@ function passing(){
  return !online&&size>1&&!g.end&&!g.party[g.seat].cpu&&holder!==g.seat
 }
 function readPage(n){
- const list=pages(g),[art,title,words,speaker,lineText]=list[n]
+ const list=pages(g),[,title,words,speaker,lineText,frame]=list[n]
  drawer='story'
  show('<section class="pocketSheet">'+line(tag('Journey Toward the Light · '+(n+1)+' / '+list.length),btn('close','Skip'))+
- '<div style="border-radius:12px;background:linear-gradient(transparent,#040f24ef),url(firstlight-'+art+'.webp) center 40%/cover;padding:clamp(40px,16svh,180px) 12px 6px"><h2>'+title+'</h2></div>'+
+ '<div class="storyPlate sceneCard"><i class="plate" style="--plate:url(chapter'+(1+Math.floor(frame/9))+'.webp);--col:'+frame%3*50+'%;--row:'+Math.floor(frame%9/3)*50+'%"></i><h2>'+title+'</h2></div>'+
  '<p style="max-width:48ch;font-size:clamp(16px,2.1svh,20px)">'+words+'</p><div class="line">'+speakerArt(speaker)+tag(speaker)+'</div><p style="max-width:48ch;color:#ffe1a3">“'+lineText+'”</p>'+
  '<div class="line">'+btn('read:'+(n-1),'Back','',!n)+(n+1<list.length?btn('read:'+(n+1),'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
  panel.scrollTop=0

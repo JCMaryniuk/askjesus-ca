@@ -908,3 +908,61 @@ body:has(.tactics,.ac.replay):before{background:linear-gradient(#071322b8,#06132
 .targetRow span{min-width:0;overflow-wrap:anywhere}
 .field.jungle{--ambient:#95ff88;--mist:#55ff9226;box-shadow:inset 0 15px 30px #02291d99,inset 0 -12px 30px #003b22aa}
 .jungle .glints i{width:6px;height:12px;border-radius:100% 0;background:linear-gradient(40deg,#458937,#def8a1);animation-name:snowfall}
+
+/* Painted panels use a common 3 by 3 atlas. Crop a small margin at each seam. */
+.sceneCard,.lifeGrid button{position:relative;isolation:isolate;overflow:hidden;border:1px solid #bb9453;border-radius:12px;background:#081a29;padding:0}
+.plate{display:block;position:absolute;pointer-events:none;z-index:-2;width:103%;aspect-ratio:1.5;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--plate) var(--col) var(--row)/300% 300% no-repeat}
+.lifeGrid button,.lifeArt.sceneCard,.storyPlate{display:flex;align-items:flex-end;text-align:left;justify-content:flex-start;padding:7px 10px;text-shadow:0 1px 3px #000;color:#fff4cd}
+.lifeGrid button:before,.lifeArt.sceneCard:before,.storyPlate:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 32%,#02081488 60%,#020814fa)}
+.lifeGrid button{min-height:0;height:clamp(83px,13.4svh,154px);font:700 clamp(15px,3.3vw,20px)/1.1 Georgia}
+.lifeGrid button .plate{top:53%}
+.lifeGrid button:last-child{justify-content:flex-start}
+.lifeGrid button:last-child .plate{top:61%}
+.lifeGrid small{color:#ffe6af}
+.lifeGrid small+small{display:none}
+.lifeArt.sceneCard,.storyPlate{height:auto;aspect-ratio:1.65;max-height:31svh;margin:6px auto;font:bold 22px Georgia}
+.storyPlate{max-height:32svh;aspect-ratio:1.8;width:100%;padding:10px 14px}
+.storyPlate h2{margin:0;font-size:clamp(19px,5vw,30px)}
+.wisdomArt .sceneCard{height:clamp(70px,13svh,122px);aspect-ratio:auto;width:100%;font-size:17px}
+.wisdomArt .plate{top:66%}
+.wisdomArt small{display:none}
+.wisdomArt+.orchard{background:linear-gradient(#362413,#141616);box-shadow:inset 0 0 0 1px #8f6938}
+#lifeHero{width:auto;font:600 16px Georgia;min-height:38px;margin:4px auto}
+#roundTimer{font:600 14px/1.4 system-ui}
+button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;margin:6px auto;touch-action:manipulation;user-select:none;--tx:70%;--ty:53%;--fx:#ffe9a7}
+.actionScene .cue{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font:700 16px/1.3 Georgia;white-space:nowrap;border-radius:18px;padding:5px 14px;color:#ffe6ab;background:#06101ded;border:1px solid currentColor}
+.actionScene .focusSpot,.actionScene .spray{position:absolute;left:var(--tx);top:var(--ty);transform:translate(-50%,-50%);pointer-events:none}
+.focusSpot{height:44px;width:44px;border-radius:50%;border:2px solid #ffeca1;box-shadow:0 0 0 1px #32200ecc,inset 0 0 9px #291609,0 0 14px #fff2b3}
+.actionScene.ready .cue{background:#073925;color:#baffcc}
+.actionScene.ready .focusSpot{border:4px solid #a3ffba;box-shadow:0 0 0 2px #09472b,0 0 25px #14ff95,inset 0 0 13px #2cff77}
+.actionScene[data-effect=water]{--fx:#97efff;--ty:58%}
+.actionScene[data-effect=water].waiting{--tx:46%;--ty:48%}
+.actionScene[data-effect=wood]{--tx:81%;--ty:56%;--fx:#feb770}
+.actionScene[data-effect=fire]{--tx:59%;--ty:63%;--fx:#ffc75f}
+.actionScene[data-effect=ore]{--tx:76%;--ty:61%;--fx:#84ecff}
+.actionScene[data-effect=leaf]{--ty:44%;--fx:#ffad9c}
+.spray i{position:absolute;width:6px;height:10px;border-radius:70% 20%;background:var(--fx);box-shadow:0 0 7px var(--fx);opacity:0}
+[data-effect=leaf] .spray i{background:none;box-shadow:none;color:var(--fx);font:22px Georgia;text-shadow:0 1px 3px #321}
+.missed .focusSpot{border-color:#ff765e}
+#roundTimer .lifeMeter{margin:10px 4px 5px;height:16px}
+#roundTimer #lifeHint{min-height:2.6em;margin:5px auto;font-size:14px}
+#roundTimer #lifeTap{min-height:46px}
+@media(prefers-reduced-motion:no-preference){
+ .actionScene.ready .focusSpot{animation:pulseTarget .5s ease-out infinite alternate}
+ .actionScene.waiting .focusSpot{animation:ringWater 1.5s ease-out infinite}
+ .spray i{animation:scatter .64s var(--delay) ease-out both}
+ .actionScene.missed{animation:miss .32s ease-out}
+}
+@keyframes scatter{0%{opacity:1;transform:translate(0,0)}60%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(60deg)}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 24px)) rotate(100deg)}}
+@keyframes pulseTarget{to{scale:1.09}}
+@keyframes ringWater{from{transform:translate(-50%,-50%) scale(.5,.24)}to{transform:translate(-50%,-50%) scale(2,.7);opacity:0}}
+@keyframes miss{35%{translate:-4px}70%{translate:3px}}
+@media(max-width:410px){.lifeGrid button{height:min(12.8svh,25vw);padding:5px 6px}.lifeGrid small{font-size:11px}.lifeGrid button b{font-size:14px}.lifeGrid button:last-child .plate{top:63%}}
+@media(orientation:landscape) and (max-height:540px){.lifePane:has(#roundTimer){display:block}.lifePane #roundTimer{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px}.actionScene#actionScene{grid-column:1;grid-row:1/6;max-height:55svh}.lifeGrid button{height:20svh}.lifeGrid button:last-child{grid-column:auto}}
+.focusSpot{width:var(--radius,44px);height:var(--radius,44px)}
+.actionScene.finished .focusSpot{display:none}
+.actionScene.reeling .focusSpot{left:clamp(8%,var(--tension),92%);top:76%;height:13px;width:13px;background:white;box-shadow:0 0 10px #8df5ff}
+.actionScene[data-effect=fire]{box-shadow:inset 0 -60px 90px rgb(255 89 12 / var(--heat,.08))}
+.actionScene.cool{box-shadow:inset 0 -65px 92px #97e6ff70}
+.lifeGrid button{touch-action:manipulation}
+.lifeGrid button .plate{min-height:100%}

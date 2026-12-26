@@ -1,6 +1,75 @@
 import {SKILLS,tiers,threshold,earned,required,level,unlocked,timedRound,stepTimer,actActivity,finished,timingWindow,meter} from './life.js'
-const symbols=['🎣','🍳','🪓','⛏️','⚒️','🍇','🦌']
-const art=['Water','Hall','Earth','Thunder','Fire','Light','Earth']
+// Each atlas holds nine full-colour illustrations. A shared close-up never swaps in a different hero.
+const close=n=>['closeArt',n]
+export function frame(hero,i,a={}){
+ const {phase,step=0}=a,won=phase==='won',paused=a.feedbackKind==='miss'&&a.time<1
+ const own=n=>['hero'+hero,n]
+ if(i===6){
+  if(!hero)return ['wildArt',won?5:paused||phase==='lost'?3:step===2&&a.time>=a.settle?4:Math.min(2,step)]
+  return own(won?8:paused||phase==='lost'?6:step?7:6)
+ }
+ if(i===0){
+  if(phase==='waiting')return close(0)
+  if(phase==='bite'||phase==='reel'&&!a.reel)return close(1)
+  return hero?(won?close(2):own(0)):['wildArt',won?8:phase==='reel'?7:6]
+ }
+ if(i===1){
+  if(!hero)return ['feastArt',won?5:Math.min(step,4)]
+  return won||step===4?close(5):step===2?close(4):phase==='active'&&step===0?close(3):own(1)
+ }
+ if(i===5)return hero?own(5):['feastArt',won?8:6]
+ if(won)return close(i+4)
+ if(hero)return own(i)
+ return ['craftArt',i===4?(step===0?6:step===4?8:7):(i-2)*3+Math.min(2,step)]
+}
+function coords([atlas,n]){
+ return '--plate:url('+atlas+'.webp);--col:'+n%3*50+'%;--row:'+Math.floor(n/3)*50+'%'
+}
+function picture(hero,i,phase){
+ return '<i class="plate" aria-hidden="true" style="'+coords(frame(hero,i,{phase}))+'"></i>'
+}
+function renderAction(session,stage,good,text){
+ const {a,hero,running}=session,i=a.skill
+ const ready=running&&!finished(a)&&(i===0?a.phase==='bite':good)
+ const plate=stage.querySelector('.plate'),pos=coords(frame(hero,i,a))
+ if(plate.dataset.pos!==pos){plate.style.cssText=pos;plate.dataset.pos=pos}
+ const effect=['water','fire','wood','ore','fire','','leaf'][i]
+ if(stage.dataset.effect!==effect)stage.dataset.effect=effect
+ const aim=i===2?[[80,48],[74,58],[81,65]][a.step] : i===3?[[74,51],[67,66],[81,58]][a.step] : i===6?[[74,42],[55,56],[68,39]][a.step] : i===1?[[48,59],[62,53],[50,49],[62,48],[53,56]][a.step] : null
+ if(aim&&stage.dataset.step!==String(a.step)){
+  stage.style.setProperty('--tx',aim[0]+'%');stage.style.setProperty('--ty',aim[1]+'%')
+  stage.dataset.step=String(a.step)
+ }
+ const focus=stage.querySelector('.focusSpot')
+ if(i!==0)focus.style.setProperty('--radius',Math.round(37+Math.abs(meter(a)-timingWindow(a).center)*54)+'px')
+ stage.classList.toggle('finished',finished(a))
+ if(i===4)stage.style.setProperty('--heat',a.step===0?a.heat:a.step===4?0:.65)
+ if(i===0&&a.phase==='reel')stage.style.setProperty('--tension',Math.round(100*a.tension)+'%')
+ stage.classList.toggle('reeling',a.phase==='reel')
+ stage.classList.toggle('ready',ready)
+ stage.classList.toggle('waiting',i===0&&a.phase==='waiting')
+ stage.classList.toggle('cool',i===4&&a.step===4)
+ const trust=i===6
+ const p=trust?Math.min(3,a.step):a.step
+ const status=finished(a)?a.phase==='won'?(trust?'Trust earned':'Success'):'Try again':!running?text:trust?['Approach','Offer food','Reassure'][p]+' · '+('♥'.repeat(p)+'♡'.repeat(3-p)):text
+ const cue=stage.querySelector('.cue')
+ if(cue.textContent!==status)cue.textContent=status
+ if(stage.getAttribute('aria-label')!==text+' in scene')stage.setAttribute('aria-label',text+' in scene')
+ if(a.feedbackSerial&&session.flash!==a.feedbackSerial){
+  session.flash=a.feedbackSerial
+  const bad=a.feedbackKind==='miss',serial=a.feedbackSerial
+  stage.classList.toggle('missed',bad)
+  const spray=stage.querySelector('.spray')
+  spray.replaceChildren()
+  for(let n=0;n<10;n++){
+   const el=document.createElement('i')
+   el.style.cssText='--dx:'+Math.round(Math.cos(n*2.4)*(34+n*6))+'px;--dy:'+(-20-n*7)+'px;--delay:'+n*11+'ms'
+   if(trust)el.textContent=bad?'!':'♥'
+   spray.append(el)
+  }
+  setTimeout(()=>{if(session.flash===serial)stage.classList.remove('missed')},650)
+ }
+}
 const lessons=[
  'Cast, wait for a bite and hook the fish. Alternate reeling and resting to keep tension green.',
  'Chop, add, wait for the pan, flip and serve. Follow each step in the green zone.',
@@ -40,19 +109,19 @@ let pick=-1,key='',timer=null
 export function selectSkill(i){pick=i}
 export function resetLife(){key='';timer=null;pick=-1}
 export function allowed(slot,code){return code>=300&&code<=320&&unlocked(progress(slot).xp[Math.floor((code-300)/3)],code%3)}
-export function lifePanel(t,{slot,id,mine,name,reward,fruitView}){
+export function lifePanel(t,{slot,id,mine,name,reward,fruitView,heroId=0,heroName="",selector=""}){
  const free=!reward
  if(key!==id){pick=-1;key=id;timer=null}
  const i=t.skill??pick,heading=free?'Player '+slot:name+' · '+(t.step+1)+' / 3 · '+t.score+' '+reward
  const skip=free?button('lifeHome','All skills','bare'):button('lifeMove:-1','Skip stop · keep rewards','bare')
  if(!mine)return '<div class="lifePane"><h2>'+name+' · '+(t.skill==null?'Choosing a life skill':SKILLS[t.skill])+'</h2><p>Waiting for '+name+' to finish.</p></div>'
  const saved=credit(slot,t,id),p=progress(slot),xp=p.xp[i]
- const top='<div class="tag">'+heading+'</div>'
+ const top='<div class="tag">'+heading+(free?' · '+heroName:'')+'</div>'
  if(i<0){
-  return '<section class="lifePane">'+top+'<h2>Choose a life skill</h2><div class="lifeGrid">'+SKILLS.map((s,k)=>button('lifePick:'+k,'<span>'+symbols[k]+'</span><div>'+label(k,p.xp[k])+(k===5?'<small>Fruit puzzle</small>':'')+'</div>')).join('')+'</div>'+
+  return '<section class="lifePane">'+top+selector+'<h2>Choose a life skill</h2><div class="lifeGrid">'+SKILLS.map((s,k)=>button('lifePick:'+k,picture(heroId,k)+'<div>'+label(k,p.xp[k])+(k===5?'<small>Fruit puzzle</small>':'')+'</div>')).join('')+'</div>'+
    (free?'<small>Progress saves on this device. Local games use each player’s number.</small>':skip)+'</section>'
  }
- const hero='<div class="lifeArt" style="--life:url(firstlight-'+art[i]+'.webp)"><span>'+symbols[i]+'</span><div>'+label(i,xp)+'<small>'+(p.points?.[i]||0)+' skill points</small></div></div>'
+ const hero='<div class="lifeArt sceneCard">'+picture(heroId,i,t.result)+'<div>'+label(i,xp)+'<small>'+(p.points?.[i]||0)+' skill points</small></div></div>'
  if(t.skill==null){
   const tiersUI=tiers.map((title,d)=>{
    const locked=!unlocked(xp,d)
@@ -65,22 +134,24 @@ export function lifePanel(t,{slot,id,mine,name,reward,fruitView}){
   const amount=p.lastGain||0,before=level(xp-amount),lv=level(xp)
   const unlock=before<3&&lv>=3?'Medium unlocked!':before<6&&lv>=6?'Hard unlocked!':''
   const result=t.result==='won'?'<h2>'+(amount?'Level up! · +'+amount+' XP':'Success!')+'</h2><p>+'+(t.difficulty+1)+' '+SKILLS[i]+' · Level '+(amount?before+' → ':'')+lv+(free?'':' · +1 '+reward)+'</p>'+bar(xp)+'<strong>'+unlock+'</strong>':'<h2>Good try</h2><p>'+SKILLS[i]+' · No XP this time.</p>'
-  return '<section class="lifePane">'+(i===5?fruitView(t):top+hero)+result+(saved==='temporary'?'<p>Storage unavailable. Progress lasts for this visit.</p>':'')+'<div class="levels">'+(free?button('lifeAgain','Play again','gold')+button('lifeHome','All skills'):button('lifeMove:6',t.step===2?'Finish':'Next activity','gold'))+'</div></section>'
+  return '<section class="lifePane">'+(i===5?'<div class="wisdomArt">'+hero+'</div>'+fruitView(t):top+hero)+result+(saved==='temporary'?'<p>Storage unavailable. Progress lasts for this visit.</p>':'')+'<div class="levels">'+(free?button('lifeAgain','Play again','gold')+button('lifeHome','All skills'):button('lifeMove:6',t.step===2?'Finish':'Next activity','gold'))+'</div></section>'
  }
- if(i===5)return '<section class="lifePane">'+top+fruitView(t)+skip+'</section>'
- if(!timer)timer={a:timedRound(t),trace:[],running:false}
+ if(i===5)return '<section class="lifePane">'+top+'<div class="wisdomArt">'+hero+'</div>'+fruitView(t)+skip+'</section>'
+ if(!timer)timer={hero:heroId,a:timedRound(t),trace:[],running:false}
  const current=timer
  if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>bindTimer(current))
- return '<section class="lifePane">'+top+hero+'<div id="roundTimer"><strong>'+tiers[t.difficulty]+' · <span id="lifeStep"></span></strong>'+
+ return '<section class="lifePane">'+top+'<div id="roundTimer"><strong>'+SKILLS[i]+' · '+tiers[t.difficulty]+' · <span id="lifeStep"></span></strong>'+
+ '<button type="button" class="sceneCard actionScene" id="actionScene">'+picture(heroId,i)+'<i class="focusSpot"></i><span class="spray"></span><span class="cue"></span></button>'+
  '<div class="lifeMeter"><i id="lifeBand"></i><b id="lifeNeedle"></b></div><progress id="lifeCompletion" max="1" value="0"></progress>'+
  '<p id="lifeHint" role="status">'+lessons[i]+'</p><button id="lifeTap" class="gold wide">Start</button></div>'+skip+'</section>'
 }
 function bindTimer(session){
  const root=document.querySelector('#roundTimer')
- if(!root||timer!==session)return
+ if(!root||timer!==session||root.dataset.bound)return
+ root.dataset.bound='yes'
  const $=q=>root.querySelector(q),{a,trace}=session
  const tap=$('#lifeTap'),hint=$('#lifeHint'),step=$('#lifeStep'),bar=$('#lifeCompletion'),needle=$('#lifeNeedle'),band=$('#lifeBand')
- const fishing=a.skill===0
+ const fishing=a.skill===0,stage=$('#actionScene')
  function paint(){
   const pan=a.skill===1&&a.step===2
   const win=pan?{center:.63,width:.58}:timingWindow(a)
@@ -106,6 +177,12 @@ function bindTimer(session){
    msg=a.phase==='won'?['Fish caught!','Meal served!','Timber gathered!','Ore gathered!','Ingot forged!','','Trust earned!'][a.skill]:a.feedbackKind==='miss'?a.feedback:'This attempt is over.'
    if(a.phase==='won')bar.value=1
   }
+  if(a.skill===6&&session.running&&!finished(a)&&good)msg=['The stag is calm. Step closer.','Hold out the apple now.','Gently stroke its forehead.'][a.step]
+  if(session.running&&!finished(a)&&!fishing&&!pan&&a.skill!==6&&a.feedbackKind!=='miss'){
+   msg=good?'Tap now to '+text.toLowerCase()+'.':a.skill===4&&a.step===4?'Quench in the green zone before the blade cools.':'Wait for the ring to turn green.'
+  }
+  if(!session.running&&!fishing)msg='Tap to start. Tap the scene when the ring turns green.'
+  renderAction(session,stage,good,text)
   if(tap.textContent!==text)tap.textContent=text
   if(hint.textContent!==msg)hint.textContent=msg
  }
@@ -120,7 +197,7 @@ function bindTimer(session){
   last=now
   if(!finished(a))requestAnimationFrame(frame)
  }
- tap.onclick=()=>{
+ stage.onclick=tap.onclick=()=>{
   if(finished(a)){root.dispatchEvent(new CustomEvent('lifeSubmit',{bubbles:true,detail:[...trace,a.ticks||0]}));return}
   if(!session.running){session.running=true;if(!fishing){paint();return}}
   if(trace.length>=160)return

@@ -51,7 +51,8 @@ const road=[
 ]]
 export function pages(s){
  const n=s.end==='First Light restored'?10:Math.min(9,s.total)
- const pages=road[n].map(p=>p.slice())
+ const offset=road.slice(0,n).reduce((sum,chapter)=>sum+chapter.length,0)
+ const pages=road[n].map((p,i)=>[...p,offset+i])
  if(n===4)pages[1][2]+=s.story.route[0]?' The gorilla raised its axe. Waiz saw a space under its arm.':' The serpent slid toward the river. Isaac waded in to hold the crossing.'
  if(n===8)pages[1][2]+=s.story.route[1]?' Roots squeezed the last daylight out of the trail.':' A stone sentry blocked the narrow pass.'
  return pages
