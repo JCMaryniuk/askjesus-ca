@@ -1,5 +1,5 @@
 import {tournament} from './chess.js'
-import {victoryQuestion,answer,stat,restoreLegacyQuiz} from './bonus.js'
+import {victoryQuestion,answer,stat,restoreTieredQuiz,restoreLegacyQuiz} from './bonus.js'
 export const heroes=[
 ['Sarko',15,3,3,5,4,'Miraculous Heal','Heal 5 and block 3. Levi adds 2 shields.','Sword & shield'],
 ['Waiz',12,3,2,3,2,'Radiant Mark','Hit 5 and mark. Hit 6 with Diago.','Twin blades'],
@@ -84,12 +84,12 @@ const paths=[
 [['Corrupted Stone',34,'Hold the canyon against the stone sentry.','Every hero gains +1 Guard defense.'],['Corrupted Root',35,'Break the roots blocking the canyon.','Restore 2 extra hearts after battles, including this one.']]]
 function chapter(s){
 let c=s.story,i=s.w-1
-let [name,id,text]=i===0?['The silver garden',16,'Guard the seven shards against the Shadowthorn Stalker.']:
+let [name,id,text]=i===0?['The Shepherd’s call',16,'From First Light to the Hidden Garden.']:
 i===2?['Grace',12,'Stand with Levi and drive Malachar back.']:
 i===4?['The Dragon King',11,'Face Rex Draconum together.']:paths[(i-1)/2][c.route.at(-1)]
-c.name=name;c.text=text;c.foes=[id];(c.journey??=[]).push(name)
+c.name=name;c.text=text;c.foes=[[27,28,31,16],[id,30],[12],[29,id],[11]][i];(c.journey??=[]).push(name)
 s.isBoss=id<13;s.count=c.foes.length;s.seat=i%s.people;while(!s.party[s.seat].hp)s.seat=(s.seat+1)%s.party.length
-for(let h of s.party){h.bonus=0;h.spent=false;h.cd=0;if(c.river)shield(h,2)}
+for(let h of s.party){h.bonus=0;h.spent=false;if(c.river)shield(h,2)}
 note(s,'Chapter '+s.w+' • '+name);spawn(s)
 }
 function camp(s){
@@ -176,9 +176,14 @@ function beginWave(s){s.chain=null;s.kills=0;s.step=0;s.united=s.people>1;if(s.s
 function spawn(s){let id=s.story?s.story.foes[s.kills]:s.mode==='Learn'?13:s.mode==='Challenge'?s.pick:s.isBoss?boss(s,s.w):13+shuffled(s,'wild'+Math.floor((s.total-Math.floor((s.w-1)/5))/monsters.length),monsters.length)[(s.total-Math.floor((s.w-1)/5))%monsters.length]
 let tier=s.mode==='Challenge'?[0,1,2,3,4].indexOf(Math.floor(id/3)):Math.floor((s.w-1)/5)
 let hp=s.isBoss?Math.round((30+7*tier)*(.5+.125*s.party.length)):s.mode==='Learn'?22:Math.ceil((7+(id===14?2:id>=16?wild[id-16][2]-3:0)+tier)*(.6+.1*s.party.length))
-if(s.story)hp=Math.round([10,16,24,22,34][s.w-1]*(.5+.125*s.people)*({Easy:.8,Medium:1,Hard:1.25}[s.story.difficulty]))
+if(s.story){
+ const easy=s.story.difficulty==='Easy',hard=s.story.difficulty==='Hard'
+ const strength=[[10,12,15,17],[21,24],[42],[29,32],[s.people>=2&&s.people<=4?74:64]][s.w-1][s.kills]
+ const partyFactor=easy?1:1+Math.min(3,s.people-1)*[0,.045,.115,.095,.14][s.w-1]-(s.people>4?(s.people-4)*.055:0)
+ hp=Math.round(strength*partyFactor*(.5+.125*s.party.length)*(easy?.53:hard?1.20:1))
+}
 if(!s.story&&s.people<4&&s.party.some(x=>x.cpu))hp=Math.max(1,hp-(4-s.people)*(s.isBoss?3:1))
-if(s.people>4)hp=Math.ceil(hp*(1+.085*(s.people-4)))
+if(!s.story&&s.people>4)hp=Math.ceil(hp*(1+.085*(s.people-4)))
 // Increase pressure with progress, independent of the stats a player chose.
 let pressure=s.story?Math.floor((s.w-1)/2):s.mode==='Survival'?tier+(s.expedition?2:0):0
 if(s.story)hp=Math.ceil(hp*(1+pressure*(s.story.difficulty==='Easy'?.10:.18)))
@@ -194,10 +199,10 @@ function intent(s){let e=s.foe,d=s.mode==='Learn'?[2,4,6][s.step%3]:1+Math.floor
 let dmg=(s.isBoss?[3,5,7]:[2,3,5])[k]+Math.floor(e.tier/2)+Math.min(3,Math.floor((s.count-s.kills-1)/2))
 dmg+=s.story?.difficulty==='Easy'?Math.floor(e.pressure/2):e.pressure
 if(s.isBoss&&e.hp<=e.max/2)dmg++
-if(s.people>=5)dmg+=s.people>=7?2:1
+if(s.people>=5)dmg+=s.people>=7&&!s.story?2:1
 e.braced=s.mode!=='Learn'&&s.step%3===1
 if(s.step>=12+s.count*4)dmg+=Math.floor((s.step-12-s.count*4)/3)+1
-if(s.story)dmg=Math.max(1,dmg+({Easy:-1,Medium:0,Hard:1}[s.story.difficulty]))
+if(s.story)dmg=Math.max(1,dmg+({Easy:-1,Medium:s.w>=3?2:1,Hard:s.w>=3?3:2}[s.story.difficulty]))
 let move=moves[e.id][k];e.roll=d;e.power=dmg;e.move=move;e.armor=/Guard|Ward/.test(move)?2:0;e.splash=/Wave|Breath|Sweep|Burst|Quaking/.test(move);e.pierce=/Lance|Dive|Thunderstrike|Pounce/.test(move)}
 export function actor(s){return s.party[s.seat]}
 export function target(s){return s.duel?s.party[1-s.seat]:s.foe}
@@ -534,14 +539,20 @@ if(!e.asked&&['Campaign','Survival','Challenge'].includes(s.mode)){
 e.asked=true
 let n=s.questions||0
 s.questions=n+1;s.afterQuiz=s.seat
-s.questionsBySeat=Array.from({length:s.people},(_,i)=>victoryQuestion(n,i,(key,size)=>shuffled(s,key,size)))
+s.questionsBySeat=Array.from({length:s.people},(_,i)=>victoryQuestion(n,i,(key,size)=>shuffled(s,(s.quizKey||'')+key,size),s.people))
 s.seat=0;s.quiz=s.questionsBySeat[0]
 return true
 }
 if(s.isBoss)bossReward(s,e)
 s.kills++;s.total++
 
-if(s.kills<s.count)spawn(s)
+if(s.kills<s.count){
+ if(s.story){
+  s.step=0
+  for(const hero of s.party)if(hero.hp)heal(hero,s.story.difficulty==='Easy'?4:2)
+ }
+ spawn(s)
+}
 else {s.cleared=s.w;s.kills=0;note(s,'Wave '+s.w+' cleared')
 if(s.story){camp(s);return true}
 if(s.mode!=='Survival'){s.end='Victory';return true}
@@ -583,15 +594,15 @@ const rules=[
 ['Enemy tricks',3,6,'Check warnings for shield piercing, splash damage to others or armor. Bosses hit harder at half health. Dragging out a battle raises incoming damage.'],
 ['Hearts and honors',0,6,'Gold hearts count as five. At zero health a hero falls. A party wipe ends the run. Damage, tactical plays and ally aid earn awards and contribute to MVP.']]
 if(mode!=='Duel'&&mode!=='Learn')rules.push(['Break their guard',3,2,'Guard against a braced enemy or block a whole attack. Your next hit gets three extra damage. A successful Dodge also creates an opening.'])
-if(['Campaign','Survival','Challenge'].includes(mode))rules.push(['Bible bonus',0,1,'After each victory everyone gets a different question. Choose an extra stat for a correct answer. Skip without penalty.'])
+if(['Campaign','Survival','Challenge'].includes(mode))rules.push(['Bible bonus',0,1,'Each player draws a different question from a shuffled pool of 120. Easy has two choices, Medium three and Hard four. Choose an extra stat for a correct answer. Skip without penalty.'])
 rules.push(['Life skills',4,7,'On a fishing, mining or foraging stop, match the picture. Duel earns individual shields. Otherwise each match gives every standing hero one shield. Skip to keep your matches and move on.'])
 const extra={
-Campaign:[['The Dragon King',16,11,'Defeat Malachar and face Rex Draconum. Kill a monster to improve Strike, Guard or maximum health for this run. Only boss victories revive fallen heroes. Gear and cards carry forward.'],['Choose together',3,2,'At two crossroads, vote in turn. Majority wins, with the first voter breaking ties. The road changes your enemy and grants a lasting team bonus. Finish in one sitting.']],
+Campaign:[['The Dragon King',16,11,'Follow Sarko from First Light through ten encounters to the Heavenly City. Kill a monster to improve Strike, Guard or maximum health for this run. Only boss victories revive fallen heroes. Gear and cards carry forward.'],['Choose together',3,2,'At two crossroads, vote in turn. Majority wins, with the first voter breaking ties. The road changes your enemy and grants a lasting team bonus. Finish in one sitting.']],
 Survival:[['Survive the waves',13,15,'Four regular waves, then a boss on every fifth wave. Vote for 1×, 2× or 3× boss health and team rewards. Health carries over. Every two waiting monsters add 1 damage, up to 3.'],['Climb the ladder',12,4,'Boss wins revive and restore half health. Pick a card each. Only a boss win revives fallen heroes. Rank by waves cleared, then extra kills, against the same player count.']],
 Challenge:[['Defeat the guardian',10,12,'Take down your chosen boss before the whole party falls. One guardian, one battle.']],
 Learn:[['Your first fight',1,2,'Follow the hints. Start with Waiz, equip Twin blades and use Radiant Mark. Defeat the wolf together.']],
 Duel:[['Face your rival',2,4,'One hero each. Player two starts with two shields. Guard or Dodge defends against the next move. Last survivor wins. From turn 20 both lose 2 health every two turns.']]}
-rules.push(['Healing items',0,3,'Balm restores 4 HP. Stew gives 2 HP and 3 temporary hearts. Pick a portrait.'],['Simple controls',1,2,'Attack and Defend choose cards for you. Tap a green Heal button to help a hurt hero. Open Menu to switch controls.'])
+rules.push(['Healing items',0,3,'Balm restores 4 HP. Stew gives 2 HP and 3 temporary hearts. Pick a portrait.'],['Battle controls',1,2,'Pick one of four skills per hero. Choose Strike, Guard, Dodge or your skill each turn. Use item applies it now. Give item puts it in a teammate’s hand.'])
 if(mode!=='Duel')rules.push(['Linked skills',1,2,'Use skills back to back. Partners gain +3 damage or shield instead of +1.'])
 return [...rules.filter((_,i)=>mode!=='Duel'||![0,5,9,10].includes(i)),...extra[mode]]
 }
@@ -620,4 +631,5 @@ if(action==='Strike')return move(action,h.hand.indexOf(h.id))
 return move(action,action==='Guard'?h.hand.indexOf(23):-1)
 }
 
-export function restoreBible(s,seat){restoreLegacyQuiz(s,seat,(key,size)=>shuffled(s,key,size))}
+export function restoreBible(s,seat,tiered=false){(tiered?restoreTieredQuiz:restoreLegacyQuiz)(s,seat,(key,size)=>shuffled(s,key,size))}
+

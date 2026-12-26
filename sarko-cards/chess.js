@@ -56,7 +56,7 @@ let mix=(key,n)=>shuffle(s,key+s.round+'-'+h.slot,n)
 h.bag.push(mix('pack',8)[0])
 if(s.round%2||s.round===12)h.bag.push(8)
 if(s.round===4||s.round===8)h.bag.push(9)
-if(siege(s.round)!=null)h.quiz=question(s.round,mix)
+if(siege(s.round)!=null)h.quiz=question(s.round/3-1,(key,n)=>shuffle(s,key,n),h.slot,s.party.length)
 if(s.round===2||s.round===5)h.trip={kind:mix('trip',3)[0],tiles:mix('tiles',6),order:mix('find',6).slice(0,3),step:0}
 }
 }

@@ -21,8 +21,8 @@ const bank=[
 ['What did Solomon ask God to give him?','1 Kings 3','Wisdom','Gold','A palace'],
 ['What did Jesus wash for his disciples?','John 13','Their feet','Their coats','Their boats']
 ]
-export function question(index,shuffle){
-return victoryQuestion(index,0,shuffle)
+export function question(index,shuffle,seat=0,people=1){
+return victoryQuestion(index,seat,shuffle,people)
 }
 export function stat(h,i){
 if(i===0)h.atk=(h.atk||0)+1
@@ -40,10 +40,10 @@ if(q.levels){
  Object.assign(q,picked,{level:i-2})
  return 'show'
 }
-if(i>2||!q.answers||q.claimed)return false
+if(!q.answers||q.claimed||i>=(q.chosen==null?q.answers.length:3))return false
 if(q.chosen===undefined&&i>=0){
 q.chosen=i
-log(h.name+(i===q.correct?' answered correctly!':' · '+q.answers[q.correct])+' · '+q.verse)
+log(h.name+' finished a Bible question.')
 return 'show'
 }
 if(q.chosen!==q.correct)return false
@@ -165,7 +165,7 @@ return {prompt,verse,answers:order.map(i=>answers[i]),correct:order.indexOf(0),n
 // One-based source rows. Classify detailed names, places and numbers separately.
 const hardRows=new Set([9,13,15,21,22,23,25,26,27,28,31,35,36,39,40,41,42,46,48,52,55,58,62,64,70,72,77,79,82,85,86,87,89,91,93,94,97,99])
 const decks=[bank,victoryBank.filter((_,i)=>!hardRows.has(i+1)),victoryBank.filter((_,i)=>hardRows.has(i+1))]
-export function victoryQuestion(n,seat,shuffle){
+function tiered(n,seat,shuffle){
  const levels=decks.map((deck,d)=>{
   const order=shuffle('level-'+d+'-'+Math.floor(n/deck.length),deck.length)
   const [prompt,verse,...choices]=deck[order[(n+seat)%deck.length]]
@@ -184,4 +184,43 @@ export function publicQuiz(q){
 export function restoreLegacyQuiz(s,seat,shuffle){
  const q=s.questionsBySeat?.[seat]
  if(q?.levels)Object.assign(q,classic(q.number,seat,shuffle),{levels:null,legacy:true})
+}
+
+
+// Keep the old decks intact for saved Survival replays.
+const opening=bank.slice()
+opening[8]=['Who baptized Jesus in the Jordan?','Mark 1:9','John','Paul','James']
+opening[18]=['Who was the first king of Israel?','1 Samuel 10:24','Saul','David','Solomon']
+const extra=[
+ 'Moses','☀️ Sun','A sword','Nazareth','🐺 Wolves','🦅 An eagle','Matthew','🌋 A volcano','Peter','Built a fence',
+ 'Elizabeth','🐦 Sparrow','Oil','Joshua','Sent him home alone','Envy','Seven','In a cave','Samuel','Their hands',
+ 'Evening','Clay bricks','Abel','A palm branch','They lost their tools','Grains of wheat','She danced','A lamb','Feed his sheep','His sandals',
+ 'A tower','Benjamin','Twelve trees','Seven seasons of war','Levi','Miriam','He was entering a palace','Eleazar','A burning bush','Dates',
+ 'Caleb','Joshua','A sack of olives','His camel','A blue sash','Forty','Samson','Water','A golden ring','Esther',
+ 'Saul’s','Nathan','Gathering grain','Twelve','Adonijah','Elisha','More treasure','Sparrows','Mount Zion','Twelve',
+ 'A silver knife','Royal scribe','Nehemiah','A hill and a tower','A sharp rebuke','A wooden bowl','Fallen pillars','Grain and oil','A pillar of fire','Babylon',
+ 'A group of angels','Zechariah','On a bed','Merchants','Spices from Sheba','Galilee','At a wedding','Olives and bread','A cloud','Twenty days and nights',
+ 'Harvesting barley','Judges of Israel','A high tower','Selling grain','A courtyard gate','Eating','It fell into water','Flax','Three loaves and two fish','Ten',
+ 'Andrew','Enoch and Noah','A soldier','Served the meal','Fifty','Prepared a list of debts','Nine','A cedar','Capernaum','Philip',
+ 'A rope','Three days','Matthew','Flowers','Bethany','Barabbas','Simon of Cyrene','Salome','When he explained Scripture','Andrew',
+ 'Silas','A roll of thunder','The East Gate','Ezekiel','Tarsus','A sling','Spices','Sharing a meal','Fishing','Righteousness'
+]
+const pool=[...opening,...victoryBank]
+export function victoryQuestion(n,seat,shuffle,people=1){
+ // All seats use the same permutation. The next round continues after the last seat.
+ const at=(n*people+seat)%pool.length
+ const row=shuffle('table-deck-v2',pool.length)[at]
+ const [prompt,verse,right,...wrong]=pool[row]
+ wrong.push(extra[row])
+ const distractors=shuffle('wrong-'+n+'-'+seat,3).map(i=>wrong[i])
+ const levels=[2,3,4].map(count=>{
+  const choices=[right,...distractors.slice(0,count-1)]
+  const order=shuffle('answers-'+n+'-'+seat+'-'+count,count)
+  return {prompt,verse,answers:order.map(i=>choices[i]),correct:order.indexOf(0)}
+ })
+ return {number:n,levels}
+}
+export function restoreTieredQuiz(s,seat,shuffle){
+ const q=s.questionsBySeat?.[seat]
+ if(q?.levels)Object.assign(q,tiered(q.number,seat,shuffle))
 }

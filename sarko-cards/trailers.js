@@ -4,10 +4,10 @@ import {perform,prepareMotion} from './effects.js'
 export const films={
  'First battle':[
  ['Rescue','The wolf is coming','Tap Play solo. Choose a hero and a skill if asked. Tap Start battle.','Play solo','pick'],
- ['Light','Follow the gold ring','When it’s your turn, tap Attack to take hearts from the wolf.','Attack','strike'],
- ['Shadow','Watch the red number','A big hit is coming! Tap Defend to block damage.','Defend','guard'],
- ['Water','Help a friend','When the green button appears, tap it to heal that hero.','♥ Heal Waiz','heal'],
- ['Light','Finish the fight','Bring the enemy to zero hearts before it can hit back.','Attack','finish']],
+ ['Light','Follow the gold ring','When it’s your turn, tap Strike to take hearts from the wolf.','Strike','strike'],
+ ['Shadow','Watch the red number','A big hit is coming! Tap Guard to block damage.','Guard','guard'],
+ ['Water','Help a friend','Tap Use item, choose a meal or balm, then pick a hero. Give item saves it for their turn.','Use item','heal'],
+ ['Light','Finish the fight','Bring the enemy to zero hearts before it can hit back.','Strike','finish']],
  'Auto Chess':[
  ['Hall','Build your squad','Choose Auto Chess, a captain and a skill. Tap Start battle.','Auto Chess','captain'],
  ['Earth','Spend your gold','Tap Hire under a fighter. A second copy raises their rank.','Hire · 1','hire'],
@@ -22,26 +22,26 @@ export const films={
  ['Light','Take turns','Pass to the player shown. Tap I’m ready to reveal your move.','✦ Cheer for Waiz','cheer']],
  Survival:[
  ['Rescue','Survive the waves','Choose Local or Online, then Survival. Keep your team standing.','Survival','pick'],
- ['Light','Save your hearts','Health carries over. Heal a hurt friend when you can.','♥ Heal Waiz','heal'],
+ ['Light','Save your hearts','Health carries over. Heal a hurt friend when you can.','Use item','heal'],
  ['Thunder','Vote for a boss','Every fifth wave brings a boss. Pick one together.','1×     2×     3×','vote'],
  ['Fire','Risk or reward?','Twice the boss health means twice the team bonus. Start with 1×.','1× health','boss'],
  ['Light','Back on your feet','Beat the boss to bring fallen friends back. Pick a reward and keep going.','Pick a reward','pair']],
  Campaign:[
  ['Hall','The Dragon King','Choose Campaign and a difficulty. Finish the story in one sitting.','Easy','captain'],
- ['Shadow','Follow the story','Turn sound on to hear the story. Take turns fighting together.','Sound off','strike'],
+ ['Shadow','Follow the story','Tap Story to reread a scene. Take turns across ten encounters, from training to the Dragon King.','Sound off','strike'],
  ['Earth','Grow stronger','After a win, choose a bonus for the rest of your journey.','+1 Attack','pair'],
  ['Snow','Choose a road','Vote at camp. Your route changes who you fight and the bonus you earn.','Vote','path'],
  ['Fire','Face the king','Defeat Malachar and Rex Draconum to restore First Light.','Chapter 5','king']],
  Challenge:[
  ['Thunder','One boss. One battle.','Choose Challenge, then pick the guardian you want to face.','Challenge','vote'],
  ['Earth','Read the warning','Watch the enemy move below the boss. A team hit hurts your friends too.','Hits team','boss'],
- ['Water','Make an opening','Block the entire attack or dodge it to create an opening.','Defend','guard'],
+ ['Water','Make an opening','Block the entire attack or dodge it to create an opening.','Guard','guard'],
  ['Fire','Strike now','When you see Opening, your next damaging hit gets three extra damage.','Opening +3','boss'],
  ['Light','Keep everyone safe','Defeat the guardian before your last hero falls.','Victory','finish']],
  Duel:[
  ['Hall','Face a friend','Choose Duel. Each player picks one hero.','Duel','pair'],
- ['Water','Take turns','Player two starts with two shields. Break through to take hearts.','Attack','duel'],
- ['Snow','Read their defense','Guard reduces the next hit. A successful dodge avoids it.','Defend','duelGuard'],
+ ['Water','Take turns','Player two starts with two shields. Break through to take hearts.','Strike','duel'],
+ ['Snow','Read their defense','Guard reduces the next hit. A successful dodge avoids it.','Guard','duelGuard'],
  ['Thunder','Fight to the finish','From turn 20, both heroes lose two hearts every two turns.','Sudden death','duel'],
  ['Light','Last hero standing','Win by bringing your rival to zero hearts while you stay up.','Victory','duelWin']]
 }
@@ -152,3 +152,4 @@ export function showFilm({pic,beast,mode,sound,onSound,onDone}){
  }
  jump(0)
 }
+

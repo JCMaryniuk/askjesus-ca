@@ -16,12 +16,13 @@ if(!players.every(p=>p&&[0,1,2,3].includes(p.active??0)&&typeof p.key==='string'
 let ids=players.flatMap(p=>p.ids)
 if(new Set(ids).size!==ids.length)return
 let g=start(ids,'Survival',players.length,seed,0,'Medium',true,players.map(p=>p.active??0))
+g.quizKey=id
 for(let row of history){
 if(!Array.isArray(row)||row.length!==5||!row.every(Number.isInteger))return
 let [seat,ally,card,i,u]=row
 // Votes saved before tiered bosses were introduced always selected normal health.
 if(g.ballot&&moves[i]==='Vote')g.ballot.legacy=!(u&4)
-if(moves[i]==='Bible'&&card>=0&&card<3&&!(u&8))restoreBible(g,seat)
+if(moves[i]==='Bible'&&card>=0&&!(u&16))restoreBible(g,seat,!!(u&8))
 if(!moves[i]||!act(g,{seat,ally,card,action:g.reward&&i===0?'Reward':moves[i],united:!!(u&1),give:!!(u&2)}))return
 }
 return {id,mode:'Survival',difficulty:'Medium',size:players.length,pick:0,rev:rev+1,time:Date.now(),title:name,open:false,p:players.map(({key,nickname,ids,active})=>({key,nickname,ids,active,seen:0})),g,history,restored:true}
@@ -39,7 +40,7 @@ setInterval(tidy,30000).unref()
 app.get(['/','/sarko-cards'],(req,res)=>res.sendFile('sarko-cards/index.html',{root,headers:{'Cache-Control':'no-cache'}}))
 app.use('/sarko-cards/voice',express.static(root+'/sarko-cards/voice',{index:false,maxAge:'1d'}))
 const cues=['blade','heal','stars','fire','roar','ward','quake','bow']
-for(const file of ['effects.js','trailers.js','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
+for(const file of ['effects.js','story.js','trailers.js','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('.js')?'no-cache':'public, max-age=86400'}}))
 }
 const artwork=['arms','Guild','Hall','Rescue','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden','light-guardians','light-wilds','light-garden','faces','court','treasures','homecoming']
@@ -112,6 +113,7 @@ r.size=r.p.length
 r.g=start(r.p.flatMap(x=>x.ids),r.mode,r.size,r.mode==='Survival'?new Date().toISOString().slice(0,10):key(8),r.pick,r.difficulty,true,r.p.map(x=>x.active??0))
 r.rev++;r.time=now
 }
+if(r.g)r.g.quizKey=id
 if(r.g&&!r.g.end&&r.mode!=='Duel'){
 for(let i=0;i<r.p.length;i++){
 let h=r.g.party[i],away=now-r.p[i].seen>30000
@@ -135,7 +137,7 @@ if(!r.g||!cpu&&(q?!parallel:r.rev!==rev)||!cpu&&(!parallel&&seat!==r.g.seat||act
 r.rev++;r.time=now;r.nextCPU=now+2100
 if(r.mode==='Survival'){
 r.history??=[]
-r.history.push([action.seat,action.ally,action.card,Math.max(0,moves.indexOf(action.action)),(action.united?1:0)+(action.give===true?2:0)+(action.action==='Vote'?4:0)+(action.action==='Bible'?8:0)])
+r.history.push([action.seat,action.ally,action.card,Math.max(0,moves.indexOf(action.action)),(action.united?1:0)+(action.give===true?2:0)+(action.action==='Vote'?4:0)+(action.action==='Bible'?24:0)])
 }
 if(!r.restored&&!r.g.expedition&&r.mode==='Survival'&&r.g.total){
 let row=scores.find(x=>x.title===r.title)

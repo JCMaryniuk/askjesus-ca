@@ -1,3 +1,4 @@
+import {pages} from './story.js'
 import {showFilm,films} from './trailers.js'
 import {perform,prepareMotion,soundEnabled,duck} from './effects.js'
 import {drawBoard,input as formationInput} from './formation.js'
@@ -23,11 +24,14 @@ function lightPet(i){
  const sheet=['guardians','wilds','garden'][Math.floor(i/12)]
  return '<div role="img" aria-label="'+lightNames[i]+' · Pet of the Light" class="foe sprite lightPet" style="--sheet:url(firstlight-light-'+sheet+'.webp);--x:'+i%4*100/3+'%;--y:'+Math.floor(i%12/4)*50+'%"></div>'
 }
-let revealed=0
+let revealed=0,showingRoll=false,storyKey=''
 function revealPet(x){
  const id=x.tame.foe
- revealed=x.seq
- view.innerHTML='<section class="handoff redeemed">'+tag('✦ Pet of the Light ✦')+'<div class="changePet">'+beast(id)+lightPet(id)+'</div><h1>'+lightNames[id]+'</h1><p>'+x.name+' tamed '+petName(id)+'.</p><strong>'+petPower(id,1).name+'</strong><p>'+petDetail(id)+'</p>'+btn('acceptPet','Continue','gold')+'</section>'
+ showingRoll=true
+ const result=tag(x.name+' · Tame '+petName(id))+'<div class="row" style="justify-content:center">'+die(x.roll)+'<b>Rolled '+x.roll+' · Needed '+x.tame.need+'+</b></div>'
+ view.innerHTML='<section class="handoff redeemed">'+result+
+ (x.tame.won?'<h2>Success · Pet of the Light</h2><div class="changePet">'+beast(id)+lightPet(id)+'</div><h2>'+lightNames[id]+'</h2><strong>'+petPower(id,1).name+'</strong><p>'+petDetail(id)+'</p>':
+ '<h2>Missed</h2>'+beast(id)+'<p>'+(id<13?'The boss escaped.':'The creature resisted.')+' Your offerings were spent.</p>')+btn('acceptPet','Continue','gold')+'</section>'
  scrollTo(0,0)
 }
 function die(n){return '<span class="die" aria-label="Rolled '+n+'">'+Array.from({length:9},(_,i)=>'<i class="'+(['','4','08','048','0268','02468','023568'][n].includes(i)?'pip':'')+'"></i>').join('')+'</span>'}
@@ -104,7 +108,7 @@ function battleVoice(id){
  callout.play().catch(()=>{})
 }
 films.Campaign[0]=['Hall','The Dragon King','This is a guide. Close it and tap Play Campaign to choose a difficulty.','Easy · Medium · Hard','captain']
-films['First battle'][0][2]='Close this guide and tap Solo Survival. Choose a hero and tap Start battle.'
+films['First battle'][0][2]='Close this guide and tap Solo Survival. Pick a hero and one of four skills. Tap Start battle.'
 films['First battle'][0][3]='Solo Survival'
 function movie(feature){
  if(panel.open)panel.close()
@@ -163,7 +167,7 @@ function setup(local){
  '<div class="line">'+seats+btn('movie:'+mode,'▶ Watch '+mode,'bare')+'</div>'+
  (local?btn('local',size===1?'Choose hero':'Choose heroes','gold wide'):'<div class="hallActions">'+btn('open','Open a table','gold')+btn('create','Private room')+'</div>')+'</section>'
 }
-function menu(){if(drawer){drawer='';panel.close()}revealed=0;holder=-1;clearTimeout(cpuTimer);loadout={};document.body.style.removeProperty('--place');watchedTurn=0;callout.pause();stopVoice();if(mode==='Learn')mode='Survival';
+function menu(){if(drawer){drawer='';panel.close()}revealed=0;showingRoll=false;storyKey='';holder=-1;clearTimeout(cpuTimer);loadout={};document.body.style.removeProperty('--place');watchedTurn=0;callout.pause();stopVoice();if(mode==='Learn')mode='Survival';
 saveLocal(null);page='home';g=null;room=null;saveRoom();serial++;ids=[];online=false
 view.innerHTML='<div class="guildHome '+(tableType?'configured':'')+'"><section class="welcome">'+tag('SARKO')+'<h1>First Light</h1>'+btn('movie','▶ Watch guide','bare')+'</section>'+
  '<div class="hallBody"><div class="hallActions devices">'+
@@ -191,18 +195,16 @@ catch{if($('#tables'))$('#tables').textContent='Lobby offline. Local play still 
 let loadout={}
 function training(id,locked){
 let hero=heroes[id],buddy=heroes[hero[5]][0],choice=loadout[id]
-return box(tag(hero[0]+' • Passive')+'<p>'+passives[id]+' +1 · +2 with '+buddy+' standing</p>'+'<h3 id="powers-'+id+'">'+(locked?(choice==null?'Active skills':'Locked · '+skills[id][choice][0]):'Choose '+hero[0]+'’s active skill')+'</h3><small>One skill for the whole run · Partner bonus with '+buddy+'</small>'+'<div class="powers">'+skills[id].map(([name,desc],j)=>btn('ability:'+id+'-'+j,heroSkill(id,j)+'<b>'+(j===choice?'✓ ':'')+name+'</b><small>'+desc+'</small>',j===choice?'picked':'',!!locked)).join('')+'</div>')
+return box(tag(hero[0]+' • Passive')+'<p>'+passives[id]+' +1 · +2 with '+buddy+' standing</p>'+'<h3 id="powers-'+id+'">'+(locked?(choice==null?'Active skills':'Locked · '+skills[id][choice][0]):'Choose '+hero[0]+'’s active skill')+'</h3><small>Pick 1 of 4 · One turn cooldown · Partner bonus with '+buddy+'</small>'+'<div class="powers">'+skills[id].map(([name,desc],j)=>btn('ability:'+id+'-'+j,heroSkill(id,j)+'<b>'+(j===choice?'✓ ':'')+name+'</b><small>'+desc+'</small>',j===choice?'picked':'',!!locked)).join('')+'</div>')
 }
 function choose(){
 if(page!=='pick')scrollTo(0,0)
 page='pick';let need=mode==='Learn'?4:online?1:size,other=room?.p.flatMap((p,i)=>i===room.seat?[]:p.ids)||[],locked=room?.p[room.seat].ids.length
-const simplePick=autoMode&&mode!=='Learn'
-if(simplePick)for(const id of ids)loadout[id]??=0
-const groupSkills=simplePick&&compact.matches&&ids.length>1
+const groupSkills=ids.length>1
 view.innerHTML=line(tag(mode+(mode==='Campaign'?' • '+(room?.difficulty||difficulty):'')+' • '+(online?room.title:'Local table')),btn('home','Leave'))+
 (online&&size>1?box(line('<div>'+tag(room.open?'Public table':'Invite code')+'<b class="big">'+room.id+'</b></div>',btn('copy','Copy invite'))+guildTable(room,true)+(room.seat===0&&mode!=='Duel'?'<details><summary>Change table size</summary><div class="group">'+[2,3,4,5,6,7,8].map(n=>btn('resize:'+n,n,n===size?'picked':'',n<room.p.length)).join('')+'</div></details>':'')+line(locked?btn('unready','Change hero'):'',room.seat===0?btn('begin','Start game','gold',(room.open?room.p.length<2:room.p.length!==size)||room.p.some(x=>!x.ids.length)):'Waiting for host to start')):'')+
 '<h2>'+(locked?'Waiting for the party':need===1?'Choose your hero':ids.length===need?'Your team':'Player '+(ids.length+1)+' · Choose your hero')+'</h2><p>'+(locked?'You’re ready. '+(room.open?'The host can start with two or more ready players.':'The host starts when everyone is ready.')+'':online&&size>1?'Each player chooses one unique hero.':'Tap a card to add or remove it. '+(size>1?'Select in player order.':mode==='Learn'?'Choose partners to activate their bonuses.':mode==='Auto Chess'?'Choose your captain.':'Pick one hero. Three computer heroes will join.'))+'</p>'+
-'<div class="grid heroPick">'+heroes.map((h,i)=>btn('hero:'+i,face(i)+'<strong>'+(groupSkills&&ids.includes(i)?(ids.indexOf(i)+1)+' · ':'')+h[0]+'</strong><small>'+'Partner · '+heroes[h[5]][0]+' · '+h[1]+' HP</small><small>'+(other.includes(i)?'Taken':ids.includes(i)?'✓ '+(ids.indexOf(i)+1)+' • ':'')+h[8]+'</small>','card '+(ids.includes(i)?'picked':''),other.includes(i)||locked)).join('')+'</div>'+(groupSkills?'<details class="teamSkills"><summary>Change skills</summary>':'')+(mode==='Learn'?'':ids.map(i=>simplePick?'<details class="powerChoice"><summary>'+heroes[i][0]+' · '+skills[i][loadout[i]][0]+'</summary>'+training(i,locked)+'</details>':training(i,locked)).join(''))+(groupSkills?'</details>':'')+'<div class="line gap"><div>'+tag('Selected • '+ids.length+' / '+need)+'<p class="teamNames">'+ids.map((x,j)=>(!online&&size>1?'P'+(j+1)+' · ':'')+heroes[x][0]+(ids.concat(other).includes(heroes[x][5])?' ✦':'')).join(' · ')+'</p></div>'+btn('go',online&&size>1?'Ready':'Start battle','gold',ids.length!==need||locked||mode!=='Learn'&&ids.some(x=>loadout[x]==null))+'</div>'}
+'<div class="grid heroPick">'+heroes.map((h,i)=>btn('hero:'+i,face(i)+'<strong>'+(groupSkills&&ids.includes(i)?(ids.indexOf(i)+1)+' · ':'')+h[0]+'</strong><small>'+'Partner · '+heroes[h[5]][0]+' · '+h[1]+' HP</small><small>'+(other.includes(i)?'Taken':ids.includes(i)?'✓ '+(ids.indexOf(i)+1)+' • ':'')+h[8]+'</small>','card '+(ids.includes(i)?'picked':''),other.includes(i)||locked)).join('')+'</div>'+ids.map(i=>loadout[i]==null?training(i,locked):btn('reselect:'+i,heroes[i][0]+' · '+skills[i][loadout[i]][0]+(locked?'':' · Change'),'wide',locked)).join('')+'<div class="line gap"><div>'+tag('Selected • '+ids.length+' / '+need)+'<p class="teamNames">'+ids.map((x,j)=>(!online&&size>1?'P'+(j+1)+' · ':'')+heroes[x][0]+(ids.concat(other).includes(heroes[x][5])?' ✦':'')).join(' · ')+'</p></div>'+btn('go',online&&size>1?'Ready':'Start battle','gold',ids.length!==need||locked||mode!=='Learn'&&ids.some(x=>loadout[x]==null))+'</div>'}
 function tokens(h){return '<div class="tokens">'+Array.from({length:Math.floor(h.hp/5)},()=>'<span class="heart five">♥<i>5</i></span>').join('')+'<span class="heart">♥</span>'.repeat(h.hp%5)+(h.bonus?'<span class="heart green">♥<i>'+h.bonus+'</i></span>':'')+'<b>'+h.hp+'/'+h.max+'</b> <span class="blue">'+(h.shield?'⛨ '+h.shield:'')+'</span></div>'}
 function gem(i){return '<span class="gem" style="--gx:'+i%4*100/3+'%;--gy:'+(i<4?0:100)+'%"></span>'}
 function icon(k){
@@ -223,48 +225,11 @@ function report(x){
 return '<div class="receipt" role="status">'+(x.supply?itemPic(x.used):x.pet!=null?lightPet(x.pet):x.tame?.won?lightPet(x.tame.foe):die(x.roll))+'<div>'+tag((size>1?who(x.seat)+' · ':'')+x.name+' • '+x.action+(x.supply?'':x.pet!=null?' • '+lightNames[x.pet]:' • Rolled '+x.roll))+damageSummary(x)+'<b>'+x.outcome+'</b>'+(x.card?' · '+x.card:'')+x.lines.map(l=>'<div>'+l+'</div>').join('')+'</div></div>'
 }
 const compact=matchMedia('(max-width:760px), (max-height:500px)')
-let giving=false,autoMode=get('simple')==null?compact.matches:get('simple')==='yes'
+let giving=false
 const options=$('.options')
 document.addEventListener('click',ev=>{
  if(!ev.target.closest('.options summary'))options.open=false
 })
-const autoSwitch=document.createElement('button')
-autoSwitch.dataset.do='auto'
-function showMode(){
-document.body.classList.toggle('simple',autoMode)
-autoSwitch.textContent='Simple controls '+(autoMode?'✓ On':'Off')
-autoSwitch.setAttribute('aria-pressed',String(autoMode))
-}
-showMode()
-$('nav').prepend(autoSwitch)
-function assist(s,seat,intent){
-let h=s.party[seat],enemy=s.duel?s.party[1-seat]:s.foe
-if(s.end||s.reward||s.story?.vote||!legal(s).includes(seat)||!h?.hp)return null
-let skill=power(h.id,canLink(s,h),enemy.mark,h.active)
-function move(action,id,target=seat){
-return {seat,action,ally:target,card:id==null?-1:h.hand.indexOf(id),united:false}
-}
-let has=id=>h.hand.includes(id)
-if(intent==='attack'){
-if(!h.cd&&skill.hit+combo(s,h)>heroes[h.id][2]+(h.atk||0)+weaponBonus(h.id,h.weapon))
-return move('Skill',!enemy.mark&&has(21)&&!skill.mark?21:h.fruit<0&&has(13)?13:null)
-return move('Strike',[20,h.id,21,9,14,...h.hand.filter(id=>id<8)].find(id=>has(id)&&(id!==21||!enemy.mark)&&(id>=8||h.weapon!==h.id)&&(id!==9&&id!==14||h.fruit<0)))
-}
-if(intent==='defend'){
-if(has(22)&&(enemy.pierce||enemy.power>heroes[h.id][3]+(h.def||0)))return move('Dodge',22)
-return move('Guard',[19,15,10,23,11].find(id=>has(id)&&(id!==19||h.shield<8)&&(id>=17||h.fruit<0)))
-}
-let target=Number(intent),x=s.party[target]
-if(!Number.isInteger(target)||!x?.hp||x.hp>=x.max||s.duel&&target!==seat)return null
-if(!h.cd&&(skill.hp||h.fruit===12||has(12)))return move('Skill',h.fruit!==12&&has(12)?12:null,target)
-if(has(18)||has(17))return move('Guard',has(18)?18:17,target)
-if(target===seat){
-if(h.fruit===9||has(9))return move('Strike',h.fruit===9?null:9)
-if(!h.cd&&(h.fruit===8||has(8)))return move('Skill',h.fruit===8?null:8)
-}
-return null
-}
-
 const symbols=[4,2,27,61,10,51,45,50,64,17,9,57,68,33,41,49,44,46,66,31,5,6,7,69,65,1,26,12,13,14,15,70,60,38,62,47,63,36,55,37,58,18,34,19,25,59,35,39,22,21,43,30,11,67,42,53,29,23,54,20,52,3]
 const skillArt=i=>'<img alt="" class="sigil" src="Skill-'+(i>>3)+'-'+i%8+'.png">'
 const heroSkill=(id,j=0)=>skillArt(symbols[id+j*8])
@@ -277,46 +242,26 @@ const land=id=>'url(firstlight-'+realm(id)+'.webp)'
 function supplyList(h,render){
 return h.hand.map((v,i)=>offering(v)&&h.hand.indexOf(v)!==i?'':render(v,i,h.hand.filter(x=>x===v).length)).join('')
 }
-function easyDeck(h){
- function preview(intent){
-  const move=assist(g,index,intent)
-  if(!move)return ''
-  const item=h.hand[move.card]
-  if(move.action==='Skill')return skills[h.id][h.active??0][0]
-  if(move.action==='Dodge')return 'Evade hit'
-  if(move.action==='Guard'){
-   const fruit=item>=8&&item<17?item:h.fruit
-   const block=heroes[h.id][3]+(h.def||0)+(h.id===3?(canLink(g,h)?2:1):0)+(g.story?.frost||g.expedition?.frost?1:0)+(fruit===15?2:0)
-   return 'Block '+block
-  }
-  const foe=g.duel?g.party[1-index]:g.foe
-  const mark=foe.mark||item===21
-  let hit=heroes[h.id][2]+(h.atk||0)+(g.story?.smith||g.expedition?.smith||0)+weaponBonus(h.id,item<8?item:h.weapon)+(item===20?3:0)
-  if(h.id===2&&mark||h.id===7&&foe.hp*2<=foe.max)hit+=canLink(g,h)?2:1
-  if(foe.braced&&!foe.open&&!mark)hit=Math.max(1,hit-3)
-  hit+=(foe.open?3:0)+(mark?2:0)
-  if(g.duel)hit=Math.max(0,hit-(foe.block||0)-(foe.fruit===10?1:0))
-  return 'Hit '+hit
- }
- const heals=g.party.map((x,j)=>assist(g,index,j)?btn('assist:'+j,'♥ Heal '+(j===index?'me':x.name),'restore'):'').join('')
- return '<div class="easyDeck">'+btn('assist:attack',gem(0)+'<span>Attack<small>'+preview('attack')+'</small></span>','rush')+btn('assist:defend',gem(1)+'<span>Defend<small>'+preview('defend')+'</small></span>','protect')+'</div><div class="healing">'+heals+'</div>'
-}
 function tile(i,j,reward=false,count=1){let c=cards[i],own=g?.party[index]?.id===i;return btn((reward?'prize:':'card:')+j,itemPic(i)+tag(own?'Matched +2':requiredAction(i)||c[1])+'<div>'+c[0]+(offering(i)&&count>1?' ×'+count:'')+'</div><small>'+(own?'Strike +2 for '+heroes[i][0]:c[2])+'</small>',(i>=8&&i<17?'fruit ':i>=20?'skill ':'')+(card===j&&!reward?'picked':''))}
 let watchedTurn=0
 
 let cpuTimer
 function update(newGame){
-if(drawer){drawer='';panel.close()}
+if(drawer&&drawer!=='story'){drawer='';panel.close()}
 clearTimeout(cpuTimer)
 if(!online)saveLocal(newGame)
 if(newGame.chess){stopVoice();g=newGame;page='fight';battle();return}
 if(!online&&!newGame.end&&newGame.party[newGame.seat].cpu){
-cpuTimer=setTimeout(()=>{if(page==='fight'&&g===newGame&&!online&&act(g,computerMove(g)))update(g)},2300)
+cpuTimer=setTimeout(function playCPU(){
+ if(page!=='fight'||g!==newGame||online)return
+ if(showingRoll||drawer==='story'&&panel.open){cpuTimer=setTimeout(playCPU,600);return}
+ if(act(g,computerMove(g)))update(g)
+},2300)
 }if(!newGame.story&&spoken>=0)stopVoice();
 g=newGame;index=g.seat;ally=index;giving=false;card=-1;united=false;page='fight'
 if([0,6].includes(g.party[index].id)&&!g.duel)ally=g.party.filter(x=>x.hp).sort((x,y)=>(y.max-y.hp)-(x.max-x.hp))[0]?.slot??index
 if(g.mode==='Survival'){let prev=Number(get('best'+size)||0),score=g.cleared*100000+g.kills;if(score>prev)put('best'+size,score)}
-if(g.mode!=='Learn'&&g.last&&g.seq>watchedTurn&&!reduced.matches&&$('.field')&&
+if(g.mode!=='Learn'&&g.last&&!g.last.tame&&g.seq>watchedTurn&&!reduced.matches&&$('.field')&&
   (passing()||g.end||g.growth||g.quiz||g.bossOffer||g.release||g.ballot||g.reward)&&(passing()||g.last.frames.some(f=>f.after===0))){
  const current=g,seq=g.seq
  watchedTurn=seq
@@ -328,7 +273,7 @@ if(g.mode!=='Learn'&&g.last&&g.seq>watchedTurn&&!reduced.matches&&$('.field')&&
  return
 }
 battle()
-if(g.last&&g.seq>watchedTurn)animateTurn(g.last)
+if(!showingRoll&&g.last&&g.seq>watchedTurn)animateTurn(g.last)
 watchedTurn=g.seq||0
 }
 function dodgePreview(limit,guaranteed){
@@ -392,13 +337,13 @@ function quizView(q,name,mine,op){
 const player=g.party.find(p=>p.name===name)
 const heading='<div class="questionHero">'+avatar(player?.id)+tag('Bible bonus · '+name)+'</div>'
 const levels=['Easy','Medium','Hard']
-if(q.levels)return box('<div class="outing wisdom">'+heading+'<h2>Choose your question</h2><p>Answer correctly to boost one stat for this run.</p><div class="growth">'+levels.map((label,i)=>btn(op+':'+(i+3),label+'<strong>+'+(i+1)+'</strong>','tierChoice',!mine)).join('')+'</div>'+btn(op+':-1','Skip','bare',!mine)+'</div>')
+if(q.levels)return box('<div class="outing wisdom">'+heading+'<h2>Choose your question</h2><p>Answer correctly to boost one stat for this run.</p><div class="growth">'+levels.map((label,i)=>btn(op+':'+(i+3),label+'<small>'+(i+2)+' choices</small><strong>+'+(i+1)+'</strong>','tierChoice',!mine)).join('')+'</div>'+btn(op+':-1','Skip','bare',!mine)+'</div>')
 let answered=q.chosen!=null,right=q.chosen===q.correct
 const n=q.level||1
 let labels=answered?['⚔ +'+n+' Attack','🛡 +'+n+' Defense','♥ +'+(q.legacy?3:n)+' Max Health']:q.answers
 return box('<div class="outing quizCard">'+heading+'<h2>'+q.prompt+'</h2>'+
 (answered?'<p>'+(right?'✓ Correct! Pick a stat for this run.':'The answer is '+q.answers[q.correct]+'. Good try!')+'</p><b>'+q.verse+'</b>':'<p>'+levels[n-1]+' · Choose correctly for +'+n+'.</p>')+
-(!answered||right?'<div class="growth">'+labels.map((v,i)=>btn(op+':'+i,v,'',!mine)).join('')+'</div>':'')+
+(!answered||right?'<div class="growth" style="display:grid;grid-template-columns:repeat('+(labels.length===4?2:labels.length)+',minmax(0,1fr))">'+labels.map((v,i)=>btn(op+':'+i,v,'',!mine)).join('')+'</div>':'')+
 btn(op+':-1',answered?'Continue without bonus':'Skip question','bare',!mine)+'</div>')
 }
 let drawer='',drawerContent={}
@@ -410,8 +355,8 @@ function quickChoice(kind,j=-1){
  const friends=g.party.filter(x=>x.hp&&(!give||x!==h)&&(!g.duel||x===h))
  if(skill){
   const p=power(h.id,canLink(g,h),g.duel?g.party[1-index].mark:g.foe.mark,h.active)
-  body='<p>'+skills[h.id][h.active??0][1]+'</p>'
-  body+=!g.duel&&(p.hp||p.shield||h.fruit===12)?tag('Choose a target')+friends.map(x=>btn('cast:'+x.slot,x.name+' ♥ '+x.hp+'/'+x.max+' · Shield '+x.shield,'wide')).join(''):btn('cast:'+index,'Use '+title,'gold wide')
+  body='<p>'+skills[h.id][h.active??0][1]+'</p><small>Cooldown after use · 1 turn</small>'
+  body+=!g.duel&&(p.hp||p.shield||h.fruit===12)?tag('Choose a target')+friends.map(x=>btn('cast:'+x.slot,(x===h?'Self · ':'')+x.name+' ♥ '+x.hp+'/'+x.max+' · Shield '+x.shield,'wide')).join(''):btn('cast:'+index,'Use '+title,'gold wide')
  }else if(!friends.length)body='<p>No standing teammate to receive an item.</p>'
  else if(j<0){
   body=supplyList(h,(v,i,n)=>offering(v)?btn('supplyPick:'+kind+'-'+i,itemPic(v)+cards[v][0]+' ×'+n+'<small>'+cards[v][2]+'</small>','wide'):'')
@@ -437,8 +382,17 @@ panel.addEventListener('close',()=>{if(!panel.open)drawer=''})
 function passing(){
  return !online&&size>1&&!g.end&&!g.party[g.seat].cpu&&holder!==g.seat
 }
+function readPage(n){
+ const list=pages(g),[art,title,words,speaker,lineText]=list[n]
+ drawer='story'
+ show('<section class="pocketSheet">'+line(tag('Journey Toward the Light · '+(n+1)+' / '+list.length),btn('close','Skip'))+
+ '<div style="border-radius:12px;background:linear-gradient(transparent,#040f24ef),url(firstlight-'+art+'.webp) center 40%/cover;padding:clamp(40px,16svh,180px) 12px 6px"><h2>'+title+'</h2></div>'+
+ '<p style="max-width:48ch;font-size:clamp(16px,2.1svh,20px)">'+words+'</p><div class="line">'+speakerArt(speaker)+tag(speaker)+'</div><p style="max-width:48ch;color:#ffe1a3">“'+lineText+'”</p>'+
+ '<div class="line">'+btn('read:'+(n-1),'Back','',!n)+(n+1<list.length?btn('read:'+(n+1),'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
+ panel.scrollTop=0
+}
 function battle(){
- if(g.last?.tame?.won&&g.last.seq>revealed)return revealPet(g.last)
+ if(g.last?.tame&&g.last.seq>revealed)return revealPet(g.last)
  if(passing()){
   const h=g.party[g.seat]
   view.innerHTML='<section class="handoff">'+tag('Local · '+g.mode)+face(h.id)+'<h1>Pass to '+who(g.seat)+'</h1><h2>'+h.name+'</h2>'+
@@ -460,15 +414,21 @@ let recent=g.last?'<details><summary>Last turn · '+g.last.name+' · '+g.last.ac
 let own=online&&size>1?g.party[room.seat]?.last:null
 if(own&&own.seq!==g.last?.seq)recent+='<details><summary>Your last roll • '+own.roll+'</summary>'+report(own)+'</details>'
 if(g.story&&!g.trip&&!g.quiz){
+ const key=g.seed+'-'+g.total
+ if(!g.story.vote&&!g.growth&&!g.release&&!g.bossOffer&&(!g.end||g.end==='First Light restored')&&storyKey!==key){
+  storyKey=key
+  if(!panel.open)readPage(0)
+ }
+
 let storyId=g.end==='First Light restored'?105:g.end==='Party defeated'?31:g.end?-1:99+g.w
 if(storyId>=0){
-say(storyId)
-if(storyId>=100){
+if((g.end||g.kills===g.count-1)&&drawer!=='story')say(storyId);else if(spoken>=0)stopVoice()
+if(storyId>=100&&(g.end||g.kills===g.count-1)){
 let lines=bookScenes[storyId-100]
 let dialog='<details class="book"><summary>✦ Book dialogue · '+lines.length+' lines</summary>'+lines.map(([,name,text])=>'<p>'+speakerArt(name)+'<span><b>'+name+'</b> · '+text+'</span></p>').join('')+'</details>'
 recent=dialog+recent
 }
-recent='<div class="row">'+btn('voice',voiceOn?'Voice on • Mute':'▶ Listen')+'</div>'+recent
+if(g.end||g.kills===g.count-1)recent='<div class="row">'+btn('voice',voiceOn?'Voice on • Mute':'▶ Listen')+'</div>'+recent
 }else stopVoice()
 }
 if(!g.end&&g.trip){
@@ -487,13 +447,13 @@ if(!g.end&&(g.growth||g.release||g.bossOffer)){
 let options
 if(g.growth)options='<h2>'+h.name+' · Choose a bonus for this run</h2><div class="growth">'+['+1 Attack · Strike','+1 Defense · Guard','+3 Health'].map((label,i)=>btn('grow:'+i,gem([0,1,4][i])+label,'',!mine)).join('')+'</div>'
 else if(g.release)options='<h2>Keep one pet</h2><p>The other pet will be released.</p><div class="columns">'+[h.pet.id,g.release.id].map((id,i)=>btn('release:'+i,lightPet(id)+'Keep '+lightNames[id]+' · '+petPower(id,1).name,'petChoice',!mine)).join('')+'</div>'
-else options='<div class="bossRoll">'+beast(e.id)+'<div>'+tag('Top damage · '+seat+' · '+g.bossOffer.damage)+'<h2>Tame '+e.name+'?</h2>'+die(5)+' '+die(6)+'<p>One chance. Spend all items and meals, even on a miss.</p>'+btn('tame:1','🎲 Roll for boss','gold',!mine||!h.hand.some(offering))+btn('tame:-1','Pass','',!mine)+'</div></div>'
+else options='<div class="bossRoll">'+beast(e.id)+'<div>'+tag('Top damage · '+seat+' · '+g.bossOffer.damage)+'<h2>Tame '+e.name+'?</h2>'+die(5)+' '+die(6)+'<p>Roll 5 or 6 to tame · 1 in 3 chance. One attempt costs all meals and items, even on a miss.</p>'+(mine&&!h.hand.some(offering)?tag('No meals or items left'):'')+btn('tame:1','🎲 Roll for boss','gold',!mine||!h.hand.some(offering))+btn('tame:-1','Pass','',!mine)+'</div></div>'
 view.innerHTML=top+turnBanner()+box(options)+recent+log();return
 }
 if(g.story&&!g.end){
 let c=g.story,v=c.vote
-top=line(tag('The Dragon King • '+c.difficulty+' • '+(room?.title||'Local')),btn('home','Leave'))+
-fold('chapter','Chapter '+g.w+' · '+c.name)+'<div class="story">'+tag('Chapter '+g.w+' / 5 • '+c.name)+' '+c.text+'<br><small>'+c.boons.join(' • ')+'</small></div></details>'
+top=line(tag(c.difficulty+' · '+(v?'Camp':(g.total+1)+' / 10')),(!v?btn('read:0','Story'):'')+btn('home','Leave'))+
+fold('chapter','Chapter '+g.w+' · '+c.name)+'<div class="story">'+tag('Chapter '+g.w+' / 5 • '+c.name)+' '+pages(g)[0][1]+' · '+e.name+'<br><small>'+c.boons.join(' • ')+'</small></div></details>'
 if(v){
 view.innerHTML=top+turnBanner()+box(tag('Camp • '+v.votes.length+' / '+size+' votes')+'<h2>Which road will you take?</h2><p>Living heroes recover half health. Only a boss win revives fallen heroes. Majority wins. P'+(v.leader+1)+' breaks a tie with their vote.</p><h3>'+(mine?'Choose your route':'Waiting for '+seat)+'</h3><div class="columns">'+v.options.map(([name,id,text,bonus],i)=>btn('route:'+i,'<div class="routeArt" style="--route:'+land(id)+'">'+beast(id)+'</div>'+'<h3>'+name+'</h3>'+text+'<p>'+bonus+'</p>','',!mine)).join('')+'</div>');return}
 }
@@ -503,7 +463,7 @@ if(g.end&&g.story){
 let won=g.end==='First Light restored'
 let route=g.story.journey
 let decision=won&&!room?btn('continue:yes','Continue into Survival','gold'):won&&room?box('<h2>Continue into Survival?</h2><p>Keep your heroes, pets, equipment and bonuses. Unranked. Everyone must agree.</p>'+room.p.map((p,i)=>'<span>'+who(i)+' · '+(p.choice||'waiting')+'</span>').join(' / ')+'<div class="row">'+btn('continue:yes','Continue','gold')+btn('continue:no','Finish here')+'</div>'):''
-view.innerHTML=line(tag('The Dragon King • '+g.story.difficulty),btn('home','Lobby'))+
+view.innerHTML=line(tag('Journey Toward the Light • '+g.story.difficulty),(won?btn('read:0','Ending'):'')+btn('home','Lobby'))+
 '<section class="finale '+(won?'dawn':'')+'">'+tag(won?'✦ Victory • Rex Draconum defeated ✦':'Campaign results')+'<h1>'+g.end+'</h1><p>'+(won?'The battle is over. Beyond the horizon, the Heavenly City comes into view.':route.at(-1)+' • '+g.cleared+' chapters cleared')+'</p><b>'+g.cleared+'/5 chapters · '+g.total+' foes · '+g.turn+' turns</b><small>'+route.join(' → ')+'</small></section>'+
 decision+'<h2>Party results</h2><div class="results">'+g.party.map((x,i)=>'<div class="box">'+avatar(x.id)+tag(who(i))+'<h3>'+x.name+'</h3><b>'+x.damage+' damage</b><div>'+x.help+' aid · '+x.plans+' tactics</div>'+tokens(x)+'</div>').join('')+'</div>'+honors()+recent+log()+btn('home','Return to lobby','gold')
 return}
@@ -514,7 +474,7 @@ if(g.end){
 if(g.reward){view.innerHTML=top+box('<h2>Victory • '+seat+'</h2><p>Half health restored. '+(mine?'Choose one reward.':'Waiting for the next reward choice.')+'</p>'+(mine?'<div class="deck">'+g.reward.map((i,j)=>tile(i,j,true)).join('')+'</div>':''));return}
 let warning=g.duel?'<p>Opponent defense • '+(e.block===99?'Evade':e.block)+'</p>':'<div class="row gap">'+die(e.roll)+'<div>'+tag('Enemy roll '+e.roll+' • Incoming → '+h.name)+'<h3>'+e.move+' · '+e.power+'</h3></div></div><p>'+(e.splash?'Also hits each other hero for 1. ':e.armor?'Gains 2 shields after attacking. ':e.pierce?'Bypasses shields. ':'')+'</p>'+fold('enemy','Enemy die table')+moves[e.id].map((m,i)=>'<div class="diePair '+(Math.ceil(e.roll/2)===i+1?'current':'')+'">'+die(i*2+1)+die(i*2+2)+'<span>'+m+'</span></div>').join('')+'</details>'
 let enemy='<section class="box encounter"><div class="enemy">'+(g.duel?pic(e.id):beast(e.id))+'<div>'+tag(g.duel?'Opponent':g.isBoss?'Guardian':'Monster')+'<h3>'+e.name+'</h3><div class="bar"><div style="width:'+100*e.hp/e.max+'%"></div></div><b>♥ '+e.hp+' / '+e.max+'</b> '+(e.shield?'⛨ '+e.shield:'')+(e.mark?' ✦ Marked':'')+'</div></div>'+(e.open?'<b class="goldtxt">✦ Opening • next hit +3</b>':e.braced?'<b class="goldtxt">⛨ Braced • Guard for +3 next hit</b>':'')+warning+(g.isBoss?'<p class="goldtxt">Victory · '+blessing(e.id,e.scale)+' for everyone</p>':g.mode==='Survival'&&g.w%5===4?'<p>Vote for the next boss after this wave</p>':'')+'</section>'
-let hint=''
+let hint=mine&&g.supplyId!=null?tag('Drew '+cards[g.supplyId][0]+(g.duel?'':' · Use or give')):''
 let selected=h.hand[card],need=requiredAction(selected),fruitId=selected>=8&&selected<17?selected:h.fruit
 let strike=b[2]+(h.atk||0)+(g.story?.smith||g.expedition?.smith||0)+weaponBonus(h.id,selected<8?selected:h.weapon)+(selected===20?3:0)
 let mark=e.mark||selected===21
@@ -526,34 +486,33 @@ let ineffective=giving?ally===index:selected===18&&recipient.hp===recipient.max|
 let chain=combo(g,h)
 let share=aid&&!g.duel&&g.party.some((x,i)=>i!==index&&x.hp)?'<div class="row">'+btn('share:0','Use now',giving?'':'picked')+btn('share:1','⇄ Give for later',giving?'picked':'')+'</div>':''
 const pocket=compact.matches&&mine
-let choices=mine&&!autoMode?(g.supplyId!=null?'<small>Turn item · '+itemPic(g.supplyId)+cards[g.supplyId][0]+' · Use or give any number</small>':'')+tag(selected==null?'Optional card':cards[selected][0]+' selected · tap again to remove')+'<div class="deck">'+supplyList(h,(v,j,n)=>tile(v,j,false,n))+'</div>'+share+tag(need?'Use '+need:'Choose your move')+(chain?'<div class="goldtxt">✦ '+g.party[g.chain].name+' + '+h.name+' • Skill +'+chain+(!power(h.id,canLink(g,h),mark,h.active).hit?' shield':' damage')+'</div>':'')+
+let choices=mine?tag(selected==null?'Optional card':cards[selected][0]+' selected · tap again to remove')+'<div class="deck">'+supplyList(h,(v,j,n)=>tile(v,j,false,n))+'</div>'+share+tag(need?'Use '+need:'Choose your move')+(chain?'<div class="goldtxt">✦ '+g.party[g.chain].name+' + '+h.name+' • Skill +'+chain+(!power(h.id,canLink(g,h),mark,h.active).hit?' shield':' damage')+'</div>':'')+
 (((power(h.id,canLink(g,h),mark,h.active).hp||power(h.id,canLink(g,h),mark,h.active).shield)||fruitId===12||aid)&&!g.duel?'<div class="aim">'+tag((aid?giving?'Give to ':'Use on ':'Skill target • ')+recipient.name)+g.party.map((x,i)=>btn('aim:'+i,avatar(x.id)+x.name+' ♥ '+x.hp+'/'+x.max+(x.shield?' ⛨ '+x.shield:''),ally===i?'picked':'',!x.hp||giving&&i===index)).join('')+'</div>':'')+
 (aid?btn('supply',itemPic(selected)+(giving?' ⇄ Give to ':' Use on ')+recipient.name,'gold',ineffective):'')+
 (g.united&&g.party.filter(x=>x.hp).length>1?'<p><label><input style="width:auto" type="checkbox" id="united" '+(united?'checked':'')+'> United Stand • block 3 more, Guard +2 damage, once this wave</label></p>':'')+
 (ineffective?'<p class="goldtxt">'+recipient.name+' is full. Change target or tap the card to deselect.</p>':''):''
-const movesBar=mine&&!autoMode?'<div class="actions">'+['Strike','Guard','Dodge','Skill'].map((a,i)=>btn('action:'+a,(i===3?heroSkill(h.id,h.active):gem(i))+(i===3?'Skill · '+skills[h.id][h.active??0][0]:a)+'<small>'+['Hit '+strike+(e.braced&&!mark&&!e.open?' • Counter +2':''),'Block '+(b[3]+(h.def||0)+(h.id===3?(canLink(g,h)?2:1):0)+(g.story?.frost||g.expedition?.frost?1:0)+(fruitId===15?2:0)),dodgePreview(b[4]-(fruitId===16?1:0),selected===22),h.cd?'Skill rests this turn':skillPreview(h,e,fruitId)][i]+'</small>',(need?need===a:i===0)?'gold':'',ineffective||i===3&&h.cd||need&&a!==need)).join('')+'</div>':'' 
+const movesBar=mine?'<div class="actions">'+['Strike','Guard','Dodge','Skill'].map((a,i)=>btn(i===3&&card<0&&!united?'quick:skill':'action:'+a,(i===3?heroSkill(h.id,h.active):gem(i))+(i===3?'Skill · '+skills[h.id][h.active??0][0]:a)+'<small>'+['Hit '+strike+(e.braced&&!mark&&!e.open?' • Counter +2':''),'Block '+(b[3]+(h.def||0)+(h.id===3?(canLink(g,h)?2:1):0)+(g.story?.frost||g.expedition?.frost?1:0)+(fruitId===15?2:0)),dodgePreview(b[4]-(fruitId===16?1:0),selected===22),h.cd?'Cooldown · 1 turn':skillPreview(h,e,fruitId)][i]+'</small>',(need?need===a:i===0)?'gold':'',ineffective||i===3&&h.cd||need&&a!==need)).join('')+'</div>':'' 
 const petMenu=mine?pets(h):''
-const full=mine&&autoMode?easyDeck(h):''
-const shortcuts=mine?'<div class="pocketTools">'+btn('quick:use','Use item')+
- (!g.duel?btn('quick:give','Give item'):'')+
- (autoMode?btn('quick:skill',h.cd?'Skill · rest':'Skill','',!!h.cd):'')+'</div>':''
-let controls=shortcuts+(autoMode?full:choices+movesBar)
+const count=h.hand.filter(offering).length
+const shortcuts=mine?'<div class="pocketTools">'+btn('quick:use','Use item · '+count,'',!count)+
+ (!g.duel?btn('quick:give','Give item','',!count):'')+'</div>':''
+let controls=shortcuts+choices+movesBar
 if(pocket){
- const tools=(autoMode?'':btn('drawer:hand',selected!=null?cards[selected][0]:'Cards & targets'))+
+ const tools=btn('drawer:hand',selected!=null?cards[selected][0]:'Cards & targets')+
   (petMenu?btn('drawer:pets',h.pet?'Pets & tame':'Tame · '+odds(e.id,e.hp,e.max)+'+'):'')+
   btn('drawer:info','Details')
- controls=shortcuts+(autoMode?full:movesBar)+'<div class="pocketTools">'+tools+'</div>'
+ controls=movesBar+shortcuts+'<div class="pocketTools">'+tools+'</div>'
 }else controls+=petMenu
 let board=arena(h,e,mine,seat)
 let info=fold('extras','Battle details')+enemy+recent+log(false)+'</details>'
 let items=!mine?'':fold('items',h.name+' · Cards and skills')+btn('inspect:'+h.id,skills[h.id][h.active??0][0],'bare')+
  '<p>'+passives[h.id]+' +'+(canLink(g,h)?2:1)+' · ATK '+(b[2]+(h.atk||0))+' · DEF '+(b[3]+(h.def||0))+'</p>'+
  (h.weapon>=0?'Weapon · '+cards[h.weapon][0]+' +'+weaponBonus(h.id,h.weapon)+' ':'')+(h.fruit>=0?'Fruit · '+cards[h.fruit][0]:'')+
- (autoMode?'<p>Cards are picked for you. Turn off Simple controls in Menu to choose cards and hero skills yourself.</p>'+h.hand.map(id=>cards[id][0]).join(' · '):'')+'</details>'
+ h.hand.map(id=>cards[id][0]).join(' · ')+'</details>'
 view.innerHTML='<div class="warRoom">'+top+board+hint+'<div id="playDeck">'+(mine?controls:'')+'</div>'+(pocket?'':items+info)+'</div>'
  if(pocket){
-  drawerContent={hand:choices,pets:petMenu,info:items+info+turnBanner()+(g.duel||!autoMode?tag('Dodge odds')+dodgePreview(b[4]-(h.fruit===16?1:0),selected===22):'')}
-  if(drawer&&drawer!=='quick'&&panel.open)openDrawer(drawer)
+  drawerContent={hand:choices,pets:petMenu,info:items+info+turnBanner()+tag('Dodge odds')+dodgePreview(b[4]-(h.fruit===16?1:0),selected===22)}
+  if(drawerContent[drawer]&&panel.open)openDrawer(drawer)
  }
 }
 function honors(){
@@ -572,7 +531,7 @@ function disconnected(){
  show(box(tag('Connection lost')+'<p>The server could not find your seat. Try reconnecting. A closed table may no longer be available.</p>'+btn('reconnect','Reconnect','gold')+btn('home','Leave table')))
 }
 async function poll(){
-if(busy||document.hidden)return
+if(busy||document.hidden||showingRoll)return
 if(page==='home'){refresh();return}
 if(!room||g?.end&&g.end!=='First Light restored')return
 if(loading||polling||drawer==='reconnect'&&panel.open)return;let lock=serial;polling=true
@@ -632,17 +591,7 @@ switch(op){
 case 'cheer':cheer();break
 case 'acLevel':case 'train':case 'scout':case 'forge':case 'attune':case 'gear':case 'freeze':case 'study':case 'match':case 'bonus':case 'reroll':case 'closeFight':case 'lock':case 'place':case 'buy':case 'sell':if(g?.chess)await formationInput(op,i,room?.seat??g.seat,online?transact:null);break
 case 'voice':toggleSound();break
-case 'auto':
-autoMode=!autoMode;put('simple',autoMode?'yes':'no');showMode()
-if(page==='home')menu();else if(page==='pick')choose();else if(page==='fight'&&g&&!g.chess){card=-1;giving=false;united=false;ally=index;battle();scrollTo(0,0)}
-break
-case 'assist':{
-if(!autoMode||page!=='fight'||!g||g.party[g.seat].cpu||online&&room.seat!==g.seat)break
-let action=assist(g,index,arg)
-if(!action)break
-if(online)await transact('play',{rev:room.rev,action});else if(act(g,action))update(g)
-scrollTo(0,0);break}
-case 'movie':movie(arg);break
+case 'read':readPage(i);break
 case 'quick':quickChoice(arg);break
 case 'supplyPick':{const [kind,j]=arg.split('-');quickChoice(kind,+j);break}
 case 'cast':case 'sendItem':{
@@ -652,7 +601,7 @@ case 'cast':case 'sendItem':{
  else if(act(g,action))update(g)
  break}
 case 'drawer':openDrawer(arg);break
-case 'close':drawer='';panel.close();break
+case 'close':{const story=drawer==='story';drawer='';panel.close();if(story&&g?.story)battle();break}
 case 'lobby':hosting=arg==='host';menu();break
 case 'type':hosting=false;tableType=arg;mode='Survival';size=arg==='local'?2:4;menu();break
 case 'help':help();break
@@ -677,7 +626,7 @@ case 'reconnect':{
 case 'retry':location.reload();break
 case 'home':if(g&&mode!=='Learn'&&!g.end&&!confirm('Leave this table? An active match will end for everyone.'))return
 if(panel.open)panel.close();if(room)api('leave').then(()=>{if(page==='home')refresh()}).catch(()=>{});tableType='';menu();scrollTo(0,0);break
-case 'acceptPet':battle();break
+case 'acceptPet':revealed=g.last.seq;showingRoll=false;battle();break
 case 'take':holder=g.seat;battle();scrollTo(0,0);break
 case 'difficulty':difficulty=arg;menu();break
 case 'quickSolo':size=1;mode='Survival';await transact('create',{size,mode,pick,difficulty,open:false});break
@@ -689,11 +638,12 @@ case 'solo':case 'create':case 'open':await transact('create',{size,mode,pick,di
 case 'join':await transact('join',{id:arg||$('#code').value.trim().toUpperCase()});break
 case 'copy':try{await navigator.clipboard.writeText(location.origin+'/sarko-cards/?join='+room.id);toast('Invite link copied.')}catch{toast('Share code '+room.id)}break
 case 'resize':await transact('resize',{size:i});break
-case 'ability':{let [id,n]=arg.split('-').map(Number);loadout[id]=n;choose();let ready=view.querySelector('[data-do="go"]');if(!ready.disabled)ready.scrollIntoView({block:'nearest'});break}
-case 'hero':delete loadout[i];if(ids.includes(i))ids=ids.filter(v=>v!==i);else if(ids.length<(mode==='Learn'?4:online?1:size))ids.push(i);else if(online)ids=[i];else toast('Remove a selected hero first.');choose();if(autoMode&&ids.includes(i)&&!$('[data-do=go]').disabled)$('[data-do=go]').scrollIntoView({block:'nearest'});else if(!autoMode&&ids.includes(i))document.getElementById('powers-'+i)?.parentElement.scrollIntoView({block:'start'});if(online&&size>1&&ids.length)await transact('preview',{hero:i});break
+case 'reselect':delete loadout[i];choose();document.getElementById('powers-'+i)?.parentElement.scrollIntoView({block:'center'});break
+case 'ability':{let [id,n]=arg.split('-').map(Number);loadout[id]=n;choose();let ready=view.querySelector('[data-do="go"]');if(!ready.disabled)ready.scrollIntoView({block:'nearest'});else view.querySelector('.heroPick')?.scrollIntoView({block:'nearest'});break}
+case 'hero':delete loadout[i];if(ids.includes(i))ids=ids.filter(v=>v!==i);else if(ids.length<(mode==='Learn'?4:online?1:size))ids.push(i);else if(online)ids=[i];else toast('Remove a selected hero first.');choose();if(ids.includes(i))document.getElementById('powers-'+i)?.parentElement.scrollIntoView({block:'start'});if(online&&size>1&&ids.length)await transact('preview',{hero:i});break
 case 'continue':if(!online){if(continueRun(g)){mode=g.mode;update(g)}break}await transact('continue',{choice:arg});break
 case 'begin':case 'unready':await transact(op,{rev:room.rev});break
-case 'go':if(busy){while(busy)await new Promise(done=>setTimeout(done,40));if(page!=='pick'||!ids.length)break}if(mode!=='Learn'&&ids.some(x=>loadout[x]==null))break;scrollTo(0,0);if(online)await transact('choose',{hero:ids,active:loadout[ids[0]]??0});else update(start(ids,mode,size,mode==='Survival'?new Date().toISOString().slice(0,10):String(Date.now()),pick,difficulty,true,ids.map(id=>loadout[id]??0)))
+case 'go':if(busy){while(busy)await new Promise(done=>setTimeout(done,40));if(page!=='pick'||!ids.length)break}if(mode!=='Learn'&&ids.some(x=>loadout[x]==null))break;scrollTo(0,0);if(online)await transact('choose',{hero:ids,active:loadout[ids[0]]??0});else {const fresh=start(ids,mode,size,mode==='Survival'?new Date().toISOString().slice(0,10):String(Date.now()),pick,difficulty,true,ids.map(id=>loadout[id]??0));fresh.quizKey=String(Date.now());update(fresh)}
 scrollTo(0,0);break
 case 'aim':ally=i;battle();if(drawer&&!giving&&![17,18,19].includes(g.party[index].hand[card]))panel.close();break
 case 'seat':giving=false;index=i;ally=i;card=-1;battle();break
@@ -726,6 +676,7 @@ if(!join&&!old?.id){
   const local=JSON.parse(sessionStorage.getItem('sarkoLocal'))
   if(local?.state?.party?.length&&!local.state.end&&!local.state.chess){
    size=local.size;mode=local.state.mode;watchedTurn=local.state.seq||0
+   if(local.state.questionsBySeat)local.state.quiz=local.state.questionsBySeat[local.state.seat]
    update(local.state);toast('Local game resumed');return
   }
  }catch{saveLocal(null)}
