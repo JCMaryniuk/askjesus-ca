@@ -56,7 +56,15 @@ const point=(host,element)=>{
 }
 const tau=2*Math.PI
 function effect(host,x,y,X,Y,kind,color,size,flight){
- if(still.matches||!host.isConnected||host.querySelectorAll('.spell').length>=8)return
+ if(still.matches||!host.isConnected)return
+ if(host.querySelectorAll('.spell').length>=8){
+  const flash=document.createElement('i')
+  flash.className='overflowHit'
+  flash.style.cssText='left:'+X+'px;top:'+Y+'px;color:'+color
+  host.append(flash)
+  flash.animate([{scale:.3,opacity:1},{scale:2,opacity:0}],{delay:flight,duration:350,fill:'both'}).onfinish=()=>flash.remove()
+  return
+ }
  const el=document.createElement('canvas'),d=Math.min(devicePixelRatio||1,host.classList.contains('ac-field')?1:2)
  el.className='spell';el.setAttribute('aria-hidden','true')
  const w=host.clientWidth,h=host.clientHeight
@@ -279,10 +287,46 @@ const strikes=[
  ['crack','#ffc65a','quake'],['slash','#b0edff','blade'],['pierce','#ffd079','blade'],
  ['arrow','#92fff1','bow'],['arrow','#ffb5dd','bow']
 ]
+// Cast motion is applied to the full sprite, keeping the weapon rigid.
+function castArc(kind,dir,dx,dy,unit){
+ const sweep=['twin','pierce','fang','slash','arrow'].includes(kind)
+ const heavy=kind==='crack'
+ const rise=['rain','rays','spark','fire','ice','wave','eclipse'].includes(kind)
+ const lift=heavy?1.1:sweep?.36:rise?.78:.5
+ const reach=dir*unit*(sweep?.52:.23)
+ function pose(x,y,deg,offset){
+  return {transform:'translate('+x+'px,'+y+'px) rotate('+(dir*deg)+'deg)',offset}
+ }
+ return [pose(0,0,0,0),pose(-reach,unit*.12,-6,.17),
+  pose(dx*.48-reach,dy*.48-unit*lift,-9,.36),
+  pose(dx+reach,dy+(heavy?unit*.18:rise?-unit*.66:0),heavy?13:sweep?8:2,.54),
+  pose(dx,dy-(rise?unit*.5:0),4,.67),pose(0,0,0,1)]
+}
+function castingLight(host,x,y,r,kind,color,ms,light){
+ const halo=document.createElement('i')
+ halo.className='castHalo'
+ halo.setAttribute('aria-hidden','true')
+ halo.style.cssText='left:'+x+'px;top:'+y+'px;width:'+r+'px;color:'+color
+ const rays=light||['heal','rays','shield','bloom'].includes(kind)
+ const points=rays?10:['crack','ice','spark'].includes(kind)?6:4
+ for(let i=0;i<points;i++){
+  const mote=document.createElement('i')
+  mote.style.transform='rotate('+360*i/points+'deg) translateY(-48%)'
+  if(rays)mote.style.borderRadius='100% 0'
+  halo.append(mote)
+ }
+ host.append(halo)
+ halo.animate([{scale:.3,opacity:0,rotate:'-50deg'},{scale:1,opacity:.96,offset:.54,rotate:'0deg'},{scale:1.4,opacity:0,rotate:'30deg'}],{duration:ms*.86}).onfinish=()=>halo.remove()
+}
+
 export function perform(host,from,to,name,opts={}){
  if(!host||!from||!to)return
  const id=opts.hero,fast=!!opts.chess
- const [kind,color,sample]=strikes[id]&&/^(attack|strike|basic attack)$/i.test(name)?strikes[id]:findTheme(name).slice(1)
+ let [kind,color,sample]=strikes[id]&&/^(attack|strike|basic attack)$/i.test(name)?strikes[id]:findTheme(name).slice(1)
+ if(opts.light){
+  if(['eclipse','venom'].includes(kind))kind='rays'
+  color='#ffe197'
+ }
  const actor=from.querySelector('.sprite'),target=to.querySelector('.sprite')
  const [x,y]=point(host,actor||from),[X,Y]=point(host,target||to)
  const ranged=opts.support||[6,7].includes(id)||['rain','arrow','rays','wave','heal','shield','spark','fire','ice','mark','tide','vine','bloom','venom','eclipse'].includes(kind)
@@ -297,8 +341,10 @@ export function perform(host,from,to,name,opts={}){
   if(id!=null)cycle(actor,id,reach?(fast?'advance':'both'):'attack',dir,duration)
   const path=(u,v,offset)=>({transform:'translate('+u+'px,'+v+'px)',offset})
   const push=dir*(fast?3:7)
-  actor.animate([path(0,0,0),path(-push,2,.09),path(dx*.8,dy*.8-4,.33),path(dx-push,dy,.44),
-   path(dx+push,dy-2,.54),path(dx+push,dy-2,.62),path(dx*.65,dy*.65-4,.78),path(0,0,1)],
+  if(opts.special)castingLight(host,x,y,Math.min(fast?58:144,Math.max(28,actor.offsetHeight*.88)),kind,color,duration,opts.light)
+  const arc=opts.special?castArc(kind,opts.light?-dir:dir,opts.light?-dx:dx,dy,Math.min(fast?10:32,actor.offsetHeight*.23)):[path(0,0,0),path(-push,2,.09),path(dx*.8,dy*.8-4,.33),path(dx-push,dy,.44),
+   path(dx+push,dy-2,.54),path(dx+push,dy-2,.62),path(dx*.65,dy*.65-4,.78),path(0,0,1)]
+  actor.animate(arc,
    {duration,easing:'linear'}).onfinish=()=>{if(!actor.querySelector('.pose'))from.classList.remove('performing')
     else requestAnimationFrame(()=>from.classList.remove('performing'))}
  }

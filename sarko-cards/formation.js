@@ -26,9 +26,10 @@ const {land,view,who,tag,btn,pic,beast,quizView,box,line}=ui
 const h=g.party[seat],r=h.replay
 const art=(id,rank=1)=>id<8?pic(id,'',rank):beast(id-8,rank)
 const arenaMap=(round,boss)=>land(boss??[4,2,3,9,5,10][round%6])
-if(gameId!==g.seed){chosen=study=-1;scouting=false;seen=0;showing=null;gameId=g.seed;clearTimeout(clock)}
+const key=ui.pass?g.seed+'-'+seat:g.seed
+if(gameId!==key){chosen=study=-1;scouting=false;seen=0;showing=null;gameId=key;clearTimeout(clock)}
 if(g.remaining!=null){g.serverClock=true;g.deadline=Date.now()+g.remaining;delete g.remaining}
-if(!g.deadline)g.deadline=Date.now()+60000
+if(!ui.pass&&!g.deadline)g.deadline=Date.now()+60000
 clearInterval(timer)
 function countdown(){
 let el=view.querySelector('#deployment')
@@ -37,8 +38,8 @@ let sec=Math.max(0,Math.ceil((g.deadline-Date.now())/1000))
 el.textContent=sec+'s';el.style.color=sec<=10?'#ff9670':'#ffda87'
 if(!sec&&!g.serverClock&&tick(g))drawBoard(g,seat,ui)
 }
-if(!g.end)timer=setInterval(countdown,250)
-let head=line(tag('Auto Chess · '+g.round+' / 12')+(g.end?'':'<strong id="deployment">…</strong>'),btn('home',g.end?'Guild Hall':'Leave'))
+if(!g.end&&!ui.pass)timer=setInterval(countdown,250)
+let head=line(tag('Auto Chess · '+g.round+' / 12')+(g.end?'':ui.pass?who(seat)+' · '+h.name:'<strong id="deployment">…</strong>'),btn('home',g.end?'Guild Hall':'Leave'))
 const rank=[...g.party].sort((a,b)=>b.points-a.points)
 const ladder='<div class="ac-ranks">'+rank.map(x=>'<span class="'+(x===h?'mine':'')+'">'+who(x.slot)+' · '+x.points+(x.ready&&!g.end?' ✓':'')+'</span>').join('')+'</div>'
 
@@ -61,10 +62,10 @@ if(prev&&hp&&(prev[0]!==x||prev[1]!==y)&&id<8)cycle(el.querySelector('.sprite'),
 const fieldEl=view.querySelector('.ac-field'),pawns=fieldEl.querySelectorAll('.pawn')
 for(const [a,b,cast,support] of f.shots){
  const actor=r.pieces[a].id
- perform(fieldEl,pawns[a],pawns[b],cast?f.state[a][6]:'Strike',{chess:true,support,hero:actor<8?actor:null})
+ perform(fieldEl,pawns[a],pawns[b],cast?f.state[a][6]:'Strike',{chess:true,special:!!cast,support,hero:actor<8?actor:null})
 }
 for(const [i,row] of f.state.entries())if(row[6]&&!f.shots.some(([a])=>a===i)){
- perform(fieldEl,pawns[i],pawns[i],row[6],{chess:true,hero:r.pieces[i].id<8?r.pieces[i].id:null})
+ perform(fieldEl,pawns[i],pawns[i],row[6],{chess:true,special:true,hero:r.pieces[i].id<8?r.pieces[i].id:null})
 }
 const alive=side=>r.pieces.filter((p,i)=>p.side===side&&f.state[i][2]>0).length
 view.querySelector('.ac-action').textContent='Allies '+alive(0)+' · Rivals '+alive(1)+'  |  '+f.label
@@ -76,7 +77,7 @@ current={g,ui}
 if(r&&seen<r.round){
 seen=r.round;showing=r.round;chosen=study=-1;scouting=false;clearTimeout(clock);window.scrollTo(0,0);paint(0);return
 }
-if(showing)return;queueMicrotask(countdown)
+if(showing)return;if(!ui.pass)queueMicrotask(countdown)
 let recap=r?line('<strong>Round '+r.round+' · '+['Loss','Draw','','Win'][r.points]+' · +'+r.points+' points</strong>',''):''
 if(g.end){
 view.innerHTML=head+box(tag('Final standings')+'<h2>'+rank.filter(x=>x.points===rank[0].points).map(x=>who(x.slot)).join(' & ')+' win!</h2>'+ladder+recap+btn('home','Back to the Guild Hall','gold'));return
@@ -148,7 +149,7 @@ const guide='<details><summary>Forge recipes</summary>'+equipment.slice(0,10).ma
 const stash=view.querySelector('.stash')?.open
 let pay=h.pay?'<p>+'+h.pay.total+' gold · Base 5 + Win '+h.pay.win+' + Interest '+h.pay.interest+' + Streak '+h.pay.streak+'</p>':''
 view.innerHTML='<section class="ac tactics" style="--scene:'+arenaMap(g.round,boss)+'">'+head+'<div class="roundPath">'+path+'</div>'+
- '<div class="ac-columns"><div class="deploy">'+line('<strong>'+next+'</strong>',btn('lock:0',h.ready?'Ready ✓':'Battle','gold',h.ready))+
+ '<div class="ac-columns"><div class="deploy">'+line('<strong>'+next+'</strong>',btn('lock:0',h.ready?'Ready ✓':ui.pass?'Ready':'Battle','gold',h.ready))+
  scout()+'<div class="links">'+active+'</div>'+(tip?'<div role="status" class="rowHint">'+tip+'</div>':'')+row(0,18)+'<div class="benchLine">Bench · '+group.length+'/'+h.level+' fighting</div>'+row(18,23)+
  (u?'<div class="ac-info">'+info+'</div>':'')+'</div>'+
  '<div class="market"><div class="economy"><strong>'+h.gold+' gold</strong>'+btn('acLevel:0',h.level===10?'Max level':'Level ↑ 4','',h.ready||h.gold<4||h.level===10)+
@@ -186,5 +187,12 @@ cmd='swap';i=chosen
 if(!['gear','train','attune','forge'].includes(cmd))chosen=-1
 let action={cmd,i,j,round:g.round}
 if(send)await send('chess',{action})
-else if(order(g,seat,action)){tick(g);drawBoard(g,seat,ui)}
+else if(order(g,seat,action)){
+ tick(g)
+ if(ui.pass&&cmd==='lock'){
+  delete g.deadline
+  if(!g.end)g.seat=g.party.findIndex(p=>!p.cpu&&!p.ready)
+  ui.advance()
+ }else drawBoard(g,seat,ui)
+}
 }
