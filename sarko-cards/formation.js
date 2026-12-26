@@ -25,6 +25,7 @@ export function drawBoard(g,seat,ui){
 const {land,view,who,tag,btn,pic,beast,quizView,box,line}=ui
 const h=g.party[seat],r=h.replay
 const art=(id,rank=1)=>id<8?pic(id,'',rank):beast(id-8,rank)
+const arenaMap=(round,boss)=>land(boss??[4,2,3,9,5,10][round%6])
 if(gameId!==g.seed){chosen=study=-1;scouting=false;seen=0;showing=null;gameId=g.seed;clearTimeout(clock)}
 if(g.remaining!=null){g.serverClock=true;g.deadline=Date.now()+g.remaining;delete g.remaining}
 if(!g.deadline)g.deadline=Date.now()+60000
@@ -45,7 +46,7 @@ function paint(n){
 let f=r.frames[n],other=r.boss!=null?bosses[r.boss]:who(r.rival)
 if(!n)view.innerHTML='<section class="ac replay">'+line(tag('Round '+r.round+' · '+other),btn('closeFight','Skip ▸'))+'<div class="ac-field">'+r.pieces.map(p=>'<div class="pawn team'+p.side+(p.raid?' giant':'')+'">'+art(p.id,p.rank)+'<b></b><meter max="'+p.max+'"></meter><i></i><em></em></div>').join('')+'</div><div class="ac-action"></div></section>'
 if(!n)for(const p of r.pieces)if(p.id<8)prepareMotion(p.id)
-if(!n)view.querySelector('.ac-field').style.setProperty('--scene',land(r.boss??[4,2,3,9,5,10][r.round%6]))
+if(!n)view.querySelector('.ac-field').style.setProperty('--scene',arenaMap(r.round,r.boss))
 view.querySelectorAll('.pawn').forEach((el,i)=>{
 let [x,y,hp,shield,mana,flash,cast]=f.state[i]
 el.style.left=x*100/6+'%';el.style.top=y*100/6+'%';el.style.opacity=hp?1:0
@@ -87,6 +88,7 @@ view.innerHTML=head+box('<div class="outing">'+tag('Life skills · '+h.gold+' go
 }
 
 let u=h.board[chosen],boss=siege(g.round),group=field(h),totals=counts(h)
+for(const unit of group)if(unit.id<8)prepareMotion(unit.id)
 
 let next=boss==null?'Rival · '+who(opponent(g,seat)):'Boss · '+bosses[boss]
 let rival=g.party[opponent(g,seat)]
@@ -142,7 +144,7 @@ const path=Array.from({length:12},(_,i)=>'<span class="'+(i+1===g.round?'now':i+
 const guide='<details><summary>Forge recipes</summary>'+equipment.slice(0,10).map(([name],i)=>'<details><summary>'+name+'</summary>'+equipment.slice(0,10).map(([other],j)=>{const [result,description]=equipment[merge(i,j)];return '<p>+ '+other+' → <b>'+result+'</b><br>'+description+'</p>'}).join('')+'</details>').join('')+'</details>'
 const stash=view.querySelector('.stash')?.open
 let pay=h.pay?'<p>+'+h.pay.total+' gold · Base 5 + Win '+h.pay.win+' + Interest '+h.pay.interest+' + Streak '+h.pay.streak+'</p>':''
-view.innerHTML='<section class="ac tactics">'+head+'<div class="roundPath">'+path+'</div>'+
+view.innerHTML='<section class="ac tactics" style="--scene:'+arenaMap(g.round,boss)+'">'+head+'<div class="roundPath">'+path+'</div>'+
  '<div class="ac-columns"><div class="deploy">'+line('<strong>'+next+'</strong>',btn('lock:0',h.ready?'Ready ✓':'Battle','gold',h.ready))+
  scout()+'<div class="links">'+active+'</div>'+row(0,18)+'<div class="benchLine">Bench · '+group.length+'/'+h.level+' fighting</div>'+row(18,23)+
  (u?'<div class="ac-info">'+info+'</div>':'')+'</div>'+
