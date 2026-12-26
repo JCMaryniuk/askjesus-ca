@@ -997,3 +997,28 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
 .bossTale .foe{width:min(42vw,24svh);height:min(42vw,24svh);margin-bottom:24px}
 .bossTale h2{position:absolute;bottom:4px;text-align:center;margin:0;font-size:clamp(19px,5vw,28px);text-shadow:0 2px 3px #000}
 .taleButton{display:block;margin:4px auto;min-height:34px;padding:4px 12px;font-size:14px}
+
+/* Region lighting is masked to the painted atlas. The silhouette stays intact. */
+.vault{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--ink);stroke:var(--edge);stroke-width:.55;opacity:.78;filter:drop-shadow(0 2px 4px #03070b)}
+.vault.cavern,.vault.hollow{background:linear-gradient(#02091cba,transparent 55%,#020716ad)}
+.vault.tide{background:repeating-linear-gradient(115deg,#96fff919 0%,transparent 7%,transparent 17%),linear-gradient(transparent,#025a8294)}
+.vault.canopy,.vault.briar{background:radial-gradient(ellipse,transparent 30%,#063723b0)}
+.vault.cinder,.vault.canyon{background:linear-gradient(transparent 65%,#ff48054f)}
+.foe.sprite.attired{position:relative;isolation:isolate}
+.attired:after{content:"";position:absolute;inset:0;mask:var(--sheet) var(--x) var(--y)/400% 300% no-repeat;background:linear-gradient(145deg,var(--edge) 5%,transparent 46%,var(--ink) 85%);opacity:.72;pointer-events:none}
+.attired.frost:after,.attired.cavern:after{background:repeating-linear-gradient(118deg,transparent 0 12%,#fff4 13%,transparent 16%),linear-gradient(150deg,var(--edge),transparent 52%,var(--ink))}
+.attired.canopy:after,.attired.briar:after{background:repeating-linear-gradient(65deg,transparent 0 9%,#0a37185e 10% 13%,transparent 14% 21%),linear-gradient(140deg,var(--edge),transparent 51%,var(--ink))}
+.attired .crest{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;fill:var(--ink);stroke:var(--edge);stroke-width:1.3;filter:drop-shadow(0 0 2px var(--edge))}
+.biomeList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:10px;margin:12px 0}
+.biomeList section{position:relative;background-size:cover;background-position:center;overflow:hidden;border:1px solid #c8a46566;border-radius:12px;padding:20px 5px 10px}
+.biomeList h3{position:relative;text-align:center;color:#ffebbc;text-shadow:0 1px 4px black;margin:4px 0 8px}
+.biomeList section>div{position:relative;display:flex;justify-content:space-around;align-items:start;text-align:center}
+.biomeList section>div>div{width:20%}
+.biomeList .foe.sprite{width:100%;margin:0}
+.biomeList small{display:block;font:600 11px/1.17 system-ui;color:white;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+ .field .crest{animation:crestGlow 2.6s ease-in-out infinite alternate}
+ @keyframes crestGlow{from{opacity:.62}to{opacity:1;filter:drop-shadow(0 0 4px var(--edge))}}
+}
+.itemFlight{position:fixed;z-index:9999;width:46px;height:46px;margin:-23px;display:grid;place-items:center;border-radius:50%;background:#0b1929eb;border:2px solid currentColor;box-shadow:0 0 16px currentColor;pointer-events:none}
+.itemFlight .sigil,.itemFlight .relic{width:36px;height:36px;margin:0;object-fit:contain}

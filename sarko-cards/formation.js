@@ -1,4 +1,4 @@
-import {cycle,perform,prepareMotion} from './effects.js'
+import {itemMotion,cycle,perform,prepareMotion} from './effects.js'
 import {squad} from './arena.js'
 import {heroes,bosses} from './game.js'
 import {siege,order,tick,training,opponent} from './chess.js'
@@ -194,6 +194,8 @@ if(chosen===-1||chosen===i){chosen=chosen===i||!h.board[i]?-1:i;drawBoard(g,seat
 cmd='swap';i=chosen
 }
 if(!['tactic','gear','train','attune','forge'].includes(cmd))chosen=-1
+const unit=cmd==='gear'&&j>=0?h.board[i]:null
+const prior=unit?.items?.slice()||[]
 let action={cmd,i,j,round:g.round,trace}
 if(send)await send('chess',{action})
 else if(order(g,seat,action)){
@@ -203,6 +205,12 @@ else if(order(g,seat,action)){
   if(!g.end)g.seat=g.party.findIndex(p=>!p.cpu&&!p.ready)
   ui.advance()
  }else {ui.save();drawBoard(g,seat,ui)}
+}
+if(unit&&current?.g.round===action.round){
+ const ids=current.g.party[seat].board[i]?.items||[]
+ const found=ids.find(id=>!prior.includes(id))
+ const target=ui.view.querySelector('[data-do="place:'+i+'"]')
+ if(found!=null&&target)itemMotion(target,target,emblem(found),found)
 }
 }
 

@@ -188,7 +188,7 @@ if(fill&&mode!=='Duel'&&mode!=='Learn'){
 ids=ids.slice()
 while(ids.length<4)ids.push([...ids.map(id=>heroes[id][5]),0,1,2,3,4,5,6,7].find(id=>!ids.includes(id)))
 }
-let s={legacy,gearRules:!legacy,mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,active:loadout[slot]??0,cpu:slot>=humanSeats,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
+let s={biomes:!legacy,legacy,gearRules:!legacy,mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,active:loadout[slot]??0,cpu:slot>=humanSeats,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
 if(mode==='Auto Chess'){tournament(s);return s}
 for(let h of s.party)h.hand=mode==='Learn'?[h.id,10,18]:[draw(s,h),draw(s,h)]
 if(mode==='Campaign')s.story={difficulty,route:[],boons:[]}
@@ -272,10 +272,15 @@ export const dungeons=[
  ['Ashen Pass','Fire',[14,15,29,22]],
  ['First Light Trials','Light',[27,28,30,31,16]],
  ['King’s Canyon','Fire',[29,34,35,15]],
- ['Hidden Garden','Shadow',[31,30,32,33]]
+ ['Hidden Garden','Shadow',[31,30,32,33]],
+ ['Frostveil Ridge','Snow',[13,19,21,23,15]],
+ ['Echoing Cavern','Earth',[17,20,22,34,28]],
+ ['Ruined Sanctuary','Light',[27,28,30,22,35]]
 ]
+export const survivalCycle=[0,1,2,3,4,5,9,10,11]
 function dungeonPack(s){
- const index=s.story?[[6,6,8,3][s.kills],0,null,7][s.w-1]:(s.w-1-Math.floor(s.w/5))%6
+ const step=s.w-1-Math.floor(s.w/5)
+ const index=s.story?[[6,6,8,3][s.kills],0,null,7][s.w-1]:s.biomes?survivalCycle[step%survivalCycle.length]:step%6
  const [name,land,pool]=dungeons[index]
  s.dungeon={name,land}
  const ids=shuffled(s,'pack'+s.w+'-'+s.kills,pool.length).map(i=>pool[i])

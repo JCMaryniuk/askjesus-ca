@@ -28,6 +28,16 @@ function play(key){
 }
 // Motion language shared by the party, enemy turns, companions and chess.
 const themes=[
+ [/miraculous heal|mentor’s aid|sanctuary/i,'wings','#9affdc','heal'],
+ [/iron refuge|shelter|banner guard|silver ward|crystal ward/i,'ward','#74ddff','ward'],
+ [/sun spear|light bolt|guiding light/i,'spiral','#ffdd6d','stars'],
+ [/rock toss|stone burst|rock guard|stone jab/i,'boulder','#e2b27a','quake'],
+ [/earthsplitter|quaking fist|tempered blow|quaking slam/i,'hammer','#ffad58','quake'],
+ [/dragon breath|cinder breath|garden breath/i,'breath','#ff722b','fire'],
+ [/tempest burst|thunderstrike|shock wave/i,'bolt','#aaafff','stars'],
+ [/hollow dive|shadow dive|^dive$|wing rake/i,'dive','#b9baff','bow'],
+ [/raking swipe|hooking claw|claw sweep|maul|crosscut|^rake$/i,'claw','#ff9970','blade'],
+ [/dawn roar|radiant ward|beacon|glow bloom/i,'nova','#ffe197','stars'],
  [/starfall|arrow rain/i,'rain','#fbcaff','stars'],
  [/radiant mark/i,'mark','#ffcf69','stars'],
  [/eclipse|corruption|shadow|hollow|dusk/i,'eclipse','#cd93ff','roar'],
@@ -55,6 +65,81 @@ const point=(host,element)=>{
  return [b.left-a.left+b.width/2,b.top-a.top+b.height*.42]
 }
 const tau=2*Math.PI
+// Shape and motion are tied to the named move, independent of damage resolution.
+function ornament(c,kind,q,r,ink,line,star){
+ const grow=Math.min(1,q*4)
+ c.save()
+ if(kind==='boulder'||kind==='hammer'){
+  for(let i=0;i<9;i++){
+   const u=(i-4)*r*.31*q,v=r*(q*q*3-q*(2.8+i%3*.6))
+   c.save();c.translate(u,v);c.rotate(q*(i-4));c.scale(r*.11,r*.11)
+   c.fillStyle=i%2?'#53362b':'#ab7754';line([[-1,0],[-.5,-1],[1,-.4],[.6,1],[-.8,.8],[-1,0]],.18,ink);c.fill();c.restore()
+  }
+ }else if(kind==='wings'){
+  for(const sign of [-1,1])for(let i=0;i<5;i++){
+   c.save();c.scale(sign,1);c.translate(0,r*(.32-q*.58));c.rotate(.22*i-.22*grow)
+   const length=r*grow*(1.06-i*.1)
+   c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(length*.2,-length*.6,length,-length*.7)
+   c.quadraticCurveTo(length*.65,-length*.17,0,0)
+   c.fillStyle=i%2?'#ffffe6':'#8cffe7';c.fill();c.restore()
+  }
+ }else if(kind==='ward'){
+  for(let i=0;i<7;i++){
+   const u=i?r*.51*Math.cos(i*tau/6+q*.4):0,v=i?r*.51*Math.sin(i*tau/6+q*.4):0
+   const pts=Array.from({length:7},(_,j)=>[u+grow*r*.29*Math.sin(j*tau/6),v+grow*r*.29*Math.cos(j*tau/6)])
+   line(pts,1.8);c.fillStyle=ink+'38';c.fill()
+  }
+ }else if(kind==='claw'||kind==='dive'){
+  c.rotate(-.5)
+  for(let i=-1;i<=1;i++){
+   const u=r*i*.29,v=r*(1.8*Math.max(0,grow-Math.abs(i)*.14)-1)
+   c.beginPath();c.moveTo(u,-r);c.quadraticCurveTo(u-r*.3,0,u,v);c.quadraticCurveTo(u-r*.1,0,u,-r)
+   c.fillStyle=i?ink:'white';c.fill()
+  }
+ }else if(kind==='bolt'){
+  for(let i=-1;i<=1;i++){
+   const path=[[i*r*.32,0]]
+   for(let j=1;j<=8;j++)path.push([r*(i*(.28+j*.065)+.15*Math.sin(j*23+i+Math.floor(q*10))),-j*r*.33])
+   line(path,i?2:6,ink);line(path,i?1:2,'white')
+  }
+ }else if(kind==='spiral'||kind==='nova'){
+  for(let i=0;i<6;i++){
+   const path=[]
+   for(let j=0;j<15;j++){
+    const a=i*tau/6+q*3+j*.09,l=r*grow*j/14
+    path.push([l*Math.cos(a),l*Math.sin(a)])
+   }
+   line(path,2);star(...path.at(-1),r*.14)
+  }
+ }else if(kind==='breath'){
+  for(let i=0;i<7;i++){
+   const rad=r*(.16+(i%3)*.06)*(1-q)
+   c.beginPath();c.arc(r*Math.sin(i*2.4+q)*.66,r*(.4-1.6*q+i*.055),rad,0,tau)
+   c.fillStyle=i%2?'#ff7436':'#ffe67b';c.fill()
+  }
+ }
+ c.restore()
+}
+function projectile(c,kind,x,y,X,Y,p,r,line,star){
+ if(kind==='boulder'){
+  c.save();c.translate(x+p*(X-x),y+p*(Y-y)-4*p*(1-p)*r*.84);c.rotate(p*5);c.scale(r*.31,r*.31)
+  c.fillStyle='#785b4a';line([[-1,-.3],[-.42,-1],[.55,-.8],[1,.1],[.4,.94],[-.72,.68],[-1,-.3]],.12,'#ffdb9b');c.fill()
+  c.fillStyle='#c69a73';line([[-1,-.3],[-.42,-1],[.55,-.8],[.12,-.06],[-1,-.3]],.04,'#fff1b9');c.fill()
+  line([[.12,-.06],[.4,.94]],.06,'#47332b');c.restore();return true
+ }
+ if(kind==='breath'||kind==='spiral'){
+  for(let j=-2;j<=2;j++){
+   const path=[]
+   for(let i=0;i<=16;i++){
+    const u=p*i/16
+    path.push([x+u*(X-x),y+u*(Y-y)+r*u*(kind==='breath'?j*.22+Math.sin(i+j+p*11)*.09:.31*Math.sin(u*11+j*1.3))])
+   }
+   line(path,kind==='breath'?7:2,j?'#ffb153':'#fff8dd');star(...path.at(-1),r*.11)
+  }
+  return true
+ }
+ return false
+}
 function effect(host,x,y,X,Y,kind,color,size,flight){
  if(still.matches||!host.isConnected)return
  if(host.querySelectorAll('.spell').length>=8){
@@ -95,7 +180,8 @@ function effect(host,x,y,X,Y,kind,color,size,flight){
   c.globalAlpha=Math.min(1,t*14,(1-t)*3)
   // A short, tapered afterimage follows the projectile. Keep the board clear
   // when several Auto Chess units are casting at the same time.
-  if(p<1&&!host.classList.contains('ac-field')&&kind!=='rain'&&kind!=='rays'){
+  const unique=p<1&&projectile(c,kind,x,y,X,Y,p,r,line,star)
+  if(p<1&&!unique&&!host.classList.contains('ac-field')&&kind!=='rain'&&kind!=='rays'){
    c.save()
    c.shadowBlur=0
    const dx=X-x,dy=Y-y,angle=Math.atan2(dy,dx)
@@ -111,7 +197,7 @@ function effect(host,x,y,X,Y,kind,color,size,flight){
    }
    c.restore()
   }
-  if(p<1&&kind!=='rain'&&kind!=='rays'){
+  if(p<1&&!unique&&kind!=='rain'&&kind!=='rays'){
    const a=x+p*(X-x),b=y+p*(Y-y),z=Math.max(0,p-.38)
    line([[x+z*(X-x),y+z*(Y-y)],[a,b]],5)
    line([[x+z*(X-x),y+z*(Y-y)],[a,b]],1.8,'white')
@@ -149,6 +235,7 @@ function effect(host,x,y,X,Y,kind,color,size,flight){
     }
     c.restore()
    }
+   ornament(c,kind,q,r,color,line,star)
    if(kind==='mark'||kind==='eclipse'){
     c.save();c.rotate(q*1.4)
     c.strokeStyle=color;c.lineWidth=3;c.beginPath();c.arc(0,0,radius*.74,0,tau);c.stroke()
@@ -328,12 +415,16 @@ const strikes=[
 // Cast motion is applied to the full sprite, keeping the weapon rigid.
 function castArc(kind,dir,dx,dy,unit){
  const sweep=['twin','pierce','fang','slash','arrow'].includes(kind)
- const heavy=kind==='crack'
+ const heavy=kind==='crack'||kind==='hammer'
  const rise=['rain','rays','spark','fire','ice','wave','eclipse'].includes(kind)
  const lift=heavy?1.1:sweep?.36:rise?.78:.5
  const reach=dir*unit*(sweep?.52:.23)
  function pose(x,y,deg,offset){
   return {transform:'translate('+x+'px,'+y+'px) rotate('+(dir*deg)+'deg)',offset}
+ }
+ if(kind==='dive'||kind==='claw'||kind==='fang'){
+  const high=kind==='dive'?1.85:kind==='claw'?.68:.28
+  return [pose(0,0,0,0),pose(-reach,unit*.15,-8,.16),pose(dx*.28,dy*.28-high*unit,-14,.34),pose(dx+reach,dy,15,.54),pose(dx*.74,dy*.74-unit*.33,4,.66),pose(0,0,0,1)]
  }
  return [pose(0,0,0,0),pose(-reach,unit*.12,-6,.17),
   pose(dx*.48-reach,dy*.48-unit*lift,-9,.36),
@@ -367,13 +458,13 @@ export function perform(host,from,to,name,opts={}){
  }
  const actor=from.querySelector('.sprite'),target=to.querySelector('.sprite')
  const [x,y]=point(host,actor||from),[X,Y]=point(host,target||to)
- const ranged=opts.support||[6,7].includes(id)||['rain','arrow','rays','wave','heal','shield','spark','fire','ice','mark','tide','vine','bloom','venom','eclipse'].includes(kind)
+ const ranged=opts.support||['bolt','nova','ward','boulder','breath','spiral','wings'].includes(kind)||[6,7].includes(id)||['rain','arrow','rays','wave','heal','shield','spark','fire','ice','mark','tide','vine','bloom','venom','eclipse'].includes(kind)
  const dir=Math.sign(X-x)||(from.classList.contains('team1')?-1:1)
  const distance=Math.hypot(X-x,Y-y)
  const reach=ranged||!distance?0:Math.max(0,Math.min(fast?.38:.78,1-((actor?.offsetHeight||0)*.38+(target?.offsetWidth||0)*.24)/distance))
  const dx=(X-x)*reach,dy=(Y-y)*reach
  const duration=fast?460:900,contact=still.matches?0:duration*.54
- const flight=fast?132:ranged?265:155
+ const flight=fast?132:kind==='boulder'?365:ranged?265:155
  if(!still.matches&&actor){
   from.classList.add('performing')
   if(id!=null)cycle(actor,id,reach?(fast?'advance':'both'):'attack',dir,duration)
@@ -399,9 +490,31 @@ export function perform(host,from,to,name,opts={}){
   if(!host.isConnected)return
   if(sample!=='bow')play(sample)
   if(!opts.support&&!still.matches&&target&&from!==to&&kind!=='heal'&&kind!=='shield'){
-   const force=fast?3:kind==='crack'?10:6
+   const force=fast?3:['crack','hammer','boulder'].includes(kind)?10:6
    target.animate([{translate:'0 0'},{translate:dir*force+'px -3px',offset:.22},{translate:'0 0'}],{duration:240})
   }
   opts.impact?.(color)
  },contact)
+}
+
+// An item travels between the actual unit positions. Inventory swaps use the same
+// icon inside the open gear panel so they remain visible above the modal backdrop.
+export function itemMotion(from,to,markup,id,giving=false){
+ if(!to?.isConnected)return
+ const host=to.closest('dialog')||document.body
+ const a=(from||to).getBoundingClientRect(),b=to.getBoundingClientRect()
+ const token=document.createElement('div')
+ token.className='itemFlight';token.setAttribute('aria-hidden','true');token.innerHTML=markup
+ const weapon=id<8,fruit=id>=8&&id<17
+ const ink=weapon?'#ffd479':fruit?'#affe81':id===19||id>=24?'#73dfff':'#72ffcc'
+ const x=b.left+b.width/2,y=b.top+b.height*.4
+ token.style.cssText='left:'+x+'px;top:'+y+'px;color:'+ink
+ host.append(token)
+ if(still.matches){setTimeout(()=>token.remove(),420);return}
+ const dx=a.left+a.width/2-x,dy=a.top+a.height*.4-y
+ const fly=(u,v,rot,scale,opacity=1)=>({transform:'translate('+u+'px,'+v+'px) rotate('+rot+'deg) scale('+scale+')',opacity})
+ const start=weapon?fly(-35,-26,-85,.42):fly(dx,dy+15,0,.5)
+ token.animate([start,fly(dx*.42,dy*.42-36,weapon?15:fruit?34:-12,1.16),fly(0,0,0,1),fly(0,0,0,1),fly(0,giving?0:-12,0,giving?.35:1.24,0)],{duration:800,easing:'ease-in-out'}).onfinish=()=>token.remove()
+ to.animate([{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 16px '+ink+',inset 0 0 14px '+ink+'88'},{boxShadow:'0 0 0 transparent'}],{duration:580,delay:280})
+ play(giving?'bow':weapon?'blade':id===19||id>=24?'ward':'heal')
 }

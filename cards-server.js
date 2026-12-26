@@ -19,7 +19,7 @@ if(!players.every(p=>p&&[0,1,2,3].includes(p.active??0)&&typeof p.key==='string'
 let ids=players.flatMap(p=>p.ids)
 if(new Set(ids).size!==ids.length)return
 let g=start(ids,'Survival',players.length,seed,0,'Medium',true,players.map(p=>p.active??0),!c.packs)
-g.gearRules=!!c.gearRules
+g.gearRules=!!c.gearRules;g.biomes=!!c.biomes
 g.quizKey=id
 for(let row of history){
 if(!Array.isArray(row)||![5,6].includes(row.length)||!row.slice(0,5).every(Number.isInteger))return
@@ -172,7 +172,7 @@ delete g.questionsBySeat
 }
 if(g?.chess){if(g.deadline)g.remaining=g.deadline-now;g.party[seat].quiz=publicQuiz(g.party[seat].quiz)}
 if(g?.chess)for(let [i,h] of g.party.entries())if(i!==seat){delete h.replay;delete h.shop;delete h.trip;delete h.quiz}
-let checkpoint=r.mode==='Survival'&&r.g&&!r.g.expedition&&!r.g.end&&(r.history?.length||0)<=4096?{gearRules:!!r.g.gearRules,packs:!r.g.legacy,players:r.p.map(x=>({ids:x.ids,active:x.active,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
+let checkpoint=r.mode==='Survival'&&r.g&&!r.g.expedition&&!r.g.end&&(r.history?.length||0)<=4096?{biomes:!!r.g.biomes,gearRules:!!r.g.gearRules,packs:!r.g.legacy,players:r.p.map(x=>({ids:x.ids,active:x.active,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
 res.json({checkpoint,restored:r.restored,id:r.id,difficulty:r.difficulty,token,seat,size:r.size,mode:r.mode,pick:r.pick,rev:r.rev,title:r.title,open:r.open,p:r.p.map(x=>({nickname:x.nickname,choice:x.left?'no':x.choice,preview:x.preview,active:x.active,ids:x.ids,here:recent(x)})),g})
 })
 }

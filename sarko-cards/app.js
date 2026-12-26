@@ -1,11 +1,11 @@
 import {canon,antagonists} from './canon.js'
-import {heroPower,healAmount,weaponAttack,weapons,shieldBonus,cookingBonus,tameNeed,learned,skillLimit,canClimb} from './game.js'
+import {dungeons,survivalCycle,heroPower,healAmount,weaponAttack,weapons,shieldBonus,cookingBonus,tameNeed,learned,skillLimit,canClimb} from './game.js'
 import {lifePanel,progress,resetLife,selectSkill,allowed} from './life-view.js'
 import {skillMove,level,tiers} from './life.js'
 import {newTrip} from './fruit.js'
 import {pages,skillVoices,storyArt,encounters,narrationKey} from './story.js'
 import {showFilm,films} from './trailers.js?v=training44'
-import {perform,prepareMotion,soundEnabled,duck} from './effects.js'
+import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js'
 import {drawBoard,resetBoard,input as formationInput} from './formation.js'
 import {adjacent} from './fruit.js'
 import {continueRun,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,bookScenes,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
@@ -25,6 +25,58 @@ function pic(i,extra='',rank=2){
 // Keep horns, crowns and wings within the uneven hand-painted atlas rows.
 const beastRow=i=>i<12?[0,47.25,95.8][Math.floor(i/4)]:i>=24?[0,49.25,99][Math.floor(i%12/4)]:Math.floor(i%12/4)*50
 const beast=(i,rank=2)=>'<div role="img" aria-label="'+petName(i)+'" class="foe sprite rank'+rank+'" style="--sheet:url(firstlight-'+['guardians','wilds','garden'][Math.floor(i/12)]+'.webp?v=book);--x:'+i%4*100/3+'%;--y:'+beastRow(i)+'%"></div>'
+// The atlas mask follows the exact silhouette, including transparent wing and horn gaps.
+const habitats=[
+ ['canopy','#bafa67','#056957','leaf'],['hollow','#d4a2ff','#552291','moon'],
+ ['quarry','#a0edff','#5852ce','bolt'],['briar','#fbd26e','#427335','thorn'],
+ ['tide','#82faff','#006baf','wave'],['cinder','#ffc45a','#c03214','flame'],
+ ['trial','#fff6bb','#b28a42','star'],['canyon','#ffb079','#9b3522','peak'],
+ ['garden','#ffbcf3','#624597','bloom'],['frost','#e4fdff','#399dd2','ice'],
+ ['cavern','#9affe4','#005268','gem'],['sanctuary','#fff1a3','#9b6a35','arch']
+]
+const crests={
+ leaf:'M0 0Q-13-7 -1-17Q10-6 0 0L0-12Z',
+ moon:'M4-16A8 8 0 1 0 6-3Q-5-6 4-16Z',
+ bolt:'M2-19L-7-7H-1L-4 1L7-11H1Z',
+ thorn:'M0 0L-10-9L-3-7L0-17L3-7L10-9Z',
+ wave:'M-10-2Q-4-18 8-10Q0-10 3-5Q6-2 10-6Q6 3-10-2Z',
+ flame:'M0 0Q-10-3-4-13L-2-7Q2-12 0-19Q13-4 0 0Z',
+ star:'M0-19L2-11L9-9L2-7L0 0L-2-7L-9-9L-2-11Z',
+ peak:'M-11 0L-3-14L1-7L5-12L12 0Z',
+ bloom:'M0 0Q-14-2-9-10L-3-6L0-16L3-6L9-10Q14-2 0 0Z',
+ ice:'M0 0L-5-11L0-19L5-11Z',gem:'M0 0L-6-6L-4-15L1-18L6-12L5-4Z',
+ arch:'M-6 0V-10Q-5-14 0-17Q5-14 6-10V0H3V-10L0-13L-3-10V0Z'
+}
+function habitat(area,id){
+ if(area)return Math.max(0,dungeons.findIndex(row=>row[0]===area.name))
+ return [1,4,10,4,9,2,9,5,2,5,11,7,8][id]??-1
+}
+function regalia(id,zone,rank=2){
+ if(!habitats[zone])return beast(id,rank)
+ const [key,glow,shade,mark]=habitats[zone]
+ const sigil=crests[mark]
+ const ring=[-62,-32,0,32,62].map((a,i)=>'<path d="'+sigil+'" transform="rotate('+a+' 50 54) translate(50 94) scale('+(i===2?.8:.54)+')"/>').join('')
+ return beast(id,rank).replace('foe sprite','foe sprite attired '+key).replace('style="','style="--edge:'+glow+';--ink:'+shade+';').replace('</div>','<svg aria-hidden="true" viewBox="0 0 100 100" class="crest"><path d="M9 62Q50 119 91 62Q50 111 9 62Z"/>'+ring+'</svg></div>')
+}
+function scenery(zone){
+ if(!habitats[zone])return ''
+ const [key,glow,shade,mark]=habitats[zone]
+ const hanging=[0,3,8].includes(zone)
+ let border=''
+ for(let i=0;i<23;i++){
+  const x=4+i*18,depth=8+(i*17+zone*13)%33
+  if(hanging)border+='<path d="M'+x+' -4q-9 12 0 '+depth+'" fill="none" stroke-width="1.4"/>'
+  border+='<path d="'+crests[mark]+'" transform="translate('+x+' '+(hanging?depth-6:0)+') rotate('+(165+i*23%34)+') scale('+(hanging?.8:depth/19)+')"/>'
+ }
+ if([6,11].includes(zone))border='<path fill-rule="evenodd" d="M0 0H400V200H376V48Q200-26 24 48V200H0ZM5 170H18V55H5ZM382 170H395V55H382Z"/>'
+ return '<svg aria-hidden="true" class="vault '+key+'" style="--edge:'+glow+';--ink:'+shade+'" viewBox="0 0 400 200" preserveAspectRatio="none">'+border+'</svg>'
+}
+function dungeonGuide(){
+ return '<details><summary>Dungeon atlas · 9 Survival regions</summary><div class="biomeList">'+survivalCycle.map(zone=>{
+  const [name,land,pool]=dungeons[zone]
+  return '<section style="background-image:linear-gradient(#07111e45,#041122ef),url(firstlight-'+land+'.webp)">'+scenery(zone)+'<h3>'+name+'</h3><div>'+pool.map(id=>'<div>'+regalia(id,zone)+'<small>'+petName(id)+'</small></div>').join('')+'</div></section>'
+ }).join('')+'</div></details>'
+}
 const lightNames=['Dawn Wolf','River King','Stoneheart','Pearl Oracle','Snowguard','Sky Herald','Icewing','Sunmane','Golden Colossus','Suncrest Stag','Dawn Guardian','Crowned Tiger & Dragon','Royal Panther','Silver Wolf','Blossom Stag','Cloudwing','Golden Stalker','Rockwarden','Brighttusk','Honeyclaw','Brightcap','Jewelback','Spirit of Hope','Stonehide','Evergreen Guardian','Wolf of Grace','Radiant Alpha','Faithful Wolf','Golden Sentinel','Garden Dragon','Restored Lion','Silent Watcher','Golden Serpent','Canopy Guardian','Living Stone','Root of Life']
 function lightPet(i){
  const sheet=['guardians','wilds','garden'][Math.floor(i/12)]
@@ -216,7 +268,7 @@ function setup(local){
  (local?btn('local',size===1?'Choose hero':'Choose heroes','gold wide'):'<div class="hallActions">'+btn('open','Open a table','gold')+btn('create','Private room')+'</div>')+'</section>'
 }
 function menu(){
- resetBoard()
+ resetBoard();previousGear=null
  try{sessionStorage.removeItem('chessActive')}catch{}
  const saved=chessSave()
  stopScene();resetLife();if(drawer){drawer='';panel.close()}revealed=0;showingRoll=false;storyKey='';holder=-1;clearTimeout(cpuTimer);loadout={};document.body.style.removeProperty('--place');watchedTurn=0;callout.pause();stopVoice();if(mode==='Learn')mode='Survival';
@@ -303,8 +355,27 @@ return h.hand.map((v,i)=>offering(v)&&h.hand.indexOf(v)!==i?'':render(v,i,h.hand
 function tile(i,j,reward=false,count=1){let c=cards[i],own=g?.party[index]?.id===i;return btn((reward?'prize:':'card:')+j,itemPic(i)+tag(own?'Matched +3':requiredAction(i)||c[1])+'<div>'+c[0]+(offering(i)&&count>1?' ×'+count:'')+'</div><small>'+(own?'Strike +3 for '+heroes[i][0]:detail(i))+'</small>',(i>=8&&i<17?'fruit ':i>=20?'skill ':'')+(card===j&&!reward?'picked':''))}
 let watchedTurn=0
 
-let cpuTimer
+let cpuTimer,previousGear
+function showGearChanges(state){
+ const before=previousGear
+ const slots=state.party.map(h=>[h.weapon,h.offhand,h.guardItem,h.fruit])
+ previousGear={seed:state.seed,slots}
+ if(before?.seed!==state.seed||!before||state.chess)return
+ for(const [seat,gear] of slots.entries()){
+  const id=gear.find((item,j)=>item>=0&&item!==before.slots[seat]?.[j])
+  if(id==null)continue
+  const hero=state.party[seat]
+  requestAnimationFrame(()=>{
+   if(g!==state||page!=='fight')return
+   const row=drawer==='equipment'&&index===seat&&panel.querySelector('[data-worn="'+id+'"]')
+   const target=row||view.querySelector('.field [data-unit="h'+hero.id+'"] .sprite')
+   if(row)row.scrollIntoView({block:'nearest'})
+   if(target)itemMotion(target,target,itemPic(id),id)
+  })
+ }
+}
 function update(newGame){
+showGearChanges(newGame)
 if(drawer==='story'&&currentScene?.boss!=null&&(newGame.end||!newGame.isBoss||newGame.foe?.id!==currentScene.boss||newGame.bossOffer||newGame.quiz)){stopScene();drawer='';panel.close()}
 if(drawer&&drawer!=='story'){drawer='';panel.close()}
 clearTimeout(cpuTimer)
@@ -472,7 +543,7 @@ function ranks(){
 const detail=v=>v===17?'Base heal 2 · +'+(3+cookingBonus(ranks().cooking))+' temporary hearts':cards[v][2]
 function equipment(){
  const h=g.party[index],c=canon[h.id],bag=[...(h.packGear||[]),...h.hand.filter(v=>v<17)]
- const row=(name,v)=>'<p>'+name+' · '+(v>=0?cards[v][0]+'<small>'+detail(v)+'</small>':'Empty')+'</p>'
+ const row=(name,v)=>'<p data-worn="'+v+'">'+name+' · '+(v>=0?cards[v][0]+'<small>'+detail(v)+'</small>':'Empty')+'</p>'
  const swap=(v,slot,name)=>btn('equip:'+(slot*32+v),name)
  drawer='equipment'
  show('<section class="pocketSheet">'+line(tag(h.name+' · Gear'),btn('close','Done'))+
@@ -819,9 +890,10 @@ function skillShowcase(){
   const pet=!hero&&j===3,ally=hero&&!skill.hit
   const name=move.selectedOptions[0].textContent.replace('Pet of the Light · ','')
   const base=hero?id===7?4:id: id-8
+  const zone=hero||pet?-1:habitat(null,base)
   if(hero)prepareMotion(id)
-  stage.innerHTML='<div class="filmSky" style="background-image:'+land(base)+'"></div>'+
-    '<div class="filmActor lead">'+(hero?pic(id):pet?lightPet(id-8):pic(0))+'</div><div class="filmActor foeSide">'+(pet?beast(13):hero?(ally?pic(id===1?0:1):beast(13)):beast(id-8))+'</div>'
+  stage.innerHTML='<div class="filmSky" style="background-image:'+land(base)+'"></div>'+scenery(zone)+
+    '<div class="filmActor lead">'+(hero?pic(id):pet?lightPet(id-8):pic(0))+'</div><div class="filmActor foeSide">'+(pet?beast(13):hero?(ally?pic(id===1?0:1):beast(13)):regalia(id-8,zone))+'</div>'
   $('#castName').textContent=name
   $('#castInfo').textContent=hero?skills[id][j][1]:j===3?lightNames[id-8]+' · Pet of the Light · '+petDetail(id-8):'Enemy move · '+cast[id]
   const from=stage.querySelector(hero||pet?'.lead':'.foeSide'),to=stage.querySelector(hero||pet?'.foeSide':'.lead')
@@ -842,7 +914,7 @@ function skillShowcase(){
  who.onchange=change;move.onchange=preview;change()
 }
 
-function library(){show(line(tag('Field guide • 8 heroes / 36 foes / 26 items & abilities'),btn('close','Close ×'))+btn('showcase','▶ Skill showcase','gold')+'<details><summary>Pets of the Light · 36</summary><div class="grid">'+lightNames.map((n,i)=>'<div>'+lightPet(i)+'<b>'+n+'</b><small>From '+petName(i)+'</small></div>').join('')+'</div></details><h2>Hero canon</h2><div class="grid">' +heroes.map((h,i)=>btn('inspect:'+i,face(i)+h[0]+'<small>'+h[6]+'</small>','card')).join('')+'</div><h2>Enemies</h2><p>Malachar · ' +antagonists.Malachar+' '+antagonists.Rex+'</p><div class="grid">'+bosses.concat(monsters).map((n,i)=>'<div>'+beast(i)+'<b>'+n+'</b>'+petSkill(i)+'<small>'+petPower(i,1).name+' · '+petDetail(i)+'</small></div>').join('')+'</div><h2>Items, equipment and abilities</h2>'+cards.map((c,i)=>'<p>'+itemPic(i)+' <b>'+c[0]+'</b> • '+c[1]+'<br>'+c[2]+'</p>').join(''))}
+function library(){show(line(tag('Field guide • 8 heroes / 36 foes / 26 items & abilities'),btn('close','Close ×'))+btn('showcase','▶ Skill showcase','gold')+dungeonGuide()+'<details><summary>Pets of the Light · 36</summary><div class="grid">'+lightNames.map((n,i)=>'<div>'+lightPet(i)+'<b>'+n+'</b><small>From '+petName(i)+'</small></div>').join('')+'</div></details><h2>Hero canon</h2><div class="grid">' +heroes.map((h,i)=>btn('inspect:'+i,face(i)+h[0]+'<small>'+h[6]+'</small>','card')).join('')+'</div><h2>Enemies</h2><p>Malachar · ' +antagonists.Malachar+' '+antagonists.Rex+'</p><div class="grid">'+bosses.concat(monsters).map((n,i)=>'<div>'+beast(i)+'<b>'+n+'</b>'+petSkill(i)+'<small>'+petPower(i,1).name+' · '+petDetail(i)+'</small></div>').join('')+'</div><h2>Items, equipment and abilities</h2>'+cards.map((c,i)=>'<p>'+itemPic(i)+' <b>'+c[0]+'</b> • '+c[1]+'<br>'+c[2]+'</p>').join(''))}
 document.addEventListener('change',e=>{if(e.target.id==='players'){size=+e.target.value;menu()}if(e.target.id==='pick')pick=+e.target.value;if(e.target.id==='ally')ally=+e.target.value;if(e.target.id==='united')united=e.target.checked})
 document.addEventListener('click',async e=>{
 let el=e.target.closest('[data-do]');if(!el||busy&&!(page==='pick'&&['go','ability'].includes(el.dataset.do.split(':')[0])))return
@@ -994,10 +1066,11 @@ if(join&&/^[0-9a-f]{8}$/i.test(join)){$('#invite').open=true;$('#code').value=jo
 }
 
 function arena(h,e,mine,seat){
+ const zone=g.duel||g.mode==='Learn'?-1:habitat(g.dungeon,e.id)
  const ready=legal(g)
  function unit(x,foe){
   const hero=x.slot!=null,selected=!foe&&x===h
-  const art=hero?pic(x.id):beast(x.id)
+  const art=hero?pic(x.id):regalia(x.id,zone)
   const health=x.hp?'♥ '+x.hp+'/'+x.max+(x.shield?' ⛨'+x.shield:'')+(x.bonus?' +'+x.bonus:''):'KO'
   const content=art+(hero&&x.pet?'<div class="companion" data-pet="'+x.id+'">'+lightPet(x.pet.id)+'</div>':'')+'<b>'+x.name+'</b><span>'+health+'</span><div class="bar"><div style="width:'+100*x.hp/x.max+'%"></div></div>'
   const cls='unit '+(x.hp&&x.hp*4<=x.max?'critical ':'')+(selected?'acting ':'')+(!x.hp?'down ':'')+(foe?'opponent':'')
@@ -1012,9 +1085,9 @@ function arena(h,e,mine,seat){
  const threat=g.duel?'duel':e.open?'opening':risk?'danger':''
  const status=(e.scale>1?e.scale+'× HP · ':'')+(e.mark?'Marked · ':'')+(e.open?'Opening +3 · ':e.braced?'Braced · ':'')
  return '<section class="arena"><div class="turn" role="status">'+(g.dungeon?g.dungeon.name+' · ':'')+(mine?'Your turn · '+seat:seat+'’s turn')+'</div>'+
- '<div class="field '+(g.duel||g.mode==='Learn'?'Light':g.dungeon?.name==='Hidden Jungle'?'Earth jungle':g.dungeon?.land||realm(e.id))+'"><div class="glints" aria-hidden="true">'+Array.from({length:18},(_,k)=>'<i style="left:'+(k*37%99)+'%;top:'+(k*17%94)+'%;animation-duration:'+(3+k%5*.72)+'s;animation-delay:-'+k*.47+'s"></i>').join('')+'</div><div class="team '+(party.length>4?'large':'')+'">'+party.map(x=>unit(x,false)).join('')+'</div>'+
+ '<div class="field '+(g.duel||g.mode==='Learn'?'Light':g.dungeon?.name==='Hidden Jungle'?'Earth jungle':g.dungeon?.land||realm(e.id))+'">'+scenery(zone)+'<div class="glints" aria-hidden="true">'+Array.from({length:18},(_,k)=>'<i style="left:'+(k*37%99)+'%;top:'+(k*17%94)+'%;animation-duration:'+(3+k%5*.72)+'s;animation-delay:-'+k*.47+'s"></i>').join('')+'</div><div class="team '+(party.length>4?'large':'')+'">'+party.map(x=>unit(x,false)).join('')+'</div>'+
  '<div class="rival">'+unit(e,true)+'<small class="threat '+threat+'">'+(risk?'⚠ ':'')+status+incoming+'</small></div></div>'+
- (g.flank?.length?'<div class="targetRow" aria-label="Choose a target">'+[e,...g.flank].sort((a,b)=>a.place-b.place).map(x=>btn('target:'+x.id,beast(x.id)+'<span><b>'+x.name+'</b><small>'+(x===e?'✓ ':'')+'♥ '+x.hp+' · Hit '+x.power+'</small></span>',x===e?'aimed':'',!mine||x===e)).join('')+'</div>':'')+
+ (g.flank?.length?'<div class="targetRow" aria-label="Choose a target">'+[e,...g.flank].sort((a,b)=>a.place-b.place).map(x=>btn('target:'+x.id,regalia(x.id,zone)+'<span><b>'+x.name+'</b><small>'+(x===e?'✓ ':'')+'♥ '+x.hp+' · Hit '+x.power+'</small></span>',x===e?'aimed':'',!mine||x===e)).join('')+'</div>':'')+
  '<div class="ticker" aria-live="polite">'+(g.last?g.last.name+' · '+g.last.action+' · '+g.last.frames.map(f=>f.dest.name+' '+f.amount).join(' / '):'The golden ring shows whose turn it is.')+'</div></section>'+
  (!mine&&!g.duel?btn('cheer','✦ Cheer for '+h.name,'cheer'):'')
 }
@@ -1043,13 +1116,21 @@ function animateTurn(x){
   if(!field.isConnected)return
   const from=f.source.pet?field.querySelector('[data-pet="'+x.actor+'"]'):find(f.source),to=find(f.dest)
   if(!from||!to)return
+  if(x.supply){
+   itemMotion(from.querySelector('.sprite')||from,to.querySelector('.sprite')||to,itemPic(x.used),x.used,x.action==='Give')
+   if(x.action==='Give'){
+    const note=document.createElement('strong')
+    note.className='impactText';note.textContent='Received '+cards[x.used][0];to.append(note)
+    setTimeout(()=>note.remove(),1100);return
+   }
+  }
   const healed=f.after>f.dest.hp,shield=f.fx==='heal'&&f.amount.includes('shield')
   const name=x.skill&&f.source.hero?x.action:f.fx==='heal'?(healed?'Heal':shield?'Shield':f.label):f.fx==='evade'?'Wind veil':f.label
   const blocked=f.fx==='enemy'&&f.after===f.dest.hp
   const bar=to.querySelector('.bar'),before=100*f.dest.hp/f.dest.max,after=100*f.after/f.dest.max
   if(bar&&!reduced.matches&&before!==after)bar.firstElementChild.style.width=before+'%'
   perform(field,from,to,f.fx==='Strike'&&!x.skill?'Strike':name,{
-   special:x.skill&&f.source.hero||f.source.pet||f.fx==='enemy',light:!!f.source.pet,hero:f.source.hero?f.source.id:null,support:f.fx==='heal',healed,shield:shield||blocked,blockSelf:x.action==='Guard'&&f.source.hero,
+   special:!x.supply&&(x.skill&&f.source.hero||f.source.pet||f.fx==='enemy'),light:!!f.source.pet,hero:f.source.hero?f.source.id:null,support:f.fx==='heal',healed,shield:shield||blocked,blockSelf:x.action==='Guard'&&f.source.hero,
    impact(color){
     if(bar&&before!==after){
      bar.firstElementChild.style.width=after+'%'
