@@ -484,6 +484,10 @@ result.frames.push({source:actorInfo(h),dest:{...actorInfo(x),hp},after:x.hp,fx:
 if(effects.length)add(h.name+' → '+x.name+' · '+effects.join(' · '))
 else if(skill&&x===ally&&power(h.id,link,wasMarked,h.active).hp)add(x.name+' · Health full')
 }
+// A capped heal or shield still needs a visible cast on its intended recipient.
+if(skill&&!hit&&!result.frames.some(f=>f.dest.hero&&f.dest.id===ally.id)){
+ result.frames.push({source:actorInfo(h),dest:actorInfo(ally),after:ally.hp,fx:"heal",label:result.action,amount:result.action})
+}
 if(e.mark&&(!wasMarked||c===21))add(h.name+' marked '+e.name)
 if(wasMarked&&!e.mark)add(h.name+' used the mark · +3 damage')
 if(skill&&wasMarked&&!e.mark)h.plans+=2
