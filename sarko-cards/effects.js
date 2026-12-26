@@ -26,28 +26,38 @@ function play(key){
  const src=ctx.createBufferSource()
  src.buffer=bank.get(key);src.connect(mix);src.start()
 }
+// Motion language shared by the party, enemy turns, companions and chess.
 const themes=[
- [/starfall|arrow rain/i,'rain','#f7d2ff','stars'],
- [/heal|medicine|aid|remedy|spring|sanctuary|honey|bloom|embrace|rally/i,'heal','#6affbf','heal'],
- [/twin|bite|fang|claw|ambush|hunt|hidden|slash/i,'twin','#ffb383','blade'],
- [/guiding|beacon|mark|light bolt|song|silver/i,'rays','#fff09c','stars'],
- [/earth|quake|mountain|smash|tempered|resolute|stone charge/i,'crack','#ffb353','quake'],
- [/arrow|spear|precision|dive/i,'arrow','#ffe39a','bow'],
- [/fire|inferno|flame|burn|ember/i,'fire','#ff8543','fire'],
- [/roar|howl|call|echo|eclipse/i,'wave','#f9aeff','roar'],
- [/shelter|watch|firm|refuge|formation|guard|wall|veil|armor|heart|shield|ward/i,'shield','#94e8ff','ward'],
- [/thunder|storm|spark|bolt/i,'spark','#b3abff','stars'],
- [/water|rush|river|ice|frost/i,'wave','#73deff','heal']
+ [/starfall|arrow rain/i,'rain','#fbcaff','stars'],
+ [/radiant mark/i,'mark','#ffcf69','stars'],
+ [/eclipse|corruption|shadow|hollow|dusk/i,'eclipse','#cd93ff','roar'],
+ [/viper|serpent|venom|coil/i,'venom','#c4ff65','fire'],
+ [/vine|root|tangle|thorn|briar|branch|sap/i,'vine','#98ef85','ward'],
+ [/spore|glow bloom|bloom of/i,'bloom','#ffda84','heal'],
+ [/ice |frost|whiteout|crystal|shard/i,'ice','#97eeff','stars'],
+ [/forge fire|inferno|flame|burn|ember|molten|cinder|fire|breath/i,'fire','#ff8647','fire'],
+ [/thunder|storm|spark|tempest|shock/i,'spark','#b6abff','stars'],
+ [/guiding|beacon|light bolt|song|dawn lance|radiant ward/i,'rays','#fff09c','stars'],
+ [/water|river|reef|tidal|undertow|crashing wave|splash/i,'tide','#6ceaff','heal'],
+ [/shelter|watch|firm|refuge|formation|guard|wall|veil|armor|heart|shield|ward|rampart|covenant|oath/i,'shield','#9bdcff','ward'],
+ [/heal|medicine|aid|remedy|sanctuary|honey|embrace|rally/i,'heal','#6affbf','heal'],
+ [/roar|howl|call|echo|wailing/i,'wave','#ffbdea','roar'],
+ [/earth|quake|quaking|mountain|smash|tempered|resolute|stone|rock|slam|fist|fault|bash/i,'crack','#ffb353','quake'],
+ [/arrow|precision|dive/i,'arrow','#ffe39a','bow'],
+ [/spear|lance|jab|stab|drive|tusk|gore|lunge|charge|peck|beak/i,'pierce','#ffe097','blade'],
+ [/bite|fang|snap|nip|maul|hunt/i,'fang','#ff9e84','blade'],
+ [/twin|claw|ambush|hidden|slash|rake|raking|sweep|scratch|crosscut|hook|pounce|rush/i,'twin','#ffbf87','blade'],
+ [/strike|guard|dodge|tame/i,'slash','#ffe0a2','blade']
 ]
-const findTheme=name=>themes.find(([r])=>r.test(name))||[null,'slash','#ffe0a2','blade']
+export const findTheme=name=>themes.find(([r])=>r.test(name))||[null,'slash','#ffe0a2','blade']
 const point=(host,element)=>{
  const a=host.getBoundingClientRect(),b=element.getBoundingClientRect()
  return [b.left-a.left+b.width/2,b.top-a.top+b.height*.42]
 }
 const tau=2*Math.PI
 function effect(host,x,y,X,Y,kind,color,size,flight){
- if(still.matches||!host.isConnected||host.querySelectorAll('.spell').length>=5)return
- const el=document.createElement('canvas'),d=Math.min(devicePixelRatio||1,2)
+ if(still.matches||!host.isConnected||host.querySelectorAll('.spell').length>=8)return
+ const el=document.createElement('canvas'),d=Math.min(devicePixelRatio||1,host.classList.contains('ac-field')?1:2)
  el.className='spell';el.setAttribute('aria-hidden','true')
  const w=host.clientWidth,h=host.clientHeight
  el.width=w*d;el.height=h*d
@@ -92,6 +102,51 @@ function effect(host,x,y,X,Y,kind,color,size,flight){
    }
   }
   if(q>0){
+   const grow=Math.min(1,q*4),radius=r*(.34+.55*grow)
+   if(kind==='mark'||kind==='eclipse'){
+    c.save();c.rotate(q*1.4)
+    c.strokeStyle=color;c.lineWidth=3;c.beginPath();c.arc(0,0,radius*.74,0,tau);c.stroke()
+    if(kind==='eclipse'){c.fillStyle='#200d3bcc';c.fill();c.fillStyle='#ffe3ff';star(radius*.74,0,9)}
+    else for(let i=0;i<4;i++){c.rotate(tau/4);line([[0,-radius],[0,-radius*.45]],4,'white')}
+    c.restore()
+   }
+   if(kind==='fang'){
+    for(const sign of [-1,1])for(let i=-2;i<=2;i++){
+     const a=i*r*.23,b=sign*r*(1.1-.68*grow)
+     c.fillStyle=i%2?'#fff9df':color
+     line([[a-r*.085,b],[a+r*.085,b],[a+r*.03,b-sign*r*(i%2?.55:.32)],[a-r*.085,b]],1)
+     c.fill()
+    }
+   }
+   if(kind==='vine'||kind==='venom'){
+    for(const side of [-1,1]){
+     const pts=[]
+     for(let j=0;j<=grow*28;j++){
+      const a=side*r*(.36+.22*Math.sin(.45*j+q*3)),b=r*(.72-j*.055)
+      pts.push([a,b])
+      if(j%5===0)line([[a,b],[a+side*r*.17,b-r*.13],[a,b-r*.055]],2)
+     }
+     line(pts,4)
+    }
+   }
+   if(kind==='ice'||kind==='fire'){
+    for(let i=-3;i<=3;i++){
+     const u=i*r*.21,v=r*.61,z=r*(1.5-Math.abs(i)*.22)*grow
+     const drift=kind==='ice'?i*r*.1:r*.15*Math.sin(i+q*14)
+     c.fillStyle=kind==='ice'?'#a8f4ff99':'#ff713fbb'
+     line([[u-r*.13,v],[u-r*.1,v-z*.55],[u+drift,v-z],[u+r*.15,v],[u-r*.13,v]],2)
+     c.fill();line([[u,v],[u+drift*.7,v-z*.77]],1.4,'white')
+    }
+   }
+   if(kind==='tide'||kind==='bloom'){
+    for(let i=0;i<8;i++){
+     c.save();c.rotate(i*tau/8+q)
+     c.beginPath();c.strokeStyle=color;c.lineWidth=2
+     c.ellipse(0,-radius*.65,radius*.18,radius*.56,kind==='tide'?.68:0,0,tau)
+     c.fillStyle=color+'55';c.fill();c.stroke();c.restore()
+    }
+   }
+
    if(kind==='pierce'){
     c.save();c.rotate(Math.atan2(Y-y,X-x))
     for(const j of [-1,0,1])line([[-r,j*r*.19],[r*.65,0]],j?2:5,j?color:'white')
@@ -145,28 +200,28 @@ function effect(host,x,y,X,Y,kind,color,size,flight){
 // weapon tips that extend beyond a nominal 200-unit tile. Never stretch a
 // pose to fit its bounds, even when mirrored on a narrow board.
 const attackEdges=[
- [0,200,390,620,800],[0,200,390,617,800],
- [0,193,388,612,800],[0,200,390,600,800],
- [0,193,378,608,800],[0,189,371,607,800],
- [0,200,400,600,800],[0,200,390,606,800]
+ [0,191,390,620,800],[0,190,390,612,800],
+ [0,194,389,603,800],[0,188,384,606,800],
+ [0,191,388,608,800],[0,196,396,605,800],
+ [0,200,390,600,800],[0,196,396,625,800]
 ]
 export function poseBox(id,frame){
  if(id===3&&frame===5)return {lift:true}
  const col=frame%4,attack=frame>=4
  const edges=attack?attackEdges[id]:[0,200,400,600,800]
- const left=id===0&&frame===7?610:edges[col],right=edges[col+1]
- const split=id===4&&col===1?193:200
+ const left=frame===7&&(id===0||id===7)?610:id===5&&frame===6?384:edges[col],right=edges[col+1]
+ const split=col===1&&(id===4||id===0)?193:200
  const top=attack?split:0,bottom=attack?400:split
  // The spear thrust extends behind Amaya. Recenter the whole pose.
  const origin=col*200-(id===5&&frame===6?10:0)
- return {left,top,w:right-left,h:bottom-top,x:left-origin+25,y:top-(attack?200:0)+(id===4&&frame===5?7:0)}
+ return {left,top,w:right-left,h:bottom-top,x:left-origin+25,y:top-(attack?200:0)+(frame===5&&(id===0||id===4)?7:0)}
 }
 const sheets=new Map()
 export function prepareMotion(id){
  if(id==null||still.matches)return
  for(const key of id===3?[3,'lift']:[id]){
   if(sheets.has(key))continue
-  const img=new Image();img.src='stride-'+key+'.webp';sheets.set(key,img)
+  const img=new Image();img.src='stride-'+key+'.webp?v=book';sheets.set(key,img)
  }
 }
 const sequences={
@@ -207,6 +262,12 @@ export function cycle(actor,id,mode,dir=1,duration=mode==='both'?900:460){
     // Sarko's sword passes over the next pose's cape in the same column.
     if(id===0&&frame===6)ctx.clearRect(235,90,15,110)
     if(id===0&&frame===7)ctx.clearRect(0,0,45,90)
+    // Amaya's spearhead extends over the adjacent tail. Hailey's
+    // arrow crosses the next cell above her cape.
+    if(id===5&&frame===5)ctx.clearRect(208,60,42,140)
+    if(id===5&&frame===6)ctx.clearRect(0,0,35,60)
+    if(id===7&&frame===6)ctx.clearRect(232,87,18,113)
+    if(id===7&&frame===7)ctx.clearRect(0,0,50,87)
    }
   }
   requestAnimationFrame(step)
@@ -224,7 +285,7 @@ export function perform(host,from,to,name,opts={}){
  const [kind,color,sample]=strikes[id]&&/^(attack|strike|basic attack)$/i.test(name)?strikes[id]:findTheme(name).slice(1)
  const actor=from.querySelector('.sprite'),target=to.querySelector('.sprite')
  const [x,y]=point(host,actor||from),[X,Y]=point(host,target||to)
- const ranged=[6,7].includes(id)||['rain','arrow','rays','wave','heal','shield','spark','fire'].includes(kind)
+ const ranged=opts.support||[6,7].includes(id)||['rain','arrow','rays','wave','heal','shield','spark','fire','ice','mark','tide','vine','bloom','venom','eclipse'].includes(kind)
  const dir=Math.sign(X-x)||(from.classList.contains('team1')?-1:1)
  const distance=Math.hypot(X-x,Y-y)
  const reach=ranged||!distance?0:Math.max(0,Math.min(fast?.38:.78,1-((actor?.offsetHeight||0)*.38+(target?.offsetWidth||0)*.24)/distance))
@@ -246,13 +307,14 @@ export function perform(host,from,to,name,opts={}){
   if(sample==='bow')play(sample)
   const muzzle=id==null||from===to?0:dir*(actor?.offsetHeight||0)*.31
   effect(host,x+dx+muzzle,y+dy,X,Y,kind,color,to.offsetWidth,flight)
+  if(opts.healed&&kind!=='heal')effect(host,x,y,X,Y,'heal','#6affbf',to.offsetWidth,flight)
   if(opts.shield&&kind!=='shield')effect(host,x,y,X,Y,'shield','#9eeaff',to.offsetWidth,flight)
   if(opts.blockSelf)effect(host,x,y,x,y,'shield','#9eeaff',from.offsetWidth,flight)
  },Math.max(0,contact-flight))
  setTimeout(()=>{
   if(!host.isConnected)return
   if(sample!=='bow')play(sample)
-  if(!still.matches&&target&&from!==to&&kind!=='heal'&&kind!=='shield'){
+  if(!opts.support&&!still.matches&&target&&from!==to&&kind!=='heal'&&kind!=='shield'){
    const force=fast?3:kind==='crack'?10:6
    target.animate([{translate:'0 0'},{translate:dir*force+'px -3px',offset:.22},{translate:'0 0'}],{duration:240})
   }

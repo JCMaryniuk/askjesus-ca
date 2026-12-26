@@ -59,9 +59,9 @@ const prev=r.frames[n-1]?.state[i],id=r.pieces[i].id
 if(prev&&hp&&(prev[0]!==x||prev[1]!==y)&&id<8)cycle(el.querySelector('.sprite'),id,'walk',x<prev[0]?-1:1)
 })
 const fieldEl=view.querySelector('.ac-field'),pawns=fieldEl.querySelectorAll('.pawn')
-for(const [a,b,cast] of f.shots){
+for(const [a,b,cast,support] of f.shots){
  const actor=r.pieces[a].id
- perform(fieldEl,pawns[a],pawns[b],cast?f.state[a][6]:'Strike',{chess:true,hero:actor<8?actor:null})
+ perform(fieldEl,pawns[a],pawns[b],cast?f.state[a][6]:'Strike',{chess:true,support,hero:actor<8?actor:null})
 }
 for(const [i,row] of f.state.entries())if(row[6]&&!f.shots.some(([a])=>a===i)){
  perform(fieldEl,pawns[i],pawns[i],row[6],{chess:true,hero:r.pieces[i].id<8?r.pieces[i].id:null})
@@ -98,8 +98,11 @@ let slots=Array.from({length:18},(_,i)=>rival.board[12-6*Math.floor(i/6)+i%6])
 let formations=counts(rival).map((n,i)=>n>=2?classes[i][0]+' '+n:'').filter(Boolean)
 return '<section class="scout">'+tag('Watchtower · '+who(rival.slot))+'<div class="ac-grid">'+slots.map(x=>x?'<div title="'+roster[x.id].name+'">'+art(x.id,x.rank)+'<small>'+'★'.repeat(x.rank)+'</small></div>':'<div></div>').join('')+'</div><small>'+formations.join(' · ')+'</small></section>'
 }
+const ranged=u&&roster[u.id].reach>1
+const recommended=i=>u&&!h.ready&&!h.board[i]&&i<18&&(chosen<18||group.length<h.level)&&(ranged?i>=12:i<6)
+const tip=u&&!h.ready?(chosen>=18&&group.length>=h.level?'Field full · Tap a fighter to swap':ranged?'✦ Back row · Protect ranged allies':'✦ Front row · Start with shields'):''
 function row(start,end){
-return '<div class="ac-grid '+(start?'reserve':'')+'">'+h.board.slice(start,end).map((x,i)=>btn('place:'+(i+start),x?art(x.id,x.rank)+'<small>'+(x.id===h.id?'♛':'')+'★'.repeat(x.rank)+(start===0&&linked(x,group)?' ✦':'')+(x.items?.length?' ◆':'')+'</small>':'＋',i+start===chosen?'picked':'',h.ready).replace('<button ','<button aria-label="'+(x?roster[x.id].name+' rank '+x.rank:'Empty')+' '+(start?'bench':'field')+' slot '+(i+1)+'" ')).join('')+'</div>'
+return '<div class="ac-grid '+(start?'reserve':'')+'">'+h.board.slice(start,end).map((x,i)=>btn('place:'+(i+start),x?art(x.id,x.rank)+'<small>'+(x.id===h.id?'♛':'')+'★'.repeat(x.rank)+(start===0&&linked(x,group)?' ✦':'')+(x.items?.length?' ◆':'')+'</small>':recommended(i+start)?'✦':'＋',i+start===chosen?'picked':recommended(i+start)?'suggested':'',h.ready).replace('<button ','<button aria-label="'+(x?roster[x.id].name+' rank '+x.rank:recommended(i+start)?'Recommended':'Empty')+' '+(start?'bench':'field')+' slot '+(i+1)+'" ')).join('')+'</div>'
 }
 let shop=h.shop.map((v,i)=>{
 if(!v)return '<div class="sold">✓ Joined</div>'
@@ -146,7 +149,7 @@ const stash=view.querySelector('.stash')?.open
 let pay=h.pay?'<p>+'+h.pay.total+' gold · Base 5 + Win '+h.pay.win+' + Interest '+h.pay.interest+' + Streak '+h.pay.streak+'</p>':''
 view.innerHTML='<section class="ac tactics" style="--scene:'+arenaMap(g.round,boss)+'">'+head+'<div class="roundPath">'+path+'</div>'+
  '<div class="ac-columns"><div class="deploy">'+line('<strong>'+next+'</strong>',btn('lock:0',h.ready?'Ready ✓':'Battle','gold',h.ready))+
- scout()+'<div class="links">'+active+'</div>'+row(0,18)+'<div class="benchLine">Bench · '+group.length+'/'+h.level+' fighting</div>'+row(18,23)+
+ scout()+'<div class="links">'+active+'</div>'+(tip?'<div role="status" class="rowHint">'+tip+'</div>':'')+row(0,18)+'<div class="benchLine">Bench · '+group.length+'/'+h.level+' fighting</div>'+row(18,23)+
  (u?'<div class="ac-info">'+info+'</div>':'')+'</div>'+
  '<div class="market"><div class="economy"><strong>'+h.gold+' gold</strong>'+btn('acLevel:0',h.level===10?'Max level':'Level ↑ 4','',h.ready||h.gold<4||h.level===10)+
  btn('freeze:0',h.frozen?'Frozen ✓':'Freeze',h.frozen?'picked':'',h.ready)+btn('reroll:0','Roll · 2','',h.ready||h.gold<2)+'</div>'+
