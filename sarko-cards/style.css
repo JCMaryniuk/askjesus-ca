@@ -332,7 +332,7 @@ body[style*="--place"]::before{background-image:linear-gradient(#06132644,#08121
 body:has(.guildHome){background:linear-gradient(#06172866,#061320ef 75%),url(firstlight-Light.webp) center top/cover fixed}
 main:has(.guildHome){max-width:970px;padding:14px 3% 30px}
 .guildHome{overflow:hidden;border-radius:18px;border:1px solid #c79858;background:linear-gradient(130deg,#13374a,#0c2135 54%,#071322);box-shadow:0 20px 52px #020d1caa}
-.welcome{aspect-ratio:3;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:linear-gradient(0deg,#0b2030,transparent 20%),url(firstlight-Guild.webp) center/cover;padding:4%;text-shadow:0 3px 9px #000}
+.welcome{aspect-ratio:3;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:linear-gradient(0deg,#0b2030,transparent 20%),url(firstlight-Hall.webp) center/cover;padding:4%;text-shadow:0 3px 9px #000}
 .welcome .tag{font-size:clamp(12px,1.7vw,20px);letter-spacing:.38em}
 .welcome h1{font:bold clamp(27px,6.7vw,69px)/1 Georgia;color:#fff0c2;letter-spacing:-.045em;margin:5px 0 12px}
 .welcome button{background:#051427bd;border:1px solid #cda769;border-radius:30px;color:#fff2d6;padding:8px 16px}
@@ -406,7 +406,7 @@ header #sound{margin-left:auto;background:transparent;border-color:#688899;color
 .glints i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff5a7;box-shadow:0 0 5px 1px #ffbb37;animation:drift 4.8s infinite ease-in-out}
 @keyframes drift{0%{opacity:0;transform:translate(0,24px)}50%{opacity:.95}100%{opacity:0;transform:translate(17px,-35px)}}
 .sprite.inMotion{background-image:none!important;overflow:visible}
-.sprite .pose{position:absolute;inset:0 auto auto 50%;display:block;height:100%;width:auto;aspect-ratio:1;translate:-50% 0;background-size:400% 200%;pointer-events:none;bottom:auto}
+.sprite canvas.pose{position:absolute;left:50%;top:0;display:block;height:100%;width:auto;max-width:none;translate:-50% 0;pointer-events:none}
 .ac .pawn .sprite .pose{background-color:transparent;transition:none}
 .ac-field .pawn{transition:left .48s linear,top .48s linear,opacity .24s .18s}
 .ac .pawn .sprite{overflow:visible}
@@ -433,3 +433,16 @@ header #sound{margin-left:auto;background:transparent;border-color:#688899;color
  .warRoom .coach{grid-column:2;align-self:center}
 }
 @media(prefers-reduced-motion:reduce){.glints{display:none}.ac-field .pawn{transition:none}}
+.ac-field .pawn:before{content:"";position:absolute;bottom:12%;left:13%;width:74%;height:15%;border-radius:50%;background:radial-gradient(#010814b8,transparent 70%);box-shadow:inset 0 -2px var(--team)}
+.ac-field .pawn.casting:before{box-shadow:0 0 10px var(--team),inset 0 0 6px var(--team)}
+.field .opponent .portrait:not(.inMotion),.ac-field .team1 .portrait:not(.inMotion){scale:-1 1}
+.field .unit .bar{position:relative;overflow:hidden}
+.field .unit .bar .loss{position:absolute;top:0;bottom:0;background:#ffe7a8;transform-origin:left}
+.field .impactText{width:max-content;max-width:125%;left:50%;translate:-50% 0;font:900 clamp(14px,2vw,22px)/1.1 system-ui;padding:4px 7px;border-radius:7px;background:#061224db;text-shadow:0 2px 3px #000;box-shadow:0 2px 8px #08132055}
+@media(prefers-reduced-motion:no-preference){
+ .field .unit:not(.down,.performing) .sprite,.ac-field .pawn:not(.performing) .sprite:not(.inMotion){animation:readyStance 3.3s ease-in-out infinite alternate}
+ .field .unit:nth-child(even) .sprite,.ac-field .pawn:nth-child(even) .sprite{animation-delay:-2.1s}
+ @keyframes readyStance{from{transform:translateY(0)}to{transform:translateY(-2.2%)}}
+ .field .unit.acting:before{animation:turnLight 1.5s ease-in-out infinite alternate}
+ @keyframes turnLight{to{opacity:.65}}
+}
