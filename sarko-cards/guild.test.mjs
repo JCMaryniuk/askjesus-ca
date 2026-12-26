@@ -147,14 +147,14 @@ test('Bible tiers lock before the question and pay only the selected personal st
   assert.deepEqual([h.atk,h.def,h.max-15,h.hp-10],[0,1,2,2].map(j=>j===i?level:0))
  }
 })
-test('Different prompts per seat, three plausible choices, wrong answer and skip leave stats alone',()=>{
+test('Different prompts per seat, tier-specific choices, wrong answer and skip leave stats alone',()=>{
  for(let level=0;level<3;level++)for(let n=0;n<100;n++){
   const seen=new Set()
   for(let seat=0;seat<8;seat++){
    const q=victoryQuestion(n,seat,shuffle),h={}
    answer(q,h,level+3,()=>{});seen.add(q.prompt)
-   assert.equal(q.answers.length,3);assert(q.answers.every(Boolean))
-   answer(q,h,(q.correct+1)%3,()=>{})
+   assert.equal(q.answers.length,level+2);assert(q.answers.every(Boolean))
+   answer(q,h,(q.correct+1)%q.answers.length,()=>{})
    assert.equal(answer(q,h,0,()=>{}),false)
    assert.equal(answer(q,h,-1,()=>{}),'done');assert.deepEqual(h,{})
   }
@@ -194,6 +194,24 @@ test('All seven movie guides have five scenes with artwork and instructions',()=
   for(const [world,title,copy,tap] of scenes){
    assert(title&&copy&&tap)
    assert(existsSync(new URL('./firstlight-'+world+'.webp',import.meta.url)))
+  }
+ }
+})
+
+
+test('The entire table draws without replacement across victories, regardless of tier',()=>{
+ for(let people=1;people<=8;people++){
+  const seen=new Set()
+  for(let draw=0;draw<120;draw++){
+   const q=victoryQuestion(Math.floor(draw/people),draw%people,shuffle,people)
+   for(const [idx,tier] of q.levels.entries()){
+    assert.equal(new Set(tier.answers).size,idx+2)
+    assert(tier.answers.every(Boolean))
+    assert.equal(tier.answers[tier.correct],q.levels[0].answers[q.levels[0].correct])
+   }
+   answer(q,{},3+draw%3,()=>{})
+   assert(!seen.has(q.prompt))
+   seen.add(q.prompt)
   }
  }
 })

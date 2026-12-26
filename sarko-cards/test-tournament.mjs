@@ -6,7 +6,7 @@ let g=start(Array.from({length:size},(_,i)=>i),'Auto Chess',size,'abc',0,'Medium
 for(let round=1;round<=12;round++){
 for(let i=0;i<size;i++){
 let h=g.party[i],send=(cmd,k=0,j)=>order(g,i,{round,i:k,j,cmd})
-if(h.quiz){let before=h.atk||0;assert(send('bonus',h.quiz.correct));assert(send('bonus',0));assert.equal(h.atk,before+1)}
+if(h.quiz){assert(send('bonus',3));let before=h.atk||0;assert(send('bonus',h.quiz.correct));assert(send('bonus',0));assert.equal(h.atk,before+1)}
 while(h.trip)assert(send('match',h.trip.order[h.trip.step]))
 assert(send('reroll'));assert(!send('buy',-1))
 assert(send('swap',h.board.findIndex(x=>x?.id===h.id),round%2?1:2))
@@ -75,7 +75,7 @@ import {victoryQuestion} from './bonus.js'
 let decks=Array.from({length:8},()=>new Set())
 for(let n=0;n<100;n++){
 let prompts=decks.map((deck,i)=>{
-let q=victoryQuestion(n,i,(key,size)=>Array.from({length:size},(_,j)=>j))
+let q=victoryQuestion(n,i,(key,size)=>Array.from({length:size},(_,j)=>j)).levels[1]
 assert(q.verse&&q.prompt&&new Set(q.answers).size===3)
 deck.add(q.prompt)
 return q.prompt
@@ -92,7 +92,7 @@ if(s.trip){life++;assert(run(s,'Gather',s.trip.order[s.trip.step]));continue}
 if(s.quiz){
 let q=s.quiz,h=s.party[s.seat],before=h.max
 assert(!run(s,'Strike'))
-assert(run(s,'Bible',bonus?(q.correct+1)%3:q.correct))
+assert(run(s,'Bible',5));assert(run(s,'Bible',bonus?(q.correct+1)%4:q.correct))
 assert(!run(s,'Bible',4))
 if(bonus){assert(!run(s,'Bible',0));assert(run(s,'Bible',-1))}
 else {assert(run(s,'Bible',2));assert.equal(h.max,before+3)}
@@ -105,7 +105,7 @@ if(s.ballot){assert(run(s,'Vote',1));continue}
 if(!s.duel&&mode!=='Learn'){s.foe.hp=1;s.foe.shield=0}
 assert(run(s,'Strike'))
 }
-assert(life>0);if(!s.duel&&mode!=='Learn'){assert(bonus>0);assert.equal(bonus,s.total*s.people)}
+if(mode==='Learn')assert.equal(life,0);else assert(life>0);if(!s.duel&&mode!=='Learn'){assert(bonus>0);assert.equal(bonus,s.total*s.people)}
 console.log(mode,life,bonus)
 }
 console.log('OK')
