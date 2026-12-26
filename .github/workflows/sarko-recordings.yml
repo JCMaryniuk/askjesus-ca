@@ -35,7 +35,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f sarko-cards/voice/{boss-*,page-*,foe-*}.mp3 sarko-cards/voice/cast-index.json
+          git add -f sarko-cards/voice/{boss-*,page-*,foe-*,lesson-*}.mp3 sarko-cards/voice/cast-index.json
           if ! git diff --cached --quiet; then
             git commit -m 'Record SARKO narration and boss dialogue with ElevenLabs'
             git push origin HEAD:main
