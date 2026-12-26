@@ -2,7 +2,7 @@ import {heroes,bosses,monsters,petPower,skills} from './game.js'
 export const rarity=['Common','Uncommon','Rare','Epic','Legendary']
 export const rates=[[70,30,0,0,0],[50,40,10,0,0],[36,42,20,2,0],[25,40,30,5,0],[15,35,35,15,0],[11,27,35,22,5],[5,20,35,30,10],[0,5,30,40,25]]
 export const equipment=[
-['Sunsteel blade','+1 strike',0],['Tower shield','Start with 5 shield',3],['Spring charm','Heal 2 on cast',12],['Sky bow','+1 range',7],['Storm ring','Start with 2 energy',5],['Ember staff','+2 skill hit',4],['Briar coat','Reflect 1 on a hit',14],['Pilgrim boots','Move twice',1]]
+['Levi’s Dawnblade','+1 strike',0],['Isaac’s Rampart','Start with 5 shield',3],['Sarko’s Dove Crest','Heal 2 on cast',12],['Hailey’s Starbow','+1 range',7],['Amaya’s Storm Band','Start with 2 energy',5],['Naomi’s Beacon','+2 skill hit',4],['Diago’s Thorncoat','Reflect 1 on a hit',14],['Waiz’s Trail Boots','Move twice',1]]
 export const classes=[
 ['Sun','Heal 2 each cast'],['Bastion','Start with 2 shield'],['Shadow','Skills hunt the weakest'],['Grove','Heal 3 below half HP once'],
 ['Fang','Third strikes hit +4'],['Frost','Cast slows next hit by 2'],['Storm','Cast arcs 2 damage'],['Flame','Cast burns for 2'],
@@ -27,10 +27,28 @@ const rows=[
 [2,3,1,12,6,31,'guard'],[3,5,2,7,10,11,'burn'],[2,0,1,27,0,17,'howl'],[2,5,1,2,22,11,'hunt'],
 [0,7,2,25,13,5,'snare'],[2,2,1,20,1,21,'quake'],[1,4,2,24,6,13,'arc'],[1,4,2,15,25,31,'drain']]
 export const specials={hunt:'Seek weakest',rush:'Break 3 shield',guard:'Protect weakest',gift:'Heal weakest',frost:'Weaken hit',arc:'Chain to second target',burn:'Burn on next turn',quake:'Splash nearby',snare:'Root for one move',drain:'Drain health',howl:'Charge ally'}
+// Names only. Keep the shared encounter stats and targeting rules.
+const recruits={
+ 28:['Garden Brightcap','Bloom of First Light'],
+ 35:['Gatewatch Wolf','Call of the Watch'],
+ 36:['Citadel Sentinel','Iron Covenant'],
+ 37:['Garden Drake','Garden Fire'],
+ 38:['Exiled Lion','Roar of Remembrance'],
+ 39:['Malachar’s Scout','Dusk Ambush'],
+ 40:['River Serpent','Binding Coil'],
+ 41:['Grove Silverback','Canopy Quake'],
+ 42:['Hollow Shard','Shattered Rampart'],
+ 43:['Briar Root','Thirsting Vines']
+}
 export function unit(id){
 let [tier,partner,reach,a,b,c,type]=rows[id],hero=id<8,boss=!hero&&id<8+bosses.length
 let skill=hero?null:petPower(id-8,1)
 let [name,hp,atk,def]=hero?heroes[id]:[boss?bosses[id-8]:monsters[id-21],10+tier*2+(reach===1?3:0),tier>=3?4:3,reach===1?3:1]
+if(recruits[id]){
+ const [title,ability]=recruits[id]
+ name=title
+ skill={...skill,name:ability}
+}
 // Auto Chess has its own frontline durability and unit-specific balance.
 let base=hp
 hp+=(reach===1?3:reach===3?-2:0)+([0,1,4,8,10,12,15,16,21,26,31,34,35,40].includes(id)?4:0)
@@ -66,13 +84,13 @@ h.gold+=h.pay.total
 }
 
 // The first ten IDs are components. Finished items never merge again.
-equipment.push(['Dawn fossil','Forge with gear to add a class',16],['Guild ribbon','+2 HP',13])
+equipment.push(['First Light fossil','Forge with gear to add a class',16],['Guild Hall ribbon','+2 HP',13])
 export const recipes=new Map()
 const key=(a,b)=>Math.min(a,b)*10+Math.max(a,b)
 export const merge=(a,b)=>Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b>=0&&a<10&&b<10?recipes.get(key(a,b)):undefined
 const stoneStart=equipment.length
 for(let [t,[name,desc]] of classes.entries())equipment.push([name+' stone','Adds '+name+' · '+desc,[0,3,2,7,5,4,14,1][t%8],[],t])
-const titles=['Sunsteel','Citadel','Wellspring','Falcon','Tempest','Cinder','Wildthorn','Wayfarer','Amber','Covenant']
+const titles=['First Light','Heavenly City','Shepherd’s','Starfall','Stormrunner’s','Prophet’s','Briarclaw','Pilgrim’s','Amber','Covenant']
 const forms=['sabre','aegis','pendant','longbow','signet','sceptre','mantle','greaves','relic','standard']
 for(let a=0;a<10;a++)for(let b=a;b<10;b++){
 let k=key(a,b)

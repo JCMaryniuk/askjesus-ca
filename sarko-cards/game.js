@@ -39,7 +39,7 @@ export const cards=[...heroes.map((h,i)=>[h[8],'Weapon','Strike +1. '+h[0]+' gai
 export const moves=[['Bite','Shadow Pounce','Ravenous Lunge'],['Tusk Jab','Undertow','Boar Charge'],['Horn Jab','Stone Guard','Quaking Fist'],['Tidal Strike','Reef Guard','Crashing Wave'],['Ice Lance','Frost Guard','Whiteout Charge'],['Wing Rake','Thunderstrike','Tempest Burst'],['Beak Strike','Ice Lance','Whiteout Charge'],['Hooking Claw','Ember Guard','Molten Slam'],['Stone Fist','Stone Guard','Thunderstrike'],['Antler Jab','Antler Sweep','Cinder Breath'],['Branch Strike','Radiant Ward','Dawn Lance'],['Dragon Bite','Tail Sweep','Dragon Breath'],['Raking Swipe','Shadow Ward','Corruption Wave'],['Snap','Rake','Lunge'],['Jab','Antler Sweep','Charge'],['Peck','Wing Rake','Dive'],...wild.map(x=>x.slice(3,6))]
 export function rand(s,k){let x=2166136261;for(let c of s.seed+':'+k)x=Math.imul(x^c.charCodeAt(0),16777619);x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return ((x^(x>>>16))>>>0)/4294967296}
 function shuffled(s,k,n){let a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i;i--){let j=Math.floor(rand(s,k+'.'+i)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-export const blessing=id=>['+1 Attack','+1 Defense','+3 Max HP'][id%3]
+export const blessing=(id,scale=1)=>['+'+scale+' Attack','+'+scale+' Defense','+'+3*scale+' Max HP'][id%3]
 export function boss(s,w){return s.chosenBoss??shuffled(s,'boss'+w,13)[0]}
 function council(s){
 let pool=shuffled(s,'boss'+s.w,13).filter(id=>!(s.defeated||[]).includes(id))
@@ -53,21 +53,25 @@ v.votes.push(a.card);s.seat++
 if(s.seat===s.people){
 let score=i=>v.votes.filter(x=>x===i).length
 let win=v.votes.reduce((x,y)=>score(y)>score(x)?y:x)
-s.chosenBoss=v.options[win];s.seat=v.next;s.ballot=null
-note(s,bosses[s.chosenBoss]+' chosen · '+blessing(s.chosenBoss))
+s.bossScale=v.legacy?1:win+1;s.chosenBoss=v.options[win];s.seat=v.next;s.ballot=null
+note(s,bosses[s.chosenBoss]+' chosen · '+blessing(s.chosenBoss,s.bossScale))
 s.w++;wave(s)
 }
 return true
 }
 function bossReward(s,e){
-s.defeated??=[];s.defeated.push(e.id)
+const scale=e.scale??1
+s.defeated??=[]
+s.bonusScales??=s.defeated.map(()=>1)
+s.bonusScales.push(scale)
+s.defeated.push(e.id)
 for(let h of s.party){
-if(e.id%3===0)h.atk=(h.atk||0)+1
-else if(e.id%3===1)h.def=(h.def||0)+1
-else h.max+=3
+if(e.id%3===0)h.atk=(h.atk||0)+scale
+else if(e.id%3===1)h.def=(h.def||0)+scale
+else h.max+=3*scale
 h.hp=Math.min(h.max,h.hp+Math.ceil(h.max/2)+(s.story?.heal||s.expedition?.heal?2:0));h.spent=false
 }
-note(s,'Team bonus · '+blessing(e.id)+' for the rest of the run')
+note(s,'Team bonus · '+blessing(e.id,scale)+' for the rest of the run')
 }
 function draw(s,h){if(!h.deck.length)h.deck=shuffled(s,'draw'+h.slot+'-'+h.pack++,24).filter(c=>!offering(c));return h.deck.pop()}
 function note(s,msg){s.log.unshift(msg);s.log.length=Math.min(s.log.length,12)}
@@ -127,7 +131,7 @@ return s}
 export function continueRun(s){
 if(!s.story||s.end!=='First Light restored'||s.mode!=='Campaign')return false
 s.mode='Survival';s.expedition={smith:s.story.smith,frost:s.story.frost,river:s.story.river,heal:s.story.heal,boons:s.story.boons};s.w=1;s.total=0;s.cleared=0;s.seat=0;s.turn=0;s.suppliedTurn=null
-s.end=null;s.story=null;s.last=null;s.recent=[];s.defeated=[];s.chosenBoss=null
+s.end=null;s.story=null;s.last=null;s.recent=[];s.defeated=[];s.bonusScales=[];s.bossScale=1;s.chosenBoss=null
 for(let h of s.party){h.spent=false;h.last=null;h.petTurn=-1;h.cd=0;h.damage=0;h.help=0;h.plans=0}
 wave(s);supplyTurn(s);note(s,'Campaign party • carried gear, pets and bonuses • unranked')
 return true
@@ -182,7 +186,9 @@ if(s.mode==='Survival'){
 let growth=Math.floor((s.total+1)/s.party.length)
 hp+=s.isBoss?4*growth+5*pressure:Math.ceil(.7*growth+pressure)
 }
-s.foe={pressure,name:(s.isBoss?bosses[id]:monsters[id-13]),id,hp,max:hp,shield:0,mark:false,tier}
+const scale=s.mode==='Survival'&&s.isBoss?s.bossScale??1:1
+hp*=scale
+s.foe={scale,pressure,name:(s.isBoss?bosses[id]:monsters[id-13]),id,hp,max:hp,shield:0,mark:false,tier}
 intent(s)}
 function intent(s){let e=s.foe,d=s.mode==='Learn'?[2,4,6][s.step%3]:1+Math.floor(rand(s,'hit'+s.w+'-'+s.step)*6),k=Math.floor((d-1)/2)
 let dmg=(s.isBoss?[3,5,7]:[2,3,5])[k]+Math.floor(e.tier/2)+Math.min(3,Math.floor((s.count-s.kills-1)/2))
@@ -577,11 +583,11 @@ if(['Campaign','Survival','Challenge'].includes(mode))rules.push(['Bible bonus',
 rules.push(['Life skills',4,7,'On a fishing, mining or foraging stop, match the picture. Duel earns individual shields. Otherwise each match gives every standing hero one shield. Skip to keep your matches and move on.'])
 const extra={
 Campaign:[['The Dragon King',16,11,'Defeat Malachar and face Rex Draconum. Kill a monster to improve Strike, Guard or maximum health for this run. Only boss victories revive fallen heroes. Gear and cards carry forward.'],['Choose together',3,2,'At two crossroads, vote in turn. Majority wins, with the first voter breaking ties. The road changes your enemy and grants a lasting team bonus. Finish in one sitting.']],
-Survival:[['Survive the waves',13,15,'Four regular waves, then a boss on every fifth wave. Vote for the boss and the bonus you want. Health carries over. Every two waiting monsters add 1 damage, up to 3.'],['Climb the ladder',12,4,'Boss wins revive and restore half health. Pick a card each. Only a boss win revives fallen heroes. Rank by waves cleared, then extra kills, against the same player count.']],
+Survival:[['Survive the waves',13,15,'Four regular waves, then a boss on every fifth wave. Vote for 1×, 2× or 3× boss health and team rewards. Health carries over. Every two waiting monsters add 1 damage, up to 3.'],['Climb the ladder',12,4,'Boss wins revive and restore half health. Pick a card each. Only a boss win revives fallen heroes. Rank by waves cleared, then extra kills, against the same player count.']],
 Challenge:[['Defeat the guardian',10,12,'Take down your chosen boss before the whole party falls. One guardian, one battle.']],
 Learn:[['Your first fight',1,2,'Follow the hints. Start with Waiz, equip Twin blades and use Radiant Mark. Defeat the wolf together.']],
 Duel:[['Face your rival',2,4,'One hero each. Player two starts with two shields. Guard or Dodge defends against the next move. Last survivor wins. From turn 20 both lose 2 health every two turns.']]}
-rules.push(['Healing items',0,3,'Balm restores 4 HP. Stew gives 2 HP and 3 temporary hearts. Pick a portrait.'],['Turn replay',1,2,'Gold is your roll. Blue is the enemy. Replay or skip a turn animation.'])
+rules.push(['Healing items',0,3,'Balm restores 4 HP. Stew gives 2 HP and 3 temporary hearts. Pick a portrait.'],['Simple controls',1,2,'Attack and Defend choose cards for you. Tap a green Heal button to help a hurt hero. Open Menu to switch controls.'])
 if(mode!=='Duel')rules.push(['Linked skills',1,2,'Use skills back to back. Partners gain +3 damage or shield instead of +1.'])
 return [...rules.filter((_,i)=>mode!=='Duel'||![0,5,9,10].includes(i)),...extra[mode]]
 }

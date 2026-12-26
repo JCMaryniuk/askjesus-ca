@@ -49,7 +49,7 @@ let [x,y,hp,shield,mana,flash,cast]=f.state[i]
 el.style.left=x*100/6+'%';el.style.top=y*100/6+'%';el.style.opacity=hp?1:0
 el.querySelector('meter').value=hp
 el.querySelector('b').textContent='♥ '+hp+(shield?' ⛨'+shield:'')
-el.querySelector('i').style.width=mana*20+'%'
+el.querySelector('i').style.width=Math.min(100,mana*25)+'%'
 el.querySelector('em').textContent=cast||flash
 el.classList.toggle('casting',!!cast)
 if((cast||flash)&&!matchMedia('(prefers-reduced-motion:reduce)').matches)el.querySelector('.sprite').animate([{transform:'translateY(0)'},{transform:cast?'translateY(-14%) scale(1.18)':'translateX(7%)'},{transform:'none'}],380)
@@ -61,7 +61,8 @@ let [x,y]=f.state[a],[tx,ty]=f.state[b]
 return '<line x1="'+(x*100+50)+'" y1="'+(y*100+50)+'" x2="'+(tx*100+50)+'" y2="'+(ty*100+50)+'" stroke="'+(cast?'#ffe28b':r.pieces[a].side?'#ff7569':'#69fff0')+'" stroke-width="'+(cast?5:2)+'"/>'
 })
 fieldEl.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 600 600" preserveAspectRatio="none">'+arcs.join('')+'</svg>')
-view.querySelector('.ac-action').textContent=f.label
+const alive=side=>r.pieces.filter((p,i)=>p.side===side&&f.state[i][2]>0).length
+view.querySelector('.ac-action').textContent='Allies '+alive(0)+' · Rivals '+alive(1)+'  |  '+f.label
 clock=setTimeout(()=>{if(!view.querySelector('.ac.replay'))return
 if(n+1<r.frames.length)paint(n+1)
 else {showing=null;drawBoard(current.g,seat,current.ui)}},n+1===r.frames.length?800:550)
@@ -71,7 +72,7 @@ if(r&&seen<r.round){
 seen=r.round;showing=r.round;chosen=study=-1;scouting=false;clearTimeout(clock);window.scrollTo(0,0);paint(0);return
 }
 if(showing)return;queueMicrotask(countdown)
-let recap=r?line('<strong>Round '+r.round+' · '+['Loss','Draw','','Win'][r.points]+' · +'+r.points+' points</strong>',btn('again','▷ Replay')):''
+let recap=r?line('<strong>Round '+r.round+' · '+['Loss','Draw','','Win'][r.points]+' · +'+r.points+' points</strong>',''):''
 if(g.end){
 view.innerHTML=head+box(tag('Final standings')+'<h2>'+rank.filter(x=>x.points===rank[0].points).map(x=>who(x.slot)).join(' & ')+' win!</h2>'+ladder+recap+btn('home','Back to the Guild Hall','gold'));return
 }
@@ -92,12 +93,17 @@ let formations=counts(rival).map((n,i)=>n>=2?classes[i][0]+' '+n:'').filter(Bool
 return '<section class="scout">'+tag('Watchtower · '+who(rival.slot))+'<div class="ac-grid">'+slots.map(x=>x?'<div title="'+roster[x.id].name+'">'+art(x.id,x.rank)+'<small>'+'★'.repeat(x.rank)+'</small></div>':'<div></div>').join('')+'</div><small>'+formations.join(' · ')+'</small></section>'
 }
 function row(start,end){
-return '<div class="ac-grid '+(start?'reserve':'')+'">'+h.board.slice(start,end).map((x,i)=>btn('place:'+(i+start),x?art(x.id,x.rank)+'<small>'+(x.id===h.id?'♛':'')+'★'.repeat(x.rank)+(start===0&&linked(x,group)?' ✦':'')+(x.items?.length?' ◆':'')+'</small>':'＋',i+start===chosen?'picked':'',h.ready)).join('')+'</div>'
+return '<div class="ac-grid '+(start?'reserve':'')+'">'+h.board.slice(start,end).map((x,i)=>btn('place:'+(i+start),x?art(x.id,x.rank)+'<small>'+(x.id===h.id?'♛':'')+'★'.repeat(x.rank)+(start===0&&linked(x,group)?' ✦':'')+(x.items?.length?' ◆':'')+'</small>':'＋',i+start===chosen?'picked':'',h.ready).replace('<button ','<button aria-label="'+(x?roster[x.id].name+' rank '+x.rank:'Empty')+' '+(start?'bench':'field')+' slot '+(i+1)+'" ')).join('')+'</div>'
 }
 let shop=h.shop.map((v,i)=>{
-if(!v)return '<div class="sold">Recruited</div>'
+if(!v)return '<div class="sold">✓ Joined</div>'
 let own=h.board.find(x=>x?.id===v.id),p=roster[v.id]
-return '<div class="offer t'+p.tier+'">'+btn('study:'+v.id,art(v.id,Math.min(3,(own?.rank||0)+1))+'<b>'+p.name+'</b><small>'+rarity[p.tier]+' · ✦ '+heroes[p.partner][0]+'</small>')+btn('buy:'+i,(own?'★ Upgrade':'Recruit')+' · '+v.cost,'',h.gold<v.cost||own?.rank===3||!own&&group.length>=h.level&&h.board.slice(18).every(Boolean)||h.ready)+'</div>'
+const matches=p.traits.filter(t=>[1,3,5,8].includes(totals[t])).map(t=>classes[t][0])
+const full=group.length>=h.level
+const hint=own?'★ '+Math.min(3,own.rank+1):matches.length?'✦ '+matches[0]:p.reach>1?'Back':'Front'
+const label=own?'Rank up':full?'Bench':'Hire'
+const preview=art(v.id,Math.min(3,(own?.rank||0)+1))+'<b>'+p.name+'</b><small>'+hint+'</small>'
+return '<div class="offer t'+p.tier+(own||matches.length?' match':'')+'">'+btn('study:'+v.id,preview,study===v.id?'picked':'')+btn('buy:'+i,label+' · '+v.cost,'',h.gold<v.cost||own?.rank===3||!own&&full&&h.board.slice(18).every(Boolean)||h.ready)+'</div>'
 }).join('')
 let focus=u|| (study>=0?{id:study,rank:1}:null)
 function profile(x){
@@ -125,14 +131,25 @@ let forge='<section class="forge">'+tag('First Light forge · '+h.bag.length+' i
 let tools=u?'<div class="ac-tools">'+(u.rank<3?btn('train:'+chosen,'Train · '+training(u),'',h.ready||h.gold<training(u)):'')+(u.id===h.id?'':btn('sell:'+chosen,'Sell +'+u.rank*roster[u.id].cost,'',h.ready))+'</div>'+tag('Equipped · '+worn.length+' / 3')+'<div class="smith">'+worn.map((id,i)=>btn('gear:'+(-1-i),icon(id)+'Remove','',h.ready)).join('')+'</div>':''
 let info=focus?profile(focus)+tools:'Tap a unit to equip, train or move it. Tap a recruit’s picture to preview all three stages.'
 let perks=classes.map(([name,desc],i)=>'<div class="'+(totals[i]>=2?'bond':'')+'">'+name+' '+totals[i]+' · '+desc+'</div>').join('')
-let active=classes.map(([name],i)=>totals[i]>=2?name+' '+totals[i]:'').filter(Boolean).join(' · ')
+const milestones=[2,4,6,9]
+const bonds=totals.map((n,i)=>({n,i})).filter(t=>t.n).sort((a,b)=>b.n-a.n)
+const active=bonds.map(({n,i})=>'<span class="'+(n>=2?'live':'')+'">'+classes[i][0]+' '+n+'/'+(milestones.find(m=>m>n)||9)+'</span>').join('')
+const path=Array.from({length:12},(_,i)=>'<span class="'+(i+1===g.round?'now':i+1<g.round?'done':'')+'" title="'+(siege(i+1)==null?'Rival':bosses[siege(i+1)])+'">'+(siege(i+1)==null?i+1:'♛')+'</span>').join('')
+const guide='<details><summary>Forge recipes</summary>'+equipment.slice(0,10).map(([name],i)=>'<details><summary>'+name+'</summary>'+equipment.slice(0,10).map(([other],j)=>{const [result,description]=equipment[merge(i,j)];return '<p>+ '+other+' → <b>'+result+'</b><br>'+description+'</p>'}).join('')+'</details>').join('')+'</details>'
+const stash=view.querySelector('.stash')?.open
 let pay=h.pay?'<p>+'+h.pay.total+' gold · Base 5 + Win '+h.pay.win+' + Interest '+h.pay.interest+' + Streak '+h.pay.streak+'</p>':''
-view.innerHTML='<section class="ac">'+head+ladder+recap+'<div class="ac-columns">'+box(line(tag(next)+(boss==null?btn('scout:0',scouting?'Hide rival':'Scout'):'')+btn('showForge:0','Forge · '+h.bag.length),btn('lock:0',h.ready?'Locked ✓':'Lock in & battle','gold',h.ready))+
-scout()+line('<b>Level '+h.level+' · '+group.length+'/'+h.level+' deployed</b>',btn('acLevel:0',h.level===10?'Max level':'Level up · 4','',h.ready||h.gold<4||h.level===10))+
-row(0,18)+'<small>Bench · Reserves do not fight</small>'+row(18,23)+'<div class="bond">'+active+'</div><div class="ac-info">'+info+'</div>'+forge)+
-box(line(tag('Guild shop · '+h.gold+' gold'),btn('freeze:0',h.frozen?'Frozen ✓':'Freeze',h.frozen?'picked':'',h.ready)+btn('reroll:0','Refresh · 2','',h.ready||h.gold<2))+
-'<div class="odds">'+rates[h.level-3].map((v,i)=>'<span class="t'+i+'">'+rarity[i]+' '+v+'%</span>').join('')+'</div><div class="ac-shop">'+shop+'</div>'+pay+
-'<details><summary>Classes · 2 / 4 / 6 / 9</summary><p>Two matching units unlock the effect. At 4, 6 and 9 each member also gains +1, +2 or +4 attack and +3, +6 or +12 HP in total. Each equipped stone adds its class.</p>'+perks+'</details><details><summary>How to play</summary><p>Front row gains shields. Melee fighters have extra strength and health. Protect your ranged allies behind them. A living partner ✦ adds +1 strike and boosts skills. Gain 2 energy on strikes and 1 when hit. Cast at 4.</p><p>Buy duplicates or train to rank up. Gain a level every even round. Freeze saves the remaining offers for one round. Level changes affect the next refresh.</p><p>Save 10 gold for +1 interest, up to 5. Consecutive rival wins or losses earn 1–5 extra from the second result. Boss fights pause streaks. Win 3 points, draw 1. Highest score wins after 12 rounds.</p></details>')+'</div></section>'
+view.innerHTML='<section class="ac tactics">'+head+'<div class="roundPath">'+path+'</div>'+
+ '<div class="ac-columns"><div class="deploy">'+line('<strong>'+next+'</strong>',btn('lock:0',h.ready?'Ready ✓':'Battle','gold',h.ready))+
+ scout()+'<div class="links">'+active+'</div>'+row(0,18)+'<div class="benchLine">Bench · '+group.length+'/'+h.level+' fighting</div>'+row(18,23)+
+ (u?'<div class="ac-info">'+info+'</div>':'')+'</div>'+
+ '<div class="market"><div class="economy"><strong>'+h.gold+' gold</strong>'+btn('acLevel:0',h.level===10?'Max level':'Level ↑ 4','',h.ready||h.gold<4||h.level===10)+
+ btn('freeze:0',h.frozen?'Frozen ✓':'Freeze',h.frozen?'picked':'',h.ready)+btn('reroll:0','Roll · 2','',h.ready||h.gold<2)+'</div>'+
+ '<div class="ac-shop">'+shop+'</div>'+(study>=0?'<div class="ac-info">'+info+'</div>':'')+'</div></div>'+
+ (boss==null?btn('scout:0',scouting?'Hide rival':'Scout rival'):'')+
+ '<details class="stash" '+(stash?'open':'')+'><summary>Forge · '+h.bag.length+' items</summary>'+forge+guide+'</details>'+
+ '<details><summary>Standings · '+h.points+' points</summary>'+ladder+recap+pay+
+ '<div class="odds">'+rates[h.level-3].map((v,i)=>'<span class="t'+i+'">'+rarity[i]+' '+v+'%</span>').join('')+'</div></details>'+
+'<details><summary>Classes · 2 / 4 / 6 / 9</summary><p>Two matching units unlock the effect. At 4, 6 and 9 each member also gains +1, +2 or +4 attack and +3, +6 or +12 HP in total. Each equipped stone adds its class.</p>'+perks+'</details><details><summary>How to play</summary><p>Tap a portrait in the shop to inspect skills. Hire sends a recruit to the board or a full team’s bench. Tap a unit and then a tile to move. ✦ shows a class threshold the recruit can reach on the field. Front row gains shields. Melee fighters have extra strength and health. Protect your ranged allies behind them. A living partner ✦ adds +1 strike and boosts skills. Gain 2 energy on strikes and 1 when hit. Cast at 4.</p><p>Buy duplicates or train to rank up. Gain a level every even round. Freeze saves the remaining offers for one round. Level changes affect the next refresh.</p><p>Save 10 gold for +1 interest, up to 5. Consecutive rival wins or losses earn 1–5 extra from the second result. Boss fights pause streaks. Win 3 points, draw 1. Highest score wins after 12 rounds.</p></details></section>'
 view.querySelectorAll('.ac-grid button').forEach(el=>{
 let idx=+el.dataset.do.split(':')[1]
 el.draggable=!!h.board[idx]&&!h.ready
@@ -143,11 +160,11 @@ el.ondrop=e=>{e.preventDefault();let n=parseInt(e.dataTransfer.getData('text/pla
 }
 export async function input(cmd,i,seat,send){
 let {g,ui}=current,h=g.party[seat]
-if(cmd==='again'){seen=0;drawBoard(g,seat,ui);return}
+
 if(cmd==='closeFight'){clearTimeout(clock);showing=null;drawBoard(g,seat,ui);return}
-if(cmd==='scout'){scouting=!scouting;drawBoard(g,seat,ui);return}
-if(cmd==='showForge'){ui.view.querySelector('.forge').scrollIntoView({block:'center'});return}
-if(cmd==='study'){chosen=-1;study=study===i?-1:i;drawBoard(g,seat,ui);return}
+if(cmd==='scout'){scouting=!scouting;drawBoard(g,seat,ui);window.scrollTo(0,0);return}
+
+if(cmd==='study'){chosen=-1;study=study===i?-1:i;drawBoard(g,seat,ui);ui.view.querySelector('.ac-info')?.scrollIntoView({block:'nearest'});return}
 study=-1
 let j=i
 if(cmd==='gear')i=chosen
