@@ -1,5 +1,12 @@
 import {perform,prepareMotion} from './effects.js'
 
+import {lessons} from './lesson.js'
+
+// Recording IDs follow the order used by cast-recordings.mjs.
+const lines=Object.values(lessons).flat()
+const chessShots=[0,0,0,0,1,1,2,2,2,1,3,4,4,2]
+const chessLabels=['','','','Captain + skill','Find Hailey','Hire again ★','Back row','Volley or Bulwark','Focus · Forge','Freeze · Interest','Scout · Battle','Boss every 3 rounds','12 rounds','Back row!']
+
 // Five beats per short. These are isolated demonstrations, never game actions.
 export const films={
  'First battle':[
@@ -51,18 +58,35 @@ export function showFilm({pic,beast,mode,sound,onSound,onDone}){
  const modes=Object.keys(films)
  let title=films[mode]?mode:modes[0],index=0,paused=false,done=false,timer,elapsed=0,stamp=0,cued=false
  const score=new Audio('guide-score.mp3'),voice=new Audio()
+ score.loop=true
+ score.volume=.13
+ let fallback=false, readingTime, endedAt, generation=0
+ const count=()=>lessons[title].length
 
  dialog.innerHTML='<div class="filmHead"><select aria-label="Choose a movie">'+modes.map(m=>'<option>'+m+'</option>').join('')+'</select><button data-f="sound"></button><button data-f="exit">Skip</button></div><div class="filmStage" aria-hidden="true"></div><div class="filmCopy" aria-live="polite"></div><div class="filmProgress"></div><div class="filmFoot"><button data-f="back">Back</button><button data-f="pause">Pause</button><button data-f="next">Next</button></div>'
  const $=s=>dialog.querySelector(s),stage=$('.filmStage'),select=$('select')
  document.body.append(dialog);dialog.showModal();select.value=title
  const control=k=>$('[data-f="'+k+'"]')
  function audio(){
-  control('sound').textContent=sound?'Mute':'Sound off'
-  if(sound&&!paused&&!done){score.play().catch(()=>{})}
-  else {score.pause();voice.pause()}
+  control('sound').textContent=sound?'Mute':'Unmute'
+  voice.muted=!sound
+  if(paused||done){score.pause();voice.pause();return}
+  if(sound)score.play().catch(()=>{})
+  else score.pause()
+  if(!voice.ended&&voice.paused){
+   const id=generation
+   voice.play().then(()=>{if(id===generation)fallback=false})
+    .catch(()=>{if(id===generation&&!paused)fallback=true})
+  }
  }
  function scene(){
-  const [map,heading,caption,label,kind]=films[title][index]
+  const line=lessons[title][index], [speaker,caption]=line
+  const chess=title==='Auto Chess'
+  const [map,,,prompt,kind]=films[title][chess?chessShots[index]:index]
+  const label=chess?chessLabels[index]:prompt
+  voice.src='voice/lesson-'+lines.indexOf(line)+'.mp3'
+  readingTime=Math.max(4000,caption.split(/\s+/).length*390)
+  fallback=false;endedAt=null
   const right={strike:13,guard:13,heal:1,finish:13,volley:13,boss:8,king:11,duel:1,duelGuard:1,duelWin:1,cheer:13}[kind]
   const rival=kind.startsWith('duel')||kind==='heal',left={finish:2,volley:7,boss:3,king:4,cheer:1}[kind]??0
   const shot=(id,cls)=>'<div class="filmActor '+cls+'">'+pic(id)+'</div>'
@@ -81,15 +105,16 @@ export function showFilm({pic,beast,mode,sound,onSound,onDone}){
   else if(kind==='path')art=shot(6,'lead')+shot(3,'foeSide')
   else if(kind==='captain'&&map!=='Hall')art=shot(3,'lead')
   stage.className='filmStage shot-'+kind+(paused?' stillShot':'')
-  stage.innerHTML='<div class="filmSky" style="background-image:url(firstlight-'+map+'.webp?v=book)"></div>'+art+'<strong class="filmTap">'+label+'</strong>'
-  const upcoming=films[title][index+1]
+  if(!label||index===0)stage.innerHTML='<div class="filmSky" style="background-image:url(training.webp)"></div>'
+  else stage.innerHTML='<div class="filmSky" style="background-image:url(firstlight-'+map+'.webp?v=book)"></div>'+art+'<strong class="filmTap">'+label+'</strong>'
+  const upcoming=films[title][chess?chessShots[index+1]:index+1]
   if(upcoming){const preload=new Image();preload.src='firstlight-'+upcoming[0]+'.webp?v=book'}
-  $('.filmCopy').innerHTML='<small>'+title+' · '+(index+1)+' / 5</small><h2>'+heading+'</h2><p>'+caption+'</p>'
+  $('.filmCopy').innerHTML='<small>'+title+' · '+(index+1)+' / '+count()+'</small><h2>'+speaker+'</h2><p>'+caption+'</p>'
   control('back').disabled=index===0
-  control('next').textContent=index===4?'Done':'Next'
+  control('next').textContent=index===count()-1?'Done':'Next'
   control('pause').textContent=paused?'Play':'Pause'
   cued=false
-  if(right!=null)stage.cue=()=>{
+  if(right!=null&&label&&index!==0)stage.cue=()=>{
    const a=$('.lead'),b=$('.foeSide'),guard=kind==='guard'||kind==='duelGuard'
    if(kind==='cheer'){a.classList.add('filmCheer');return}
    const action={heal:'Heal',volley:'Arrow rain',boss:'Earthquake',king:'Twin',finish:'Resolute Strike'}[kind]||'Strike'
@@ -101,29 +126,31 @@ export function showFilm({pic,beast,mode,sound,onSound,onDone}){
     ;(guard?a:b).append(badge)
     if(kind==='finish'||kind==='duelWin')b.classList.add('vanquished')
    }})
-   if(sound&&['heal','volley','finish'].includes(kind)){
-    voice.src='voice/'+(32+left)+'.mp3';voice.play().catch(()=>{})
-   }
+
   }
   else stage.cue=null
  }
  function tick(){
   if(paused||done||!dialog.open)return
   elapsed=performance.now()-stamp
-  if(elapsed>=4000){jump(index+1,false);return}
+  if(voice.ended&&endedAt===null)endedAt=elapsed
+  const silent=fallback||voice.error||elapsed>readingTime+15000
+  if(endedAt!==null?elapsed-endedAt>=350:silent&&elapsed>=readingTime){jump(index+1);return}
+  const fraction=silent?elapsed/readingTime:voice.currentTime/(voice.duration||readingTime/1000)
   if(!cued&&elapsed>=1450){cued=true;stage.cue?.()}
-  $('.filmProgress').style.setProperty('--pct',((index+elapsed/4000)*20)+'%')
+  $('.filmProgress').style.setProperty('--pct',((index+Math.min(1,fraction))*100/count())+'%')
   timer=requestAnimationFrame(tick)
  }
- function jump(n,seek=true){
+ function jump(n){
+  generation++
   cancelAnimationFrame(timer);voice.pause()
-  if(n>=5){
+  if(n>=count()){
    done=true;audio();$('.filmProgress').style.setProperty('--pct','100%')
    control('next').textContent='Done';control('pause').textContent='Replay';return
   }
   done=false;index=Math.max(0,n);elapsed=0;stamp=performance.now()
-  if(seek)score.currentTime=index*4
-  $('.filmProgress').style.setProperty('--pct',(index*20)+'%')
+  if(!index)score.currentTime=0
+  $('.filmProgress').style.setProperty('--pct',(index*100/count())+'%')
   scene();audio();tick()
  }
  function hold(){
@@ -137,14 +164,14 @@ export function showFilm({pic,beast,mode,sound,onSound,onDone}){
  const visibility=()=>{if(document.hidden&&!paused&&!done)hold()}
  document.addEventListener('visibilitychange',visibility)
  dialog.onclose=()=>{
-  cancelAnimationFrame(timer);score.pause();voice.pause();dialog.remove()
+  generation++;cancelAnimationFrame(timer);score.pause();voice.pause();dialog.remove()
   document.removeEventListener('visibilitychange',visibility);onDone()
  }
  select.onchange=()=>{title=select.value;paused=false;dialog.classList.remove('held');jump(0)}
  dialog.onclick=e=>{
   switch(e.target.dataset.f){
    case 'exit':dialog.close();break
-   case 'next':if(index===4)dialog.close();else jump(index+1);break
+   case 'next':if(index===count()-1)dialog.close();else jump(index+1);break
    case 'back':jump(index-1);break
    case 'pause':if(done)jump(0);else hold();break
    case 'sound':sound=!sound;onSound(sound);audio();break
