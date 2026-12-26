@@ -14,7 +14,9 @@ const tag=t=>'<div class="tag">'+t+'</div>', box=t=>'<section class="box">'+t+'<
 function pic(i,extra='',rank=2){
  return '<div role="img" aria-label="'+heroes[i][0]+'" class="portrait sprite hero'+i+' rank'+rank+'" style="--sheet:url(stride-'+i+'.webp?v=book);--x:0%;--y:0%;'+extra+'"></div>'
 }
-const beast=(i,rank=2)=>'<div role="img" aria-label="'+petName(i)+'" class="foe sprite rank'+rank+'" style="--sheet:url(firstlight-'+['guardians','wilds','garden'][Math.floor(i/12)]+'.webp?v=book);--x:'+i%4*100/3+'%;--y:'+Math.floor(i%12/4)*50+'%"></div>'
+// Keep horns, crowns and wings within the uneven hand-painted atlas rows.
+const beastRow=i=>i<12?[0,47.25,95.8][Math.floor(i/4)]:i>=24?[0,49.25,99][Math.floor(i%12/4)]:Math.floor(i%12/4)*50
+const beast=(i,rank=2)=>'<div role="img" aria-label="'+petName(i)+'" class="foe sprite rank'+rank+'" style="--sheet:url(firstlight-'+['guardians','wilds','garden'][Math.floor(i/12)]+'.webp?v=book);--x:'+i%4*100/3+'%;--y:'+beastRow(i)+'%"></div>'
 function die(n){return '<span class="die" aria-label="Rolled '+n+'">'+Array.from({length:9},(_,i)=>'<i class="'+(['','4','08','048','0268','02468','023568'][n].includes(i)?'pip':'')+'"></i>').join('')+'</span>'}
 function toast(t){clearTimeout(msg);$('#notice').textContent=t;msg=setTimeout(()=>$('#notice').textContent='',4500)}
 function show(t){panel.innerHTML=t;if(!panel.open)panel.showModal()}
@@ -462,6 +464,7 @@ let rows=scores.filter(r=>r.size===f)
 $('#ranks').innerHTML='<p>Device best • '+Math.floor(rec/100000)+' waves + '+rec%100000+' enemies</p>'+(rows.map((r,i)=>line('<span><b>#'+(1+rows.findIndex(x=>x.waves===r.waves&&x.kills===r.kills))+' '+r.title+'</b><small>'+r.heroes.join(' · ')+' / '+r.date+'</small></span>',r.waves+' waves + '+r.kills)).join('')||'No scores yet. Defeat one enemy online to place.')}
 catch{if($('#ranks'))$('#ranks').textContent='Offline • device best '+Math.floor(rec/100000)+' waves'}}
 function skillShowcase(){
+ panel.scrollTop=0
  const cast=[...heroes.map(h=>h[0]),...bosses,...monsters]
  show(line(tag('Skill showcase'),btn('close','Close ×'))+
   '<div class="previewSelectors"><select id="castList" aria-label="Character">'+cast.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+

@@ -532,3 +532,9 @@ dialog.cinema{width:min(800px,96vw);max-height:96dvh;max-width:none;border:1px s
 @media(prefers-reduced-motion:no-preference){
  .filmCheer{animation:arrive .4s both,turnLight .6s alternate infinite}
 }
+.cinema .shot-pick .filmSky{background-position:center top;transform-origin:50% 0}
+.cinema .stillShot .filmActor,.cinema .stillShot .filmTap,.cinema .stillShot .filmGrid .sprite,.cinema .stillShot .filmSeats>*{animation:none;opacity:1}
+.cinema .stillShot .filmTap:after{display:none}
+.cinema .held .filmActor{opacity:1}
+.cinema .filmStage .filmActor .sprite{height:min(100%,39cqw,32dvh);max-width:none}
+.previewStage .filmActor .sprite{height:min(100%,33vw,21dvh);max-width:none}

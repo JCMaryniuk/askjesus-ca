@@ -3,7 +3,7 @@ import {perform,prepareMotion} from './effects.js'
 // Five beats per short. These are isolated demonstrations, never game actions.
 export const films={
  'First battle':[
- ['Rescue','The wolf is coming','Tap Play solo. Pick a hero and start the battle.','Play solo','pick'],
+ ['Rescue','The wolf is coming','Tap Play solo. Choose a hero and a skill if asked. Tap Start battle.','Play solo','pick'],
  ['Light','Follow the gold ring','When it’s your turn, tap Attack to take hearts from the wolf.','Attack','strike'],
  ['Shadow','Watch the red number','A big hit is coming! Tap Defend to block damage.','Defend','guard'],
  ['Water','Help a friend','When the green button appears, tap it to heal that hero.','♥ Heal Waiz','heal'],
@@ -80,8 +80,10 @@ export function showFilm({pic,beast,mode,sound,onSound,onDone}){
   else if(kind==='pair')art=shot(0,'lead')+shot(1,'foeSide')
   else if(kind==='path')art=shot(6,'lead')+shot(3,'foeSide')
   else if(kind==='captain'&&map!=='Hall')art=shot(3,'lead')
-  stage.className='filmStage shot-'+kind
+  stage.className='filmStage shot-'+kind+(paused?' stillShot':'')
   stage.innerHTML='<div class="filmSky" style="background-image:url(firstlight-'+map+'.webp?v=book)"></div>'+art+'<strong class="filmTap">'+label+'</strong>'
+  const upcoming=films[title][index+1]
+  if(upcoming){const preload=new Image();preload.src='firstlight-'+upcoming[0]+'.webp?v=book'}
   $('.filmCopy').innerHTML='<small>'+title+' · '+(index+1)+' / 5</small><h2>'+heading+'</h2><p>'+caption+'</p>'
   control('back').disabled=index===0
   control('next').textContent=index===4?'Done':'Next'
@@ -92,7 +94,7 @@ export function showFilm({pic,beast,mode,sound,onSound,onDone}){
    if(kind==='cheer'){a.classList.add('filmCheer');return}
    const action={heal:'Heal',volley:'Arrow rain',boss:'Earthquake',king:'Twin',finish:'Resolute Strike'}[kind]||'Strike'
    perform(stage,guard?b:a,guard?a:b,guard?'Shield':action,{hero:guard?null:left,impact(){
-    if(!a.isConnected)return
+    if(!a.isConnected||!dialog.open)return
     const badge=document.createElement('b')
     badge.className='filmHit'
     badge.textContent=guard?'Blocked':kind==='heal'?'+5 ♥':kind==='finish'||kind==='duelWin'?'Victory!':'−3 ♥'
@@ -127,6 +129,8 @@ export function showFilm({pic,beast,mode,sound,onSound,onDone}){
  function hold(){
   paused=!paused;control('pause').textContent=paused?'Play':'Pause'
   dialog.classList.toggle('held',paused)
+  if(paused&&elapsed<1150)stage.classList.add('stillShot')
+  if(!paused)stage.classList.remove('stillShot')
   if(paused)voice.pause()
   cancelAnimationFrame(timer);stamp=performance.now()-elapsed;audio();tick()
  }
