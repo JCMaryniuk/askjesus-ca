@@ -485,6 +485,8 @@ export const skillLimit=s=>s.story?1+Number(s.total>=3)+Number(s.total>=6):s.exp
 export function canClimb(s){
  if(s.mode!=='Survival'||s.legacy||s.end||s.trip||s.quiz||s.growth||s.ballot||s.reward||s.release||s.bossOffer||s.isBoss||s.step||s.kills||s.jumpedAt===s.w||s.party.some(h=>h.hp<h.max*.7))return false
  const trial=structuredClone(s)
+ // Online seats never see the deck. Simulated strikes cannot use cards.
+ for(const h of trial.party)h.hand=[0,0,0,0]
  for(let turn=0;turn<2*s.party.length+2;turn++){
   if(!act(trial,{seat:trial.seat,ally:trial.seat,action:'Strike',card:-1})||trial.end)return false
   if(trial.party.some((h,i)=>h.hp<h.max*.65||h.hp<s.party[i].hp*.75))return false

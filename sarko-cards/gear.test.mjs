@@ -42,6 +42,7 @@ test('Cooking and taming bonuses',()=>{
 test('No jump for close encounters or free loot for a jump',()=>{
  const s=start([0,1,2,3],'Survival',4,'trial')
  for(const h of s.party)h.atk=25
+ for(const h of s.party)delete h.deck
  const snap=JSON.stringify(s)
  assert(canClimb(s));assert.equal(JSON.stringify(s),snap)
  s.foe.hp=400;s.foe.power=16
