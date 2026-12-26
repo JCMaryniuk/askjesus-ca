@@ -446,3 +446,5 @@ header #sound{margin-left:auto;background:transparent;border-color:#688899;color
  .field .unit.acting:before{animation:turnLight 1.5s ease-in-out infinite alternate}
  @keyframes turnLight{to{opacity:.65}}
 }
+.tactics .deploy>.ac-grid:not(.reserve){background:linear-gradient(#0a21385c,#0413228c),var(--scene) center/cover}
+.ac-field{background:linear-gradient(#45132b70,#0a163033,#07373791),var(--scene,url(firstlight-Light.webp)) center/cover,url(firstlight-Light.webp) center/cover}
