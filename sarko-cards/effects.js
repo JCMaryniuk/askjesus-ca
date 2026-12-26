@@ -89,10 +89,28 @@ function effect(host,x,y,X,Y,kind,color,size,flight){
  }
  function draw(now){
   if(!el.isConnected||now-start>=850){el.remove();return}
-  const t=(now-start)/850,p=Math.min(1,(now-start)/flight),q=Math.max(0,(now-start-flight)/(850-flight))
+  const t=Math.max(0,(now-start)/850),p=Math.min(1,850*t/flight),q=Math.max(0,(now-start-flight)/(850-flight))
   c.clearRect(0,0,w,h);c.save()
   c.lineCap='round';c.lineJoin='round';c.shadowBlur=9;c.shadowColor=color;c.fillStyle='white'
   c.globalAlpha=Math.min(1,t*14,(1-t)*3)
+  // A short, tapered afterimage follows the projectile. Keep the board clear
+  // when several Auto Chess units are casting at the same time.
+  if(p<1&&!host.classList.contains('ac-field')&&kind!=='rain'&&kind!=='rays'){
+   c.save()
+   c.shadowBlur=0
+   const dx=X-x,dy=Y-y,angle=Math.atan2(dy,dx)
+   c.translate(x,y);c.rotate(angle)
+   const distance=Math.hypot(dx,dy)
+   for(const side of [-1,1]){
+    const path=[]
+    for(let i=0;i<=14;i++){
+     const u=Math.max(0,p-.45+i*.45/14)
+     path.push([u*distance,side*r*.14*Math.sin(u*tau*1.6)*Math.sin(i*Math.PI/14)])
+    }
+    line(path,1.7,color+'b0')
+   }
+   c.restore()
+  }
   if(p<1&&kind!=='rain'&&kind!=='rays'){
    const a=x+p*(X-x),b=y+p*(Y-y),z=Math.max(0,p-.38)
    line([[x+z*(X-x),y+z*(Y-y)],[a,b]],5)
@@ -111,6 +129,26 @@ function effect(host,x,y,X,Y,kind,color,size,flight){
   }
   if(q>0){
    const grow=Math.min(1,q*4),radius=r*(.34+.55*grow)
+   if(q<.64){
+    c.save()
+    c.shadowBlur=0
+    const reach=r*(.53+1.1*Math.sqrt(q))
+    const light=c.createRadialGradient(0,0,0,0,0,reach)
+    light.addColorStop(0,'#ffffffc0')
+    light.addColorStop(.36,color+'88')
+    light.addColorStop(1,color+'00')
+    c.globalAlpha*=1-q/.64
+    c.fillStyle=light
+    c.fillRect(-reach,-reach,2*reach,2*reach)
+    if(['crack','slash','pierce','twin','arrow','spark'].includes(kind)){
+     for(let k=0;k<9;k++){
+      c.rotate(tau/9)
+      const end=reach*(k%2?1:.72)
+      line([[0,end*.4],[0,end]],k%2?2:1,'#fff9d4')
+     }
+    }
+    c.restore()
+   }
    if(kind==='mark'||kind==='eclipse'){
     c.save();c.rotate(q*1.4)
     c.strokeStyle=color;c.lineWidth=3;c.beginPath();c.arc(0,0,radius*.74,0,tau);c.stroke()

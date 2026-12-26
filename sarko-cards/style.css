@@ -741,3 +741,122 @@ dialog:has(.pocketSheet){padding:5px 10px 12px;max-height:86dvh;overscroll-behav
  .handoff h1{font-size:23px}
  .handoff button{min-height:44px}
 }
+
+/* Painted character close-ups for small, static portraits. */
+.face{display:block;aspect-ratio:1;background:url(firstlight-faces.webp) var(--col) var(--row)/400% 200% no-repeat;border-radius:inherit;box-shadow:inset 0 0 0 1px #f4cc7b70,inset 0 -6px 10px #09071855;pointer-events:none}
+.avatar .face{width:100%;height:100%}
+.handoff>.face{width:min(33svh,60vw);border-radius:50%;border:3px double #ffdd90;margin:10px auto;box-shadow:0 0 32px #ffd38447,0 0 0 5px #092030}
+.grid .card:has(.face){position:relative;background:linear-gradient(#25405c,#091120);border-radius:10px;box-shadow:0 4px 8px #0006,inset 0 0 0 2px #051222;border-color:#a98b59}
+.grid .card .face{width:100%;border-radius:7px 7px 2px 2px}
+.grid .card.picked:has(.face){border-color:#ffeda9;box-shadow:inset 0 0 0 2px #ffda83,0 0 12px #ffb43c75;background:linear-gradient(#99652c,#fdd58a);color:#211600}
+.grid .card.picked strong,.grid .card.picked small{color:#321808}
+.grid .card:has(.face):enabled:hover .face{filter:brightness(1.12)}
+main:has(.heroPick){max-width:1040px}
+body:has(.heroPick):before{background:linear-gradient(#0a152b8a,#050f21f5 83%),url(firstlight-Light.webp) center/cover}
+header{background:linear-gradient(#142b43,#061222);box-shadow:0 3px 15px #02051288,inset 0 -2px #030a16}
+header .brand,.welcome h1{color:#ffdf9f;text-shadow:0 2px 0 #664016,0 3px 6px #060a17}
+.guildHome{box-shadow:0 0 0 3px #071224,0 0 0 4px #a6824d55,0 20px 52px #020810aa;background:radial-gradient(ellipse at 40% 16%,#295671,#0c2135 53%,#060f1f)}
+.hallActions .host,.pocketTools button,.chessTools>button,.chessTools>details,.roomTabs button:not(.picked){background:linear-gradient(160deg,#255072,#122c48 48%,#0c1e37);box-shadow:inset 0 1px #9ac9ec70,inset 0 -3px #051426,0 2px 3px #0005;color:#ffedc6;border-color:#6f8fa9}
+.gold:enabled{background:linear-gradient(175deg,#fff3c6,#ffdc8b 36%,#e9b455 72%,#c58033);color:#271802;border-color:#ffdb85;text-shadow:0 1px #fff4bd88;box-shadow:inset 0 0 0 2px #88491c55,inset 0 3px #fff4c7,0 3px 5px #0007}
+button:enabled:active{transform:translateY(1px);filter:brightness(1.18)}
+body[style*="--place"]:before{background-image:linear-gradient(#040b1ac9,#050e1af2),var(--place)}
+.warRoom .arena{border-color:#d7a65e;border-radius:15px;box-shadow:0 0 0 2px #281911,0 8px 22px #000a}
+.arena .turn{background:linear-gradient(90deg,#071729,#134156 38%,#134156 62%,#071729);box-shadow:inset 0 1px #f6d58a80;color:#ffe8ae;text-shadow:0 1px 2px #050711}
+.arena .turn:before,.arena .turn:after{content:'✦';font-size:.8em;color:#efc673;margin:0 .55em}
+.arena .ticker{background:linear-gradient(110deg,#06101e,#0f263b,#06101e);border-top:1px solid #d2aa6670;color:#f6e7c7}
+.field{--ambient:#ffdc8a;--mist:#ffd67b24}
+.field.Shadow{--ambient:#e8aeff;--mist:#d473fe24}
+.field.Fire{--ambient:#ff8f2d;--mist:#ff520a3b}
+.field.Water{--ambient:#8eedea;--mist:#5ae7ee36}
+.field.Thunder{--ambient:#bda9ff;--mist:#8baefe33}
+.field.Snow{--ambient:#e0f6ff;--mist:#accaff38}
+.field.Earth{--ambient:#e6ed91;--mist:#caec7121}
+.field .glints{background:radial-gradient(ellipse at 50% 35%,transparent 30%,#0308176e 100%),linear-gradient(0deg,var(--mist),transparent 36%),linear-gradient(115deg,transparent 9%,var(--mist) 18%,transparent 24%,var(--mist) 26%,transparent 39%);box-shadow:inset 0 -12px 26px #02071566}
+.field .glints i{background:var(--ambient);box-shadow:0 0 5px var(--ambient)}
+.field .glints i:nth-child(odd){width:2px;height:2px}
+.field.Snow .glints i{animation-name:snowfall}
+.field.Fire .glints i{animation-name:embers;height:5px;width:2px}
+.field.Thunder .glints i{animation-name:snowfall;height:17px;width:1px;opacity:.55}
+.field.Water .glints i{background:none;border:1px solid #baffffbb;width:5px;height:5px}
+@keyframes snowfall{0%{opacity:0;transform:translate(16px,-65px) rotate(13deg)}25%,70%{opacity:.8}100%{opacity:0;transform:translate(-16px,75px) rotate(13deg)}}
+@keyframes embers{0%{opacity:0;transform:translate(-10px,54px)}35%{opacity:1}70%{transform:translate(5px,-16px)}100%{opacity:0;transform:translate(-6px,-68px)}}
+.field .unit>.sprite:not(.inMotion){filter:drop-shadow(0 3px 3px #020716) drop-shadow(0 -1px 1px var(--ambient))}
+.field .unit.acting>.sprite:not(.inMotion){filter:drop-shadow(0 0 3px #ffcb56) drop-shadow(0 4px 2px #231400)}
+.field .unit.acting:before{border:2px solid #ffed9b;background:radial-gradient(ellipse,#ef9b1466,#ffdf6388);box-shadow:0 0 9px #ffa01a,inset 0 0 9px #ffe56d,0 0 0 3px #ffd46799}
+.field .unit b,.field .unit span{background:linear-gradient(90deg,#05111def,#142c42f7,#061321ef);box-shadow:inset 1px 0 #dbb66e88,inset -1px 0 #dbb66e88}
+.field .unit b{box-shadow:inset 0 1px #f5d397a3,inset 1px 0 #dbb66e88,inset -1px 0 #dbb66e88}
+.field .unit.acting b{background:linear-gradient(#fff5be,#e4ae54);color:#281405}
+.field .opponent b,.field .opponent span{background:linear-gradient(90deg,#150e1be8,#471e2cf7,#170d1ce8)}
+.field .unit .bar{background:#030b17;box-shadow:0 2px 4px #0008}
+.field .unit .bar>div{background:linear-gradient(#a7fff3,#29d6a1 50%,#0c896d);transition:width .25s ease-out}
+.field .opponent .bar>div,.field .critical .bar>div{background:linear-gradient(#ffbb94,#fa5767 45%,#a3113b)}
+.warRoom .easyDeck .rush,.warRoom button[data-do="action:Strike"]{background:linear-gradient(160deg,#b95028,#761f28 57%,#44112a)}
+.warRoom .easyDeck .protect,.warRoom button[data-do="action:Guard"]{background:linear-gradient(155deg,#26699b,#124373 55%,#061b45)}
+.warRoom .easyDeck button,.warRoom .actions button:enabled{border-color:#e8be70;color:#fff4cf;box-shadow:inset 0 1px #ffebb488,inset 0 0 0 3px #06101e44,0 3px 6px #0007;text-shadow:0 1px 3px #000}
+.warRoom .actions [data-do="action:Skill"]:enabled{background:linear-gradient(155deg,#7746aa,#391d68)}
+@media(max-height:500px) and (orientation:landscape){
+ .handoff>.face{grid-column:1;grid-row:1/7;width:min(40svh,25vw)}
+}
+/* Auto Chess: the scene stays behind the table, with a quiet central play area. */
+body:has(.tactics,.ac.replay):before{background:linear-gradient(#071322b8,#061323ee),url(firstlight-Light.webp) center/cover}
+.tactics .deploy>.ac-grid:not(.reserve),.ac-field{background:linear-gradient(#04112120,#02132033),url(firstlight-court.webp) center/100% 100%,var(--scene) center/cover;border-color:#ebbd70;box-shadow:inset 0 0 15px #030819b0,0 3px 7px #0207158c}
+.tactics .deploy>.ac-grid:not(.reserve){background-size:cover,cover,cover;background-position:center 48%}
+.tactics .ac-grid button:not(.picked,.suggested){border-color:#fff0bc55;background:linear-gradient(145deg,#98eff210,#020b1555);box-shadow:inset 0 1px #fff1,inset 0 -2px #01081855;color:#fff3c58c}
+.tactics .ac-grid button:has(.sprite):not(.picked){background:radial-gradient(ellipse at 50% 85%,#68efc68c,#06132555 70%);border-color:#86e8cf}
+.tactics .ac-grid button.picked{box-shadow:inset 0 0 12px #ffde70;background:#c3913a57}
+.ac-grid.reserve{background:linear-gradient(#2e3643,#0b1929);border-color:#93794f}
+.ac .offer{background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--tier) 22%,#152337),#091623 67%);box-shadow:inset 0 0 0 2px #0004,0 3px 5px #01081699}
+.ac .offer .face{height:clamp(77px,8vw,116px);width:auto;max-width:100%;margin:0 auto 6px;border-radius:6px}
+.ac .offer button:last-child{background:linear-gradient(#28506b,#0e253f);color:#ffe4ac;border-color:#8ea5ac}
+.ac .offer.match button:last-child{background:linear-gradient(#207257,#0d4238);border-color:#7dd9ad}
+.ac .offer button:first-child{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:1px}
+.ac .offer b{flex:1}
+.ac .offer small{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-field .pawn:before{background:radial-gradient(#020e19d9,#06122088 55%,transparent 72%);box-shadow:0 0 6px var(--team),inset 0 -2px var(--team)}
+.ac-field:before{background:linear-gradient(#fff4 1px,transparent 1px),linear-gradient(90deg,#fff3 1px,transparent 1px),linear-gradient(0deg,#073b422e,transparent 49.5%,#f2d27e85 50%,transparent 50.5%,#7f202030);background-size:16.6667% 16.6667%,16.6667% 16.6667%,100% 100%}
+.ac .pawn meter{height:6px;border-radius:4px;overflow:hidden}
+.ac .pawn meter::-webkit-meter-bar{background:#06101b;border:0}
+.ac .pawn meter::-webkit-meter-optimum-value{background:var(--team)}
+@media(max-width:760px),(max-height:500px){
+ .heroPick .card .face{height:min(11svh,18vw);width:auto;margin:auto}
+ .ac .offer .face{height:min(7svh,12vw);margin:0 auto}
+ .ac .offer button:first-child{gap:0}
+ .warRoom .team:not(.large) .unit>.portrait{scale:1.08;transform-origin:bottom center}
+ .warRoom .team:has(>:only-child) .unit>.portrait{height:min(26svh,36vw)}
+}
+@media(max-height:650px) and (orientation:portrait){.ac .offer .face{height:30px}}
+@media(max-height:500px) and (orientation:landscape){
+ .heroPick .card .face{height:14svh}
+ .ac .offer .face{height:11svh}
+ .warRoom .team:has(>:only-child) .unit>.portrait{height:24svh}
+}
+
+/* Painted rewards, dialogue and journeys */
+.treasure{display:inline-block;vertical-align:middle;width:clamp(40px,min(15vw,8svh),74px);aspect-ratio:1;background:url(firstlight-treasures.webp) var(--tx) var(--ty)/600% 400% no-repeat;border-radius:14%;pointer-events:none}
+.tiles button,.outing .find{display:flex;justify-content:center;align-items:center;gap:14px;padding:3px;background:radial-gradient(ellipse,#020714 25%,#071526 68%,#1b384a);border:1px solid #9e8659;box-shadow:inset 0 0 0 2px #05111e,0 3px 6px #0006}
+.tiles button:enabled:hover{border-color:#ffe195;box-shadow:0 0 9px #ffc14577}
+.outing .find{max-width:510px;margin:auto;border-color:#ffd684;color:#fde299}
+.outing:has(.tiles),.quizCard,.story:has(.book){background:linear-gradient(#07152cc9,#041125f5),url(firstlight-Light.webp) center/cover;border-radius:12px;padding:clamp(5px,1vw,16px)}
+.questionHero,#caption:not(:empty),.book p{display:flex;align-items:center;justify-content:center;gap:6px}
+.book p{justify-content:start;text-align:left;background:#08182cdc;padding:7px;border-left:2px solid #f0c079}
+.book b{color:#ffe29d}
+.avatar{flex:none;box-shadow:0 0 0 2px #041322,0 2px 8px #0007}
+.avatar .foe.sprite{width:100%;border:0}
+.routeArt{background:linear-gradient(#05122811,#07112f88),var(--route) center/cover;border-radius:9px;box-shadow:inset 0 0 12px #0009}
+.routeArt .sprite{display:block;width:min(100%,18svh);margin:auto;border:none;filter:drop-shadow(0 3px 4px #000)}
+.heroArt .face{width:min(64vw,36svh,350px);margin:auto;border:3px double #ffde98;border-radius:14px}
+.honorRow{display:flex;justify-content:center;gap:5px;margin:8px auto}
+.honorRow>.face,.honorRow>.avatar{width:min(9vw,75px);height:auto;aspect-ratio:1;margin:0;border-radius:50%;border:2px solid #efce87}
+.finale.dawn:before,.ending.won:before,.triumph:before{content:"";display:block;background:url(firstlight-homecoming.webp) center/cover;width:min(100%,75svh);aspect-ratio:3;margin:0 auto 10px;border-radius:12px;border:1px solid #daa858;box-shadow:0 4px 20px #0008,inset 0 0 12px #37230966}
+.ending h1,.triumph h1,.finale.dawn h1{color:#ffdf9e;text-shadow:0 2px 3px #000,0 0 18px #ffac3455}
+.tableCard,.guest,.waitingSeat,.turnBanner:not(.active),.results .box{background:radial-gradient(ellipse at top left,#22495b,#0d2138 63%,#081329);border-color:#947c50}
+.openSeat,.growth button,.ballots button,.petChoice,.powers button{box-shadow:inset 0 1px #fff3,inset 0 -3px #0003,0 3px 8px #0004}
+@media(max-height:680px){
+ .outing:has(.tiles) :is(h2,p),.outing .tiles{margin:5px auto}
+ .outing .tiles{gap:5px}
+}
+.triumph{padding:clamp(8px,4svh,32px) 8px}
+@media(max-height:600px) and (orientation:portrait){
+ .configured .hallActions,.configured .choices,.configured .tableSetup .line{margin-block:2px}
+ .configured .hallBody .alias{margin-block:2px}
+}

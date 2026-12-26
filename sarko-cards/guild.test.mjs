@@ -59,7 +59,7 @@ test('Three practice moves win without a detour',()=>{
 test('Every new game asset is served and present',()=>{
  const {files}=harness()
  const assets=files.filter(n=>/firstlight-|stride-|fx-|effects.js|trailers.js|guide-score.mp3/.test(n))
- assert.equal(assets.length,40)
+ assert.equal(assets.length,44)
  for(const family of ["guardians","garden","wilds"])assert(assets.includes("/sarko-cards/firstlight-light-"+family+".webp"))
  for(const n of assets)assert(existsSync(new URL('..'+n,import.meta.url)),n)
 })

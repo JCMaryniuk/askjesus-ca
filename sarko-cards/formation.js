@@ -1,6 +1,6 @@
 import {cycle,perform,prepareMotion} from './effects.js'
 import {squad} from './arena.js'
-import {heroes,bosses,trips} from './game.js'
+import {heroes,bosses} from './game.js'
 import {siege,order,tick,training,opponent} from './chess.js'
 import {traits,merge,equipPlan,roster,rates,classes,equipment,field,counts,linked,rarity,describe} from './roster.js'
 let chosen=-1,showing=null,seen=0,clock,gameId,current,timer,study=-1,scouting=false
@@ -80,11 +80,11 @@ seen=r.round;showing=r.round;chosen=study=-1;scouting=false;clearTimeout(clock);
 if(showing)return;if(!ui.pass)queueMicrotask(countdown)
 let recap=r?line('<strong>Round '+r.round+' · '+['Loss','Draw','','Win'][r.points]+' · +'+r.points+' points</strong>',''):''
 if(g.end){
-view.innerHTML=head+box(tag('Final standings')+'<h2>'+rank.filter(x=>x.points===rank[0].points).map(x=>who(x.slot)).join(' & ')+' win!</h2>'+ladder+recap+btn('home','Back to the Guild Hall','gold'));return
+view.innerHTML=head+box('<div class="honorRow">'+rank.filter(x=>x.points===rank[0].points).map(x=>ui.face(x.id)).join('')+'</div>'+tag('Final standings')+'<h2>'+rank.filter(x=>x.points===rank[0].points).map(x=>who(x.slot)).join(' & ')+' win!</h2>'+ladder+recap+btn('home','Back to the Guild Hall','gold'));return
 }
 if(h.quiz){view.innerHTML=head+ladder+quizView(h.quiz,h.name,true,'bonus');return}
 if(h.trip){
-let t=h.trip,icons=trips[t.kind]
+let t=h.trip,icons=ui.outingArt(t.kind)
 view.innerHTML=head+box('<div class="outing">'+tag('Life skills · '+h.gold+' gold')+'<h2>'+icons[0]+' · Match for +1 gold</h2><div class="find">'+icons[t.order[t.step]+1]+'</div><div class="tiles">'+t.tiles.map(i=>btn('match:'+i,icons[i+1])).join('')+'</div>'+btn('match:-1','Skip')+'</div>');return
 }
 
@@ -112,7 +112,7 @@ const matches=p.traits.filter(t=>[1,3,5,8].includes(totals[t])).map(t=>classes[t
 const full=group.length>=h.level
 const hint=own?'★ '+Math.min(3,own.rank+1):matches.length?'✦ '+matches[0]:p.reach>1?'Back':'Front'
 const label=own?'Rank up':full?'Bench':'Hire'
-const preview=art(v.id,Math.min(3,(own?.rank||0)+1))+'<b>'+p.name+'</b><small>'+hint+'</small>'
+const preview=(v.id<8?ui.face(v.id):art(v.id,Math.min(3,(own?.rank||0)+1)))+'<b>'+p.name+'</b><small>'+hint+'</small>'
 return '<div class="offer t'+p.tier+(own||matches.length?' match':'')+'">'+btn('study:'+v.id,preview,study===v.id?'picked':'')+btn('buy:'+i,label+' · '+v.cost,'',h.gold<v.cost||own?.rank===3||!own&&full&&h.board.slice(18).every(Boolean)||h.ready)+'</div>'
 }).join('')
 let focus=u|| (study>=0?{id:study,rank:1}:null)
