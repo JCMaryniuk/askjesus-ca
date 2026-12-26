@@ -193,12 +193,12 @@ body[style*="--place"]::before{background-image:linear-gradient(#06132644,#08121
 .ac{max-width:1170px;margin:auto}.ac-columns{display:grid;grid-template-columns:1.13fr 1fr;gap:14px}.ac-columns>.box{min-width:0;margin:0;padding:14px;background:linear-gradient(140deg,#142e46ee,#071525ee)}
 .ac button,.ac select{font:600 14px/1.22 system-ui;padding:8px;min-height:39px}.ac .line{gap:6px;margin:4px 0}.ac .tag{letter-spacing:1.2px}.ac small{color:#f3d9a7;font:13px/1.3 system-ui}.ac p,.ac details{font:14px/1.5 system-ui;margin:9px 0}.ac summary{padding:9px;border-top:1px solid #be975847}
 .ac-ranks{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}.ac-ranks span{background:#112945;border:1px solid #52728b77;border-radius:25px;padding:5px 12px;font-weight:bold}.ac-ranks .mine{background:#095949;border-color:#68bca6}
-.ac-grid,.ac-shop{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:9px 0}.ac-grid{background:linear-gradient(#0b203c88,#06162288),url(World-Light.jpg) center/cover;padding:5px;border:1px solid #b58a50;border-radius:12px}
+.ac-grid,.ac-shop{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:9px 0}.ac-grid{background:linear-gradient(#0b203c88,#06162288),url(firstlight-Light.webp) center/cover;padding:5px;border:1px solid #b58a50;border-radius:12px}
 .ac-grid button{display:grid;place-items:center;position:relative;padding:0;border:1px solid #ffdb9055;border-radius:7px;height:clamp(62px,7vw,93px);background:#0e2f395c;color:#ffefbd8a;font-size:22px}.ac-grid button:nth-child(-n+6){background:#592d1838}.ac-grid button:hover,.ac-grid .picked{box-shadow:inset 0 0 0 2px #ffc359;background-color:#eea53142}.ac .sprite{height:100%;width:auto;max-width:100%;margin:auto;pointer-events:none}.ac-grid .sprite{position:absolute;inset:0 0 10%;height:90%}.ac-grid small{position:absolute;bottom:0;background:#051225d9;border-radius:6px;color:#ffce64;padding:0 3px;font-size:12px}
 .ac-grid.reserve{grid-template-columns:repeat(5,minmax(0,1fr));background:#071322;border-color:#59748a}.reserve button{height:54px}.ac-tools,.odds{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.ac-tools button{display:flex;align-items:center;gap:6px}.ac-tools button>*{width:29px;height:29px}.bond{color:#83eac7;font-weight:bold}.evolve{display:flex;height:85px;max-width:300px;margin:auto}.ac-info{font-size:15px;margin-top:8px}
 .ac-shop{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.offer,.sold{display:flex;flex-direction:column;justify-content:space-between;text-align:center;border:1px solid var(--tier,#796748);border-radius:11px;background:radial-gradient(ellipse at 50% 38%,#48687166,transparent 70%),#091829;padding:5px}.sold{justify-content:center;color:#aba393;overflow-wrap:anywhere}
 .t0{--tier:#c2cdd8}.t1{--tier:#70e0ae}.t2{--tier:#67caff}.t3{--tier:#e0a0ff}.t4{--tier:#ffca59}.odds span,.offer small{color:var(--tier);font:600 12px/1.4 system-ui}.odds{justify-content:space-between}.offer button:first-child{background:none;box-shadow:none;border:0;padding:0 0 6px;flex:1}.offer b,.offer small{display:block}.offer .sprite{height:clamp(77px,8vw,116px);margin-bottom:6px}.offer button:last-child{color:#ffe6a6;padding:5px;background:#1e3850}
-.ac.replay{max-width:min(87vh,800px);padding:7px;border:1px solid #dcb972;background:#081626;border-radius:15px}.ac-field{position:relative;height:min(69vh,80vw);background:linear-gradient(#65183099,#08142750,#03463fbb),url(World-Light.jpg) center/cover;border-radius:10px;isolation:isolate}
+.ac.replay{max-width:min(87vh,800px);padding:7px;border:1px solid #dcb972;background:#081626;border-radius:15px}.ac-field{position:relative;height:min(69vh,80vw);background:linear-gradient(#65183099,#08142750,#03463fbb),url(firstlight-Light.webp) center/cover;border-radius:10px;isolation:isolate}
 .ac-field:before{content:'';position:absolute;inset:0;background:linear-gradient(#fff3 1px,transparent 1px),linear-gradient(90deg,#fff3 1px,transparent 1px);background-size:16.6667% 16.6667%}
 .pawn{position:absolute;width:16.6667%;height:16.6667%;transition:top .42s,left .42s,opacity .38s;text-align:center;--team:#64f3cf}.team1{--team:#ff8676}.pawn .sprite{position:absolute;inset:0 0 15%;height:85%;filter:drop-shadow(0 2px 2px #000)}.giant .sprite{height:130%;max-width:145%;inset:-40% -22% 10%}.pawn b,.pawn em{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);color:var(--team);font:700 clamp(10px,1.4vh,14px) system-ui;background:#061020df;white-space:nowrap;border-radius:5px;padding:0 3px}.pawn meter,.pawn i{position:absolute;left:10%;bottom:0;width:80%;height:7px}.pawn i{bottom:-2px;height:2px;background:#70caff}.pawn em{bottom:72%;color:#ffe790;font-size:clamp(11px,2vh,18px);white-space:normal;z-index:2}.casting .sprite{filter:drop-shadow(0 0 9px #ffd055)}.ac-action{text-align:center;padding:10px;color:#ffdb88;font-weight:bold}
 @media(max-width:930px){.ac-columns>.box{padding:7px}.ac-columns{gap:6px}.offer b{font-size:12px}.ac button{padding:5px;font-size:13px}.ac .tag{font-size:12px}.ac-grid small{font-size:10px}}
@@ -208,7 +208,7 @@ body[style*="--place"]::before{background-image:linear-gradient(#06132644,#08121
 
 .forge{border-top:1px solid #a58453;padding:12px 0;margin-top:12px}.smith{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:6px;margin:8px 0}.smith>div,.smith>button{padding:7px;border:1px solid #69829488;border-radius:9px;background:#091b2e;text-align:center}.smith>button{border-color:#dca74d;background:linear-gradient(120deg,#49351d,#17243a)}.smith .sigil,.smith img,.smith svg{display:block;width:36px;height:36px;margin:3px auto}.smith b,.smith small{display:block;font-size:12px;margin:3px auto}.smith button{font-size:12px}.forge select{margin-left:8px}
 
-.ac-field{background-image:linear-gradient(#49132977,#0e142954,#063d37aa),var(--scene,url(World-Light.jpg))}.scout .ac-grid{background:#321e2b}.scout .ac-grid>div{height:52px;position:relative;border:1px solid #d9a49344}.scout .ac-grid small{left:50%;transform:translateX(-50%)}.ac-columns .line{flex-wrap:wrap}.forge{background:linear-gradient(150deg,#4d311e55,#08233688);border-radius:8px;padding:10px}.ac .smith button{overflow-wrap:anywhere}
+.ac-field{background-image:linear-gradient(#49132977,#0e142954,#063d37aa),var(--scene,url(firstlight-Light.webp))}.scout .ac-grid{background:#321e2b}.scout .ac-grid>div{height:52px;position:relative;border:1px solid #d9a49344}.scout .ac-grid small{left:50%;transform:translateX(-50%)}.ac-columns .line{flex-wrap:wrap}.forge{background:linear-gradient(150deg,#4d311e55,#08233688);border-radius:8px;padding:10px}.ac .smith button{overflow-wrap:anywhere}
 
 /* In-place party battle */
 .options{position:relative;z-index:12;margin:0;padding:0}
@@ -222,7 +222,7 @@ body[style*="--place"]::before{background-image:linear-gradient(#06132644,#08121
 .arena{background:#0b1b2a;border:1px solid #b38a4b;border-radius:14px;overflow:hidden;box-shadow:0 8px 18px #0005;margin:6px 0}
 .turn,.ticker{text-align:center;font:700 16px/1.3 system-ui;padding:7px;color:#ffdf9e;background:linear-gradient(90deg,#071728,#1c364a,#071728)}
 .ticker{font-size:14px;color:#e7f5ff;overflow-wrap:anywhere}
-.field{display:grid;grid-template-columns:56% 44%;align-items:center;padding:10px 6px;isolation:isolate;background:linear-gradient(#0a233940,#061a3166),var(--place,url(World-Light.jpg)) center/cover}
+.field{display:grid;grid-template-columns:56% 44%;align-items:center;padding:10px 6px;isolation:isolate;background:linear-gradient(#0a233940,#061a3166),var(--place,url(firstlight-Light.webp)) center/cover}
 .team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .team.large{grid-template-columns:repeat(3,minmax(0,1fr))}
 .team:has(>:only-child){grid-template-columns:1fr}
@@ -328,3 +328,108 @@ body[style*="--place"]::before{background-image:linear-gradient(#06132644,#08121
 @media(prefers-reduced-motion:reduce){
  .arena *,.ac-field *{animation:none!important;transition:none!important}
 }
+
+/* The First Light guild */
+body:has(.guildHome){background:linear-gradient(#06172866,#061320ef 75%),url(firstlight-Light.webp) center top/cover fixed}
+main:has(.guildHome){max-width:970px;padding:14px 3% 30px}
+.guildHome{overflow:hidden;border-radius:18px;border:1px solid #c79858;background:linear-gradient(130deg,#13374a,#0c2135 54%,#071322);box-shadow:0 20px 52px #020d1caa}
+.welcome{aspect-ratio:3;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:linear-gradient(0deg,#0b2030,transparent 20%),url(firstlight-Guild.webp) center/cover;padding:4%;text-shadow:0 3px 9px #000}
+.welcome .tag{font-size:clamp(12px,1.7vw,20px);letter-spacing:.38em}
+.welcome h1{font:bold clamp(27px,6.7vw,69px)/1 Georgia;color:#fff0c2;letter-spacing:-.045em;margin:5px 0 12px}
+.welcome button{background:#051427bd;border:1px solid #cda769;border-radius:30px;color:#fff2d6;padding:8px 16px}
+.hallBody{padding:8px 4% 18px;max-width:680px;margin:auto}
+.alias,.hallActions,.chairs,.tip,.coach{display:grid;gap:10px;align-items:center}
+.alias{grid-template-columns:auto 1fr;font:600 14px system-ui;color:#ffe3ad}
+.alias input{width:100%;min-width:0;margin:0;background:#061424;border-color:#658399}
+.hallActions{grid-template-columns:1fr 1fr;margin:12px 0}
+.hallActions button,.coach button,.warRoom .easyDeck button{min-height:54px;font:bold clamp(16px,3vw,21px) Georgia;box-shadow:0 4px 0 #050f1d,0 5px 8px #02081055,inset 0 0 0 2px #36231366,inset 0 2px 2px #fff6}
+.host,.openSeat{background:linear-gradient(160deg,#19847e,#0e484d);border:1px solid #7de1bb;color:#f5ffec}
+.hallBody h2{margin:9px 0;font:600 23px Georgia}
+.tableCard,.emptyTable{background:linear-gradient(110deg,#07121eeb,#152e40bf),url(hall.png) center/cover;border:1px solid #b38b51;border-radius:12px;padding:12px;margin:4px 0 12px}
+.tableCard>.line{color:#ffde9e;font:600 14px system-ui;margin-bottom:10px}
+.emptyTable{font-size:15px;color:#c4d9df;line-height:1.45}
+.chairs{grid-template-columns:repeat(var(--seats),minmax(0,1fr));gap:5px}
+.chairs>*{display:grid;justify-items:center;align-content:center;gap:4px;min-height:76px;padding:5px 1px;text-align:center;overflow-wrap:anywhere;font:600 13px system-ui;border-radius:20px 20px 7px 7px}
+.openSeat span{display:grid;place-items:center;border:1px solid #baffd3;border-radius:50%;font-size:22px;width:32px;height:32px}
+.guest,.waitingSeat{background:#112c40;border:1px solid #507081}
+.waitingSeat{border-style:dashed;color:#aec3d8}
+.guest small{font-size:11px;color:#a4f4c5}
+.hallBody details,.warRoom details{border-top:1px solid #88b2bd40}
+.hallBody summary{padding:12px 0;font:600 15px system-ui}
+#code{min-width:0;flex:1}
+.tip{grid-template-columns:54px 1fr}
+.triumph{background:linear-gradient(0deg,#051424f5,#0c233531),url(firstlight-Light.webp) center/cover;text-align:center;padding:20vh 10px 30px;border:1px solid #ffdc88;border-radius:15px;text-shadow:0 2px 6px #000}
+.triumph .tag{font-size:36px}
+.coach{background:linear-gradient(110deg,#123144,#17213a);border:1px solid #b79057;padding:12px;border-radius:14px;text-align:center;gap:6px}
+.coach button{display:flex;align-items:center;justify-content:center;gap:10px}
+.coach .gem{width:32px}
+@media(max-width:560px){
+ main:has(.guildHome){padding:4px 2% 18px}
+ .welcome{aspect-ratio:2.45;background-position:65% center;padding:3%}
+ .welcome button{font-size:12px;padding:4px 8px}
+ .welcome h1{max-width:4em;margin:4px 0 6px}
+ .hallBody{padding:10px 3%}
+ .hallActions button{padding:8px 4px}
+}
+
+/* A shared arena for the party and its opponent */
+header #sound{margin-left:auto;background:transparent;border-color:#688899;color:#ffe5a7;padding:6px 12px}
+#caption:not(:empty){position:sticky;top:0;z-index:10;text-align:center;margin:auto;padding:8px 12px;color:#ffedc9;background:#051427f7;border-bottom:1px solid #dbaa53;font:600 16px/1.4 system-ui;max-width:860px;pointer-events:none}
+.portrait.sprite.equipped{background-size:300% 200%}
+.portrait.sprite.hero1{position:relative;background-image:none}
+.portrait.sprite.hero1:not(.inMotion)::before{content:'';position:absolute;left:50%;top:0;translate:-50% 0;height:100%;aspect-ratio:1;background:url(stride-1.webp) 0 0/400% 200% no-repeat}
+.arena{position:relative;border:2px solid #d8b36f;box-shadow:0 10px 26px #030915bb,0 0 0 2px #3f281d}
+.field{position:relative;background:linear-gradient(0deg,#07132270,transparent 58%),var(--place,url(firstlight-Light.webp)) center/cover;padding:clamp(28px,7svh,78px) 1.5% 10px}
+.team{gap:7px 4px;align-items:end}
+.field .unit,.field .rival{background:none;box-shadow:none;border:none;overflow:visible}
+.field .unit{position:relative;isolation:isolate;align-items:end;padding:0 2px;gap:0}
+.field .unit:before{content:'';position:absolute;bottom:31px;left:7%;width:86%;height:17%;border-radius:50%;background:radial-gradient(ellipse,#050810ec,#100a0433 65%,transparent);z-index:-1}
+.field .unit.acting:before{background:radial-gradient(ellipse,#ffff9d66,#ffba21aa 60%,#fff2ae);box-shadow:0 0 10px 3px #ffb20a,0 0 0 2px #fff6cb,inset 0 0 0 2px #fff9c6}
+.field .unit .sprite{margin:0 auto -4px;filter:drop-shadow(0 2px 3px #080818aa) drop-shadow(0 0 1px #fff8);position:relative}
+.field .acting .sprite{filter:drop-shadow(0 0 4px #ffdf6b) drop-shadow(0 2px 2px #231500)}
+.unit.down .sprite{opacity:.45}
+.field .unit b,.field .unit span{position:relative;display:block;background:#051320e8;width:100%;padding:1px 0;font:700 13px/1.2 system-ui;text-shadow:0 1px 2px #000}
+.field .unit b{border-radius:8px 8px 0 0;color:#ffebc4}
+.field .unit.acting b{background:#ffdb87;color:#3b2608;text-shadow:none}
+.field .unit .bar{margin:0;width:100%;height:6px;border:1px solid #061425;border-radius:0 0 5px 5px}
+.rival small{background:#3f1520e8;color:#fff0d1;border:1px solid #f79767;border-radius:8px;line-height:1.3;margin-top:5px}
+.rival .opponent b{font:bold clamp(15px,2vw,20px) Georgia}
+.field .team:not(.large) .unit:nth-child(even){translate:0 6px}
+.field .unit.performing,.pawn.performing{z-index:5}
+.field .performing .sprite{z-index:4}
+.field .large .unit b,.field .large .unit span{font-size:11px}
+.field .rival .sprite{max-width:min(36vw,315px);margin-bottom:1px}
+.turn{background:linear-gradient(90deg,#071122,#1c4951,#071122);border-bottom:1px solid #cca061}
+.ticker{min-height:37px;display:grid;place-items:center;background:#091b2b;color:#ffe4b0}
+.glints,.spell{position:absolute;inset:0;pointer-events:none;overflow:hidden;width:100%;height:100%}
+.spell{z-index:7}
+.glints i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff5a7;box-shadow:0 0 5px 1px #ffbb37;animation:drift 4.8s infinite ease-in-out}
+@keyframes drift{0%{opacity:0;transform:translate(0,24px)}50%{opacity:.95}100%{opacity:0;transform:translate(17px,-35px)}}
+.sprite.inMotion{background-image:none!important;overflow:visible}
+.sprite .pose{position:absolute;inset:0 auto auto 50%;display:block;height:100%;width:auto;aspect-ratio:1;translate:-50% 0;background-size:400% 200%;pointer-events:none;bottom:auto}
+.ac .pawn .sprite .pose{background-color:transparent;transition:none}
+.ac-field .pawn{transition:left .48s linear,top .48s linear,opacity .24s .18s}
+.ac .pawn .sprite{overflow:visible}
+.ac .rank1{filter:drop-shadow(0 3px 3px #001322)}
+.ac .rank3{filter:drop-shadow(0 0 4px #ff9d20) drop-shadow(0 1px 2px #ffe77a)}
+.ac .rank3:after{content:'✦';position:absolute;top:0;right:6%;font-size:16px;color:#ffffc9;text-shadow:0 0 5px #ffb619}
+.ac .sprite{position:relative}
+.ac .ac-grid .sprite,.ac .pawn .sprite{position:absolute}
+.grid .card:has(.portrait){position:relative;background:radial-gradient(ellipse at 50% 34%,#38545e,#101f35 73%);border-color:#947747;overflow:hidden;box-shadow:inset 0 0 0 3px #081120}
+.grid .card.picked{border-color:#fff5ae;box-shadow:inset 0 0 18px #e7a84b9e}
+.grid .card strong{display:block;color:#ffdda0;margin-top:3px}
+@media(max-width:760px){
+ .field{padding:clamp(24px,6svh,50px) 1% 8px}
+ .team:not(.large) .unit .sprite{height:min(13svh,24vw)}
+ .rival small{font-size:13px}
+ .field .unit b,.field .unit span{font-size:12px}
+ .warRoom>.line .tag{max-height:none;line-height:1.25}
+ header .brand{font-size:15px;letter-spacing:2px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .field{padding-top:5px}
+ .team:not(.large) .unit .sprite{height:12svh}
+ .field .rival .sprite{max-width:26svh}
+ .warRoom .coach{grid-column:2;align-self:center}
+}
+@media(prefers-reduced-motion:reduce){.glints{display:none}.ac-field .pawn{transition:none}}

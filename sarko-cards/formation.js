@@ -1,3 +1,4 @@
+import {cycle,perform,prepareMotion} from './effects.js'
 import {squad} from './arena.js'
 import {heroes,bosses,trips} from './game.js'
 import {siege,order,tick,training,opponent} from './chess.js'
@@ -23,7 +24,7 @@ return '<svg class="relic" viewBox="0 0 64 64" stroke="#ffdf94" fill="none" stro
 export function drawBoard(g,seat,ui){
 const {land,view,who,tag,btn,pic,beast,quizView,box,line}=ui
 const h=g.party[seat],r=h.replay
-const art=(id,rank=1)=>(id<8?pic(id):beast(id-8)).replace('.webp',(rank===2?'':rank)+'.webp')
+const art=(id,rank=1)=>id<8?pic(id,'',rank):beast(id-8,rank)
 if(gameId!==g.seed){chosen=study=-1;scouting=false;seen=0;showing=null;gameId=g.seed;clearTimeout(clock)}
 if(g.remaining!=null){g.serverClock=true;g.deadline=Date.now()+g.remaining;delete g.remaining}
 if(!g.deadline)g.deadline=Date.now()+60000
@@ -43,24 +44,27 @@ const ladder='<div class="ac-ranks">'+rank.map(x=>'<span class="'+(x===h?'mine':
 function paint(n){
 let f=r.frames[n],other=r.boss!=null?bosses[r.boss]:who(r.rival)
 if(!n)view.innerHTML='<section class="ac replay">'+line(tag('Round '+r.round+' · '+other),btn('closeFight','Skip ▸'))+'<div class="ac-field">'+r.pieces.map(p=>'<div class="pawn team'+p.side+(p.raid?' giant':'')+'">'+art(p.id,p.rank)+'<b></b><meter max="'+p.max+'"></meter><i></i><em></em></div>').join('')+'</div><div class="ac-action"></div></section>'
+if(!n)for(const p of r.pieces)if(p.id<8)prepareMotion(p.id)
 if(!n)view.querySelector('.ac-field').style.setProperty('--scene',land(r.boss??[4,2,3,9,5,10][r.round%6]))
 view.querySelectorAll('.pawn').forEach((el,i)=>{
 let [x,y,hp,shield,mana,flash,cast]=f.state[i]
 el.style.left=x*100/6+'%';el.style.top=y*100/6+'%';el.style.opacity=hp?1:0
 el.querySelector('meter').value=hp
 el.querySelector('b').textContent='♥ '+hp+(shield?' ⛨'+shield:'')
-el.querySelector('i').style.width=Math.min(100,mana*25)+'%'
+el.querySelector(':scope > i').style.width=Math.min(100,mana*25)+'%'
 el.querySelector('em').textContent=cast||flash
 el.classList.toggle('casting',!!cast)
-if((cast||flash)&&!matchMedia('(prefers-reduced-motion:reduce)').matches)el.querySelector('.sprite').animate([{transform:'translateY(0)'},{transform:cast?'translateY(-14%) scale(1.18)':'translateX(7%)'},{transform:'none'}],380)
+const prev=r.frames[n-1]?.state[i],id=r.pieces[i].id
+if(prev&&hp&&(prev[0]!==x||prev[1]!==y)&&id<8)cycle(el.querySelector('.sprite'),id,'walk',x<prev[0]?-1:1)
 })
-let fieldEl=view.querySelector('.ac-field')
-fieldEl.querySelector('svg')?.remove()
-let arcs=f.shots.map(([a,b,cast])=>{
-let [x,y]=f.state[a],[tx,ty]=f.state[b]
-return '<line x1="'+(x*100+50)+'" y1="'+(y*100+50)+'" x2="'+(tx*100+50)+'" y2="'+(ty*100+50)+'" stroke="'+(cast?'#ffe28b':r.pieces[a].side?'#ff7569':'#69fff0')+'" stroke-width="'+(cast?5:2)+'"/>'
-})
-fieldEl.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 600 600" preserveAspectRatio="none">'+arcs.join('')+'</svg>')
+const fieldEl=view.querySelector('.ac-field'),pawns=fieldEl.querySelectorAll('.pawn')
+for(const [a,b,cast] of f.shots){
+ const actor=r.pieces[a].id
+ perform(fieldEl,pawns[a],pawns[b],cast?f.state[a][6]:'Strike',{chess:true,hero:actor<8?actor:null})
+}
+for(const [i,row] of f.state.entries())if(row[6]&&!f.shots.some(([a])=>a===i)){
+ perform(fieldEl,pawns[i],pawns[i],row[6],{chess:true,hero:r.pieces[i].id<8?r.pieces[i].id:null})
+}
 const alive=side=>r.pieces.filter((p,i)=>p.side===side&&f.state[i][2]>0).length
 view.querySelector('.ac-action').textContent='Allies '+alive(0)+' · Rivals '+alive(1)+'  |  '+f.label
 clock=setTimeout(()=>{if(!view.querySelector('.ac.replay'))return
