@@ -1035,3 +1035,21 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
 .camp .cache{display:flow-root}.cacheScene{float:right;width:clamp(86px,30%,160px);margin:0 0 5px 8px;filter:drop-shadow(0 3px 4px #03071188)}
 .campLoot{clear:both}
 @media(prefers-reduced-motion:no-preference){.cacheScene g+g{transform-origin:center;animation:chestLight 1.75s ease-in-out infinite alternate}@keyframes chestLight{from{opacity:.55}to{filter:drop-shadow(0 0 5px #ffd341);translate:0 -3px}}}
+
+.draftPanel{max-width:1010px;margin:8px auto;padding:clamp(10px,2vw,22px);border-radius:18px;background:linear-gradient(115deg,#071b2bf5,#0d2334ec),url(firstlight-Hall.webp) center/cover;border:1px solid #b5965e;color:#fff6dd}
+.draftPanel h2{margin:5px 0;font:700 clamp(22px,4vw,32px)/1.1 Georgia;color:#ffe0a0}
+.draftPanel p{margin:6px 0 12px;font:500 14px/1.35 system-ui;color:#c8dde4}
+.draftBody{display:grid;grid-template-columns:30% 1fr;gap:12px}
+.draftSeat{display:flex;align-items:center;gap:6px;padding:6px;background:#081727c9;border:1px solid #7793a54a;border-radius:10px;margin-bottom:4px;font:600 13px system-ui}
+.draftSeat .face{width:36px;height:36px;flex:none;margin:0}
+.draftSeat div{min-width:0;overflow-wrap:anywhere}
+.draftSeat small,.draftSkills small{display:block;color:#c1d4de}
+.draftSeat span{margin-left:auto;background:#f8df9c;color:#34210e;padding:4px;border-radius:5px;font-weight:800}
+.draftSeat strong{margin-left:auto;color:#ffdf91}.draftSeat.nextPick{border-color:#ffce76;background:#285046}
+.draftSkills{display:grid;gap:6px;grid-template-columns:1fr 1fr}
+.draftSkills button{margin:0;padding:11px;text-align:left;background:linear-gradient(130deg,#214b5c,#0b2138);border:1px solid #6998a0;border-radius:12px;font:600 16px/1.2 system-ui;color:#fff4ce}
+.draftSkills button:enabled:hover,.draftSkills button:focus-visible{border-color:#ffe191;background:#205752}
+.draftSkills span{float:right;font-size:12px;color:#abffd9}
+.draftSkills strong{display:block;color:#ffda89;font:700 14px Georgia;margin:6px 0 2px}
+.draftSkills small{font:500 13px/1.25 system-ui}
+@media(max-width:720px){.draftBody{display:block}.draftSeat{display:inline-flex;margin:0 4px 4px 0;font-size:11px;padding:4px}.draftSeat .face{width:25px;height:25px}.draftSkills button{font-size:14px;padding:8px}.draftSkills span{display:block;float:none;margin-top:2px}.draftSkills small{font-size:12px}.draftPanel p{font-size:12px}}

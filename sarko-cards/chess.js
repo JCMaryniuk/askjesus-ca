@@ -174,7 +174,7 @@ income(h,r.points,boss!=null)
 h.message=''
 }
 if(s.round===12){s.end='Tournament complete';return true}
-if(timed(s))s.deadline=Date.now()+61000+Math.max(...results.map(r=>r.frames.length))*550
+if(timed(s))s.deadline=Date.now()+1000*(1+(s.deploySeconds||60))+Math.max(...results.map(r=>r.frames.length))*550
 else delete s.deadline
 s.round++;prepare(s);return true
 }

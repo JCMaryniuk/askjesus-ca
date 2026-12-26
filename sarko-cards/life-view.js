@@ -86,12 +86,12 @@ export function progress(slot){
  try{const p=JSON.parse(localStorage.getItem(key));if(p?.xp?.length===7&&Array.isArray(p.recent))return p}catch{}
  return memory.get(key)||{xp:Array(7).fill(0),recent:[]}
 }
-export function credit(slot,t,id){
+export function credit(slot,t,id,trade){
  const key='sarkoCCG.life.v1.'+slot,p=progress(slot)
- if(t.result!=='won'||p.recent.includes(id)||!unlocked(p.xp[t.skill],t.difficulty))return false
+ if(t.result!=='won'||p.recent.includes(id)||level(p.xp[t.skill])+(trade===t.skill?3:0)<required[t.difficulty])return false
  p.points??=Array(7).fill(0)
  p.points[t.skill]+=t.difficulty+1
- const gain=earned(p.xp[t.skill],t.difficulty)
+ const gain=earned(p.xp[t.skill],Math.min(t.difficulty,Math.floor(level(p.xp[t.skill])/3)))
  p.xp[t.skill]+=gain
  p.lastGain=gain
  p.recent=[id,...p.recent].slice(0,80)
@@ -108,24 +108,24 @@ function bar(xp){
 let pick=-1,key='',timer=null
 export function selectSkill(i){pick=i}
 export function resetLife(){key='';timer=null;pick=-1}
-export function allowed(slot,code){return code>=300&&code<=320&&unlocked(progress(slot).xp[Math.floor((code-300)/3)],code%3)}
-export function lifePanel(t,{slot,id,mine,name,reward,fruitView,heroId=0,heroName="",selector=""}){
+export function allowed(slot,code,trade){const i=Math.floor((code-300)/3);return code>=300&&code<=320&&level(progress(slot).xp[i])+(i===trade?3:0)>=required[code%3]}
+export function lifePanel(t,{slot,id,mine,name,reward,fruitView,heroId=0,heroName="",selector="",trade=-1}){
  const free=!reward
  if(key!==id){pick=-1;key=id;timer=null}
  const i=t.skill??pick,heading=t.camp?name+' · Team camp':free?'Player '+slot:name+' · '+(t.step+1)+' / 3 · '+t.score+' '+reward
  const skip=free?button('lifeHome','All skills','bare'):button('lifeMove:-1',t.camp?'Back to battle':'Skip stop · keep rewards','bare')
  if(!mine)return '<div class="lifePane"><h2>'+name+' · '+(t.skill==null?'Choosing a life skill':SKILLS[t.skill])+'</h2><p>Waiting for '+name+' to finish.</p></div>'
- const saved=credit(slot,t,id),p=progress(slot),xp=p.xp[i]
+ const saved=credit(slot,t,id,trade),p=progress(slot),xp=p.xp[i]
  const top='<div class="tag">'+heading+(free?' · '+heroName:'')+'</div>'
  if(i<0){
-  return '<section class="lifePane">'+top+selector+'<h2>Choose a life skill</h2><div class="lifeGrid">'+SKILLS.map((s,k)=>button('lifePick:'+k,picture(heroId,k)+'<div>'+label(k,p.xp[k])+(k===5?'<small>Fruit puzzle</small>':'')+'</div>')).join('')+'</div>'+
+  return '<section class="lifePane">'+top+selector+'<h2>Choose a life skill</h2><div class="lifeGrid">'+SKILLS.map((s,k)=>button('lifePick:'+k,picture(heroId,k)+'<div>'+label(k,p.xp[k])+(trade===k?'<small>+3 specialty</small>':'')+(k===5?'<small>Fruit puzzle</small>':'')+'</div>')).join('')+'</div>'+
    (free?'<small>Progress saves on this device. Local games use each player’s number.</small>':skip)+'</section>'
  }
- const hero='<div class="lifeArt sceneCard">'+picture(heroId,i,t.result)+'<div>'+label(i,xp)+'<small>'+(p.points?.[i]||0)+' skill points</small></div></div>'
+ const hero='<div class="lifeArt sceneCard">'+picture(heroId,i,t.result)+'<div>'+label(i,xp)+(trade===i?'<small>+3 specialty · Level '+(level(xp)+3)+'</small>':'')+'<small>'+(p.points?.[i]||0)+' skill points</small></div></div>'
  if(t.skill==null){
   const tiersUI=tiers.map((title,d)=>{
-   const locked=!unlocked(xp,d)
-   return button('lifeMove:'+(300+3*i+d),title+'<small>'+(locked?'🔒 Level '+required[d]:'+'+(d+1)+' skill'+(earned(xp,d)?' · '+earned(xp,d)+' XP':'')+(i===5?' · '+(4-d)+' swaps':''))+'</small>',locked?'':'lifeOpen',locked)
+   const locked=level(xp)+(trade===i?3:0)<required[d],gain=earned(xp,Math.min(d,Math.floor(level(xp)/3)))
+   return button('lifeMove:'+(300+3*i+d),title+'<small>'+(locked?'🔒 Level '+required[d]:'+'+(d+1)+' skill'+(gain?' · '+gain+' XP':'')+(i===5?' · '+(4-d)+' swaps':''))+'</small>',locked?'':'lifeOpen',locked)
   }).join('')
   return '<section class="lifePane">'+top+hero+bar(xp)+'<p>'+lessons[i]+'</p><div class="levels">'+tiersUI+'</div>'+button('lifePick:-1','Change skill','bare')+(free?'':skip)+'</section>'
  }

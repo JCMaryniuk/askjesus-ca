@@ -12,11 +12,11 @@ let traits=unitTraits(x).filter(t=>totals[t]>=2)
 let has=t=>+traits.includes(t),tier=n=>+(n>=4)+(n>=6)+2*(n>=9)
 let bonus=traits.reduce((n,t)=>n+tier(totals[t]),0)
 let {n:kit,hp:extra}=gearStats(x)
-let max=extra+p.hp+(lead?h.max-p.base:0)+r*6+has(9)*3+bonus*3+2*has(17)+2*has(11)+2*has(8)+has(27)+has(23)
+let max=(lead&&h.trade===1?5:!p.hero&&h.trade===6?2:0)+extra+p.hp+(lead?h.max-p.base:0)+r*6+has(9)*3+bonus*3+2*has(17)+2*has(11)+2*has(8)+has(27)+has(23)
 return {...p,...x,x:i%6,y:side?2-Math.floor(i/6):3+Math.floor(i/6),side,has,kit,max,hp:max,
-atk:p.atk+r+Number(tactic===2&&row===2)+Number(lead&&p.id===0)-Number(lead&&p.id===7)+(lead?h.atk||0:0)+has(12)+kit[0]+bonus,
-shield:(i<6?p.def+(tactic===0?3:0):0)+(lead?h.def||0:0)+has(1)*2+5*kit[1]+(kit[7]>1?4:0),
-range:p.reach+has(16)+kit[3],mana:Math.min(4,Number(tactic===1&&row===1)+has(8)+has(31)*2+2*kit[4]),strikes:0,casts:0}
+atk:p.atk+r+Number(lead&&h.trade===4)+Number(tactic===2&&row===2)+Number(lead&&p.id===0)-Number(lead&&p.id===7)+(lead?h.atk||0:0)+has(12)+kit[0]+bonus,
+shield:(i<6?p.def+Number(h.trade===2)+(tactic===0?3:0):0)+(lead?h.def||0:0)+has(1)*2+5*kit[1]+(kit[7]>1?4:0),
+range:p.reach+Number(lead&&h.trade===0)+has(16)+kit[3],mana:Math.min(4,Number(lead&&h.trade===5)+Number(tactic===1&&row===1)+has(8)+has(31)*2+2*kit[4]),strikes:0,casts:0}
 }).filter(Boolean)
 }
 function raid(id,round){

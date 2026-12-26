@@ -30,7 +30,7 @@ const {land,view,who,tag,btn,pic,beast,quizView,box,line}=ui
 const h=g.party[seat],r=h.replay
 const art=(id,rank=1)=>id<8?pic(id,'',rank):beast(id-8,rank)
 const arenaMap=(round,boss)=>land(boss??[4,2,3,9,5,10][round%6])
-const key=ui.pass?g.seed+'-'+seat:g.seed
+const key=ui.pass||ui.shared?g.seed+'-'+seat:g.seed
 if(gameId!==key){chosen=study=-1;scouting=false;seen=h.viewedRound||0;showing=null;gameId=key;clearTimeout(clock)}
 if(g.remaining!=null){g.serverClock=true;g.deadline=Date.now()+g.remaining;delete g.remaining}
 const timed=!!g.deadline&&!!ui.online&&g.timed!==false

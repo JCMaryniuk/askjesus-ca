@@ -1,3 +1,4 @@
+import {hasTrade} from './specialties.js'
 import {campAction,finishCraft,attackBoost,guardBoost} from './camp.js'
 import {canon} from './canon.js'
 import {skillMove,SKILLS} from './life.js'
@@ -46,7 +47,7 @@ function autoSlot(h){
 export function weaponAttack(h,preview){
  const ids=weapons(h)
  if(weaponBonus(h.id,preview))ids[autoSlot(h)]=preview
- return ids.reduce((n,id)=>n+weaponBonus(h.id,id),0)
+ return ids.reduce((n,id)=>n+weaponBonus(h.id,id),0)+Number(h.trade===4&&ids.some(id=>id>=0))
 }
 function wear(h,id,slot){
  const key=['weapon','offhand','guardItem','fruit'][slot]
@@ -481,6 +482,7 @@ if(!['Campaign','Survival'].includes(s.mode)||!legal(s).includes(a.seat))return 
 let h=s.party[a.seat],e=s.foe,p=h.pet
 if(!p||h.petTurn===s.turn||a.action==='PetSkill'&&h.petCooldown>0)return false
 let special=a.action==='PetSkill',q=special?petPower(p.id,p.level):{name:'Bite',hit:1,hp:0,armor:0}
+if(q.hit&&hasTrade(s,6))q.hit++
 h.petTurn=s.turn;if(special)h.petCooldown=3
 let before=e.hp,aid=h.hp+h.shield
 heal(h,s.gearRules?healAmount(h,h,q.hp):q.hp);shield(h,q.armor);hurt(e,q.hit,q.effect==='pierce')
