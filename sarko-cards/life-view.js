@@ -23,7 +23,7 @@ export function frame(hero,i,a={}){
  return ['craftArt',i===4?(step===0?6:step===4?8:7):(i-2)*3+Math.min(2,step)]
 }
 function coords([atlas,n]){
- return '--plate:url('+atlas+'.webp);--col:'+n%3*50+'%;--row:'+Math.floor(n/3)*50+'%'
+ return '--plate:url('+atlas+'.webp?v=canon);--col:'+n%3*50+'%;--row:'+Math.floor(n/3)*50+'%'
 }
 function picture(hero,i,phase){
  return '<i class="plate" aria-hidden="true" style="'+coords(frame(hero,i,{phase}))+'"></i>'

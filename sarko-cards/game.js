@@ -1,16 +1,17 @@
+import {canon} from './canon.js'
 import {skillMove,SKILLS} from './life.js'
 import {newTrip,fruitBot} from './fruit.js'
 import {tournament} from './chess.js'
 import {victoryQuestion,answer,stat,restoreTieredQuiz,restoreLegacyQuiz} from './bonus.js'
 export const heroes=[
-['Sarko',15,3,3,5,4,'Miraculous Heal','Heal 5 and block 3. Levi adds 2 shields.','Sword & shield'],
-['Waiz',12,3,2,3,2,'Radiant Mark','Hit 5 and mark. Hit 6 with Diago.','Twin blades'],
-['Diago',18,4,3,5,1,'Resolute Strike','Hit 7. With Waiz, spend a mark for +3.','Greatsword'],
-['Isaac',20,3,4,6,6,'Stand Firm','Hit 3 and give 4 shields. Naomi adds 2 HP.','Warhammer'],
-['Levi',14,4,2,4,5,'Hold Formation','Hit 6 and gain 2 shields. Gain 4 with Amaya.','Longsword'],
-['Amaya',13,4,2,4,7,'Precision','Hit 7. With Hailey, hit 8 through shields.','Spear'],
-['Naomi',12,3,2,4,3,'Guiding Light','Hit 3, heal 4 and block 2. Isaac adds a mark.','Crossbow'],
-['Hailey',11,4,1,3,0,'Starfall','Hit 7. With Sarko, spend a mark for +3.','Bow']]
+['Sarko',15,3,3,5,4,'Miraculous Heal','Heal 5 and block 3. Levi adds 2 shields.',canon[0].weapon],
+['Waiz',12,3,2,3,2,'Radiant Mark','Hit 5 and mark. Hit 6 with Diago.',canon[1].weapon],
+['Diago',18,4,3,5,1,'Resolute Strike','Hit 7. With Waiz, spend a mark for +3.',canon[2].weapon],
+['Isaac',20,3,4,6,6,'Stand Firm','Hit 3 and give 4 shields. Naomi adds 2 HP.',canon[3].weapon],
+['Levi',14,4,2,4,5,'Hold Formation','Hit 6 and gain 2 shields. Gain 4 with Amaya.',canon[4].weapon],
+['Amaya',13,4,2,4,7,'Precision','Hit 7. With Hailey, hit 8 through shields.',canon[5].weapon],
+['Naomi',12,3,2,4,3,'Guiding Light','Hit 3, heal 4 and block 2. Isaac adds a mark.',canon[6].weapon],
+['Hailey',11,4,1,3,0,'Starfall','Hit 7. With Sarko, spend a mark for +3.',canon[7].weapon]]
 export const bosses=['Corrupted Wolf','Floodfang','Stoneheart Warden','Tidebound Oracle','Frostveil Warden','Stormwing Herald','Icewing','Cinder Crown','Thunderstone Colossus','Ashhorn Inferno','Dawn Guardian','Rex Draconum','Malachar']
 export const wild=[
 ["Shadowthorn Stalker","shadowthorn",4,"Claw","Shadow Pounce","Briar Sweep","Thorn ambush",3,0,0,"mark"],
@@ -34,10 +35,74 @@ export const wild=[
 ["Corrupted Stone","garden-corruptedstone",4,"Rock Toss","Stone Ward","Stone Burst","Shard wall",2,0,3,"mark"],
 ["Corrupted Root","garden-corruptedroot",4,"Tangle","Root Guard","Thorn Wave","Life sap",2,3,0,"mark"]
 ]
-export const weaponBonus=(hero,id)=>id===hero?2:id>=0&&id<8?1:0
+export const weaponBonus=(hero,id)=>Number.isInteger(id)&&id>=0&&id<8?(id===hero?3:1):0
+export const shieldBonus=(h,id=h.guardItem)=>canon[h.id].shield&&[24,25].includes(id)?(id===(h.id===0?24:25)?3:1):0
+export const weapons=h=>[h.weapon??-1,h.offhand??-1].slice(0,canon[h.id].slots)
+function autoSlot(h){
+ const slots=weapons(h)
+ return slots.length===2&&weaponBonus(h.id,slots[1])<weaponBonus(h.id,slots[0])?1:0
+}
+export function weaponAttack(h,preview){
+ const ids=weapons(h)
+ if(weaponBonus(h.id,preview))ids[autoSlot(h)]=preview
+ return ids.reduce((n,id)=>n+weaponBonus(h.id,id),0)
+}
+function wear(h,id,slot){
+ const key=['weapon','offhand','guardItem','fruit'][slot]
+ if(h[key]>=0)(h.packGear??=[]).push(h[key])
+ h[key]=id
+}
+function autoGear(h){
+ for(const id of [...(h.packGear||[])]){
+  const slot=id>=24?2:id>=8?3:autoSlot(h)
+  if(slot===3?h.fruit>=0:slot===2?shieldBonus(h,id)<=shieldBonus(h):weaponBonus(h.id,id)<=weaponBonus(h.id,weapons(h)[slot]))continue
+  h.packGear.splice(h.packGear.indexOf(id),1)
+  wear(h,id,slot)
+ }
+}
+function equip(s,a){
+ if(!legal(s).includes(a.seat)||!s.gearRules||a.card<0||a.card>129||s.mode==='Learn')return false
+ const h=s.party[a.seat],slot=Math.floor(a.card/32),id=a.card%32
+ if(!h?.hp)return false
+ if(a.card>=128){
+  h.manual=a.card===128
+  if(!h.manual)autoGear(h)
+  return true
+ }
+ if(!(slot===3?id>=8&&id<17:slot===2?shieldBonus(h,id):slot<canon[h.id].slots&&weaponBonus(h.id,id)))return false
+ const bag=h.packGear??[],j=bag.indexOf(id),k=h.hand.indexOf(id)
+ if(j<0&&k<0)return false
+ if(j>=0)bag.splice(j,1);else h.hand.splice(k,1)
+ wear(h,id,slot);h.manual=true
+ note(s,h.name+' equipped '+cards[id][0])
+ return true
+}
+function findGear(s){
+ if(!s.gearRules||!(s.story||s.mode==='Survival'))return
+ for(const h of s.party){
+  const shield=canon[h.id].shield&&s.total%3===2
+  const own=s.total%4===1||s.total===2||s.total===3
+  const id=shield?(own===(h.id===0)?24:25):own?h.id:(h.id+1+Math.floor(rand(s,'gear'+s.total+'-'+h.slot)*7))%8
+  const bag=h.packGear??=[]
+  h.found=[]
+  const gift=8+shuffled(s,'fruitGear'+h.slot,9)[(s.total-1)%9]
+  for(const v of [id,gift]){
+   const have=bag.filter(n=>n===v).length+weapons(h).filter(n=>n===v).length+Number(h.fruit===v)+Number(h.guardItem===v)
+   if(have>=(v<8?canon[h.id].slots:1))continue
+   bag.push(v);h.found.push(v)
+  }
+  if(!h.manual)autoGear(h)
+  if(h.found.length)note(s,h.name+' found '+h.found.map(v=>cards[v][0]).join(' · '))
+ }
+}
+// Life profiles live on the device. Store only bounded ranks in replays.
+export const cookingBonus=lv=>Number.isInteger(lv)?Math.min(6,Math.max(0,lv)):0
+export const tameBonus=lv=>Number.isInteger(lv)?Math.min(2,Math.max(0,Math.ceil(lv/3))):0
+export const tameNeed=(id,hp,max,lv)=>Math.max(2,odds(id,hp,max)-tameBonus(lv))
 export const monsters=['Shadow Wolf','Ashhorn Stag','Dreadwing Vulture',...wild.map(x=>x[0])]
 export const fruit=['Love','Joy','Peace','Patience','Kindness','Goodness','Faithfulness','Gentleness','Self-Control']
-export const cards=[...heroes.map((h,i)=>[h[8],'Weapon','Strike +1. '+h[0]+' gains +2 instead.']),...fruit.map((f,i)=>[f,'Fruit of the Spirit',['Heal 1 after a skill','Heal 1 after a strike','Block 1 incoming damage','Counter +2 on guard','Skill heals ally 1 extra','Skills deal +1 if attacking','Gain 1 shield on strike','Guard blocks 2 more','Dodge roll +1'][i]]),['Restoration stew','Meal','Ally or self • +2 HP and 3 temporary hearts.'],['Healing balm','Item','Ally or self • +4 HP.'],['Golden buckler','Item','Ally or self • +3 shields.'],['Power swing','Skill','Strike deals +3 this turn.'],['Guiding star','Skill','Mark the enemy before acting.'],['Quickstep','Skill','Dodge succeeds this turn.'],['Parry','Skill','Guard counters for +3 this turn.']]
+export const cards=[...heroes.map((h,i)=>[h[8],'Weapon','Strike +1. '+h[0]+' gains +3 instead.']),...fruit.map((f,i)=>[f,'Fruit of the Spirit',['Heal 1 after a skill','Heal 1 after a strike','Block 1 incoming damage','Counter +2 on guard','Skill heals ally 1 extra','Skills deal +1 if attacking','Gain 1 shield on strike','Guard blocks 2 more','Dodge roll +1'][i]]),['Restoration stew','Meal','Ally or self • +2 HP and 3 temporary hearts.'],['Healing balm','Item','Ally or self • +4 HP.'],['Shield tonic','Item','Ally or self • +3 shields.'],['Power swing','Skill','Strike deals +3 this turn.'],['Guiding star','Skill','Mark the enemy before acting.'],['Quickstep','Skill','Dodge succeeds this turn.'],['Parry','Skill','Guard counters for +3 this turn.']]
+cards.push(...[0,4].map(i=>[canon[i].shield,'Shield','Guard +3 for '+canon[i].name+', +1 for the other shield bearer.']))
 export const moves=[['Bite','Shadow Pounce','Ravenous Lunge'],['Tusk Jab','Undertow','Boar Charge'],['Horn Jab','Stone Guard','Quaking Fist'],['Tidal Strike','Reef Guard','Crashing Wave'],['Ice Lance','Frost Guard','Whiteout Charge'],['Wing Rake','Thunderstrike','Tempest Burst'],['Beak Strike','Ice Lance','Whiteout Charge'],['Hooking Claw','Ember Guard','Molten Slam'],['Stone Fist','Stone Guard','Thunderstrike'],['Antler Jab','Antler Sweep','Cinder Breath'],['Branch Strike','Radiant Ward','Dawn Lance'],['Dragon Bite','Tail Sweep','Dragon Breath'],['Raking Swipe','Shadow Ward','Corruption Wave'],['Snap','Rake','Lunge'],['Jab','Antler Sweep','Charge'],['Peck','Wing Rake','Dive'],...wild.map(x=>x.slice(3,6))]
 export function rand(s,k){let x=2166136261;for(let c of s.seed+':'+k)x=Math.imul(x^c.charCodeAt(0),16777619);x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return ((x^(x>>>16))>>>0)/4294967296}
 function shuffled(s,k,n){let a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i;i--){let j=Math.floor(rand(s,k+'.'+i)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -123,7 +188,7 @@ if(fill&&mode!=='Duel'&&mode!=='Learn'){
 ids=ids.slice()
 while(ids.length<4)ids.push([...ids.map(id=>heroes[id][5]),0,1,2,3,4,5,6,7].find(id=>!ids.includes(id)))
 }
-let s={legacy,mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,active:loadout[slot]??0,cpu:slot>=humanSeats,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
+let s={legacy,gearRules:!legacy,mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,active:loadout[slot]??0,cpu:slot>=humanSeats,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
 if(mode==='Auto Chess'){tournament(s);return s}
 for(let h of s.party)h.hand=mode==='Learn'?[h.id,10,18]:[draw(s,h),draw(s,h)]
 if(mode==='Campaign')s.story={difficulty,route:[],boons:[]}
@@ -132,10 +197,10 @@ supplyTurn(s)
 return s}
 export function continueRun(s){
 if(!s.story||s.end!=='First Light restored'||s.mode!=='Campaign')return false
-s.mode='Survival';s.expedition={smith:s.story.smith,frost:s.story.frost,river:s.story.river,heal:s.story.heal,boons:s.story.boons};s.w=1;s.total=0;s.cleared=0;s.seat=0;s.turn=0;s.suppliedTurn=null
-s.end=null;s.story=null;s.last=null;s.recent=[];s.defeated=[];s.bonusScales=[];s.bossScale=1;s.chosenBoss=null
-for(let h of s.party){h.spent=false;h.last=null;h.petTurn=-1;h.cd=0;h.damage=0;h.help=0;h.plans=0}
-wave(s);supplyTurn(s);note(s,'Campaign party • carried gear, pets and bonuses • unranked')
+s.mode='Survival';s.expedition={smith:s.story.smith,frost:s.story.frost,river:s.story.river,heal:s.story.heal,boons:s.story.boons};s.w=1;s.total=0;s.cleared=0;s.seat=Math.max(0,s.party.findIndex(h=>h.hp));s.turn=0;s.suppliedTurn=null
+s.end=null;s.story=null;s.last=null;s.recent=[];s.bossScale=1;s.chosenBoss=null
+for(let h of s.party){h.spent=false;h.last=null;h.petTurn=-1}
+s.expedition.skills=3;wave(s);supplyTurn(s);note(s,'Campaign party • carried gear, pets and bonuses • unranked')
 return true
 }
 export const trips=[['Fishing','🐟','🐠','🐡','🦀','🦐','🐙'],['Mining','💎','🪨','🔮','🪙','💠','🧊'],['Foraging','🌿','🌻','🍄','🫐','🍓','🌷']]
@@ -196,7 +261,7 @@ s.seat=t.next;s.trip=null
 note(s,'Life skills · '+t.score+'/3 · +'+t.score+' shield per standing hero')
 return true
 }
-function beginWave(s){s.chain=null;s.kills=0;s.step=0;s.united=s.people>1;if(s.story)return chapter(s);if(s.expedition?.river)for(let h of s.party)shield(h,2);s.isBoss=s.mode==='Challenge'||s.w%5===0;s.count=s.isBoss?1:s.w-Math.floor(s.w/5);for(let h of s.party)h.bonus=0;spawn(s)}
+function beginWave(s){s.chain=null;s.kills=0;s.step=0;s.united=s.people>1;if(s.story)return chapter(s);if(s.expedition?.river&&s.w>1)for(let h of s.party)shield(h,2);s.isBoss=s.mode==='Challenge'||s.w%5===0;s.count=s.isBoss?1:s.w-Math.floor(s.w/5);if(!s.expedition||s.w>1)for(let h of s.party)h.bonus=0;spawn(s)}
 // Distinct portraits and attack tables, with a stable backdrop for the entire encounter.
 export const dungeons=[
  ['Hidden Jungle','Earth',[33,32,24,35,29]],
@@ -234,12 +299,16 @@ if(s.story){
  const partyFactor=easy?1:1+Math.min(3,s.people-1)*[0,.045,.115,.095,.14][s.w-1]-(s.people>4?(s.people-4)*.055:0)
  hp=Math.round(strength*partyFactor*(.5+.125*s.party.length)*(easy?.53:hard?1.20:1))
 }
+if(s.story&&s.w>=2&&s.story.difficulty==='Medium')hp=Math.ceil(hp*(s.isBoss?1.09:1.12))
+if(s.story&&s.w===5&&s.story.difficulty==='Hard'&&s.people>1)hp=Math.round(hp*.92)
 if(!s.story&&s.people<4&&s.party.some(x=>x.cpu))hp=Math.max(1,hp-(4-s.people)*(s.isBoss?3:1))
 if(!s.story&&s.people>4)hp=Math.ceil(hp*(1+.085*(s.people-4)))
 // Increase pressure with progress, independent of the stats a player chose.
 let pressure=s.story?Math.floor((s.w-1)/2):s.mode==='Survival'?tier+(s.expedition?2:0):0
 if(s.story)hp=Math.ceil(hp*(1+pressure*(s.story.difficulty==='Easy'?.10:.18)))
 if(s.mode==='Survival'){
+const gear=s.gearRules?s.party.reduce((sum,h)=>sum+weaponAttack(h)+(h.fruit>=0?1:0)+shieldBonus(h)*.5,0)/s.party.length:0
+hp+=Math.floor(gear*(s.isBoss?2.5:.45))
 let growth=Math.floor((s.total+1)/s.party.length)
 hp+=s.isBoss?4*growth+5*pressure:Math.ceil(.7*growth+pressure)
 }
@@ -355,13 +424,13 @@ let e=s.foe,h=s.party[s.seat]
 if(a.seat!==s.seat||a.action!=='Tame'||![-1,1].includes(a.card)||a.give||a.united)return false
 if(a.card!==-1){
 if(!h.hand.some(offering))return false
-let roll=1+Math.floor(rand(s,'bossTame'+s.total)*6),won=roll>=5
+let need=tameNeed(e.id,e.hp,e.max,a.taming),roll=1+Math.floor(rand(s,'bossTame'+s.total)*6),won=roll>=need
 h.hand=h.hand.filter(c=>!offering(c))
 if(won)catchPet(s,h,e.id)
 let outcome=won?'Caught! '+e.name:'Missed · boss escaped'
-let msg=h.name+' → '+e.name+' · Tame 5+ · rolled '+roll+' · '+outcome
+let msg=h.name+' → '+e.name+' · Tame '+need+'+ · rolled '+roll+' · '+outcome
 note(s,msg)
-record(s,{turn:s.turn,seat:h.slot,actor:h.id,name:h.name,roll,action:'Tame boss',outcome,lines:[msg],tame:{need:5,won,foe:e.id},frames:[{source:{hero:true,id:h.id,name:h.name,hp:h.hp,max:h.max},dest:{id:e.id,name:e.name,hp:0,max:e.max},after:0,fx:won?'heal':'tame',label:'Tame · 5+',amount:won?'Caught!':'Missed'}]})
+record(s,{turn:s.turn,seat:h.slot,actor:h.id,name:h.name,roll,action:'Tame boss',outcome,lines:[msg],tame:{need,won,foe:e.id},frames:[{source:{hero:true,id:h.id,name:h.name,hp:h.hp,max:h.max},dest:{id:e.id,name:e.name,hp:0,max:e.max},after:0,fx:won?'heal':'tame',label:'Tame · '+need+'+',amount:won?'Caught!':'Missed'}]})
 }else note(s,h.name+' passed on taming '+e.name)
 s.seat=s.bossOffer.next;s.bossOffer=null;e.offered=true
 return finishCapture(s)
@@ -374,8 +443,8 @@ let before=x.hp,armor=x.shield,temp=x.bonus
 h.hand.splice(a.card,1)
 if(give)x.hand.push(id)
 else if(id===19)shield(x,3)
-else {heal(x,id===17?2:4);if(id===17)x.bonus+=3}
-let amount=give?'Received':id===19?'+'+(x.shield-armor)+' shields':'+'+(x.hp-before)+' HP'+(id===17?' · +3 hearts':'')
+else {heal(x,id===17?2:4);if(id===17)x.bonus+=3+cookingBonus(a.cooking)}
+let amount=give?'Received':id===19?'+'+(x.shield-armor)+' shields':'+'+(x.hp-before)+' HP'+(id===17?' · +'+(x.bonus-temp)+' hearts':'')
 if(!give&&x!==h)h.help+=x.hp-before+x.shield-armor+x.bonus-temp
 let msg=h.name+' → '+x.name+' · '+cards[id][0]+' · '+amount
 note(s,msg)
@@ -408,6 +477,20 @@ s.suppliedTurn=s.turn
 s.supplyId=id
 h.hand.push(id)
 note(s,h.name+' drew '+cards[id][0])
+}
+export const learned=h=>[h.active??0,...(h.extraSkills||[])]
+export const skillLimit=s=>s.story?1+Number(s.total>=3)+Number(s.total>=6):s.expedition?.skills||1
+// Preview a fresh encounter on a private copy. Require a comfortable win
+// with ordinary strikes alone, no draws, healing items or pet assistance.
+export function canClimb(s){
+ if(s.mode!=='Survival'||s.legacy||s.end||s.trip||s.quiz||s.growth||s.ballot||s.reward||s.release||s.bossOffer||s.isBoss||s.step||s.kills||s.jumpedAt===s.w||s.party.some(h=>h.hp<h.max*.7))return false
+ const trial=structuredClone(s)
+ for(let turn=0;turn<2*s.party.length+2;turn++){
+  if(!act(trial,{seat:trial.seat,ally:trial.seat,action:'Strike',card:-1})||trial.end)return false
+  if(trial.party.some((h,i)=>h.hp<h.max*.65||h.hp<s.party[i].hp*.75))return false
+  if(trial.growth)return true
+ }
+ return false
 }
 export function act(s,a){
 if(!resolveAction(s,a))return false
@@ -454,6 +537,21 @@ if(s.story?.vote)return vote(s,a)
 if(s.reward){if(!['Reward',undefined].includes(a.action)||a.seat!==s.seat||a.card<0||a.card>=3)return false
 let h=actor(s);h.hand.push(s.reward[a.card]);note(s,h.name+' kept '+cards[s.reward[a.card]][0]);s.seat++
 if(s.seat===s.party.length){s.seat=0;s.reward=null;s.w++;wave(s)}else prizes(s);return true}
+if(a.action==='Climb'){
+ if(a.seat!==s.seat||a.card!==10||!canClimb(s))return false
+ s.w+=10;s.jumpedAt=s.w;s.unranked=true;s.tripAt+=10
+ s.chosenBoss=null;s.bossScale=1
+ wave(s);note(s,'Challenge · floor '+s.w+' · skipped floors give no loot or score')
+ return true
+}
+if(a.action==='LearnSkill'){
+ const h=s.party[a.seat]
+ if(!h?.hp||!legal(s).includes(a.seat)||a.card<0||a.card>3||learned(h).includes(a.card)||learned(h).length>=skillLimit(s))return false
+ ;(h.extraSkills??=[]).push(a.card)
+ note(s,h.name+' learned '+skills[h.id][a.card][0])
+ return true
+}
+if(a.action==='Equip')return equip(s,a)
 if(a.action==='Target'){
  if(!legal(s).includes(a.seat)||!s.flank?.length)return false
  const i=s.flank.findIndex(e=>e.id===a.card&&e.hp>0)
@@ -469,7 +567,9 @@ if(s.isBoss||!['Campaign','Survival'].includes(s.mode)||a.card!==1||give||a.unit
 }
 if(!legal(s).includes(a.seat)||!['Strike','Guard','Dodge','Skill','Tame'].includes(a.action))return false
 let h=s.party[a.seat],b=heroes[h.id],ally=s.party[a.ally],skill=a.action==='Skill'
-if(!Number.isInteger(a.ally)||!ally||!ally.hp||(s.duel&&ally!==h)||skill&&h.cd||a.card< -1||!tame&&a.card>=h.hand.length)return false
+const cast=skill?(a.cast??h.active):h.active
+if(skill&&(!learned(h).includes(cast)||(cast===h.active?h.cd:h.resting===cast)))return false
+if(!Number.isInteger(a.ally)||!ally||!ally.hp||(s.duel&&ally!==h)||a.card< -1||!tame&&a.card>=h.hand.length)return false
 let item=tame?undefined:h.hand[a.card]
 if(give&&(ally===h||s.duel||!offering(item)))return false
 if(!give&&(item===18&&ally.hp>=ally.max||item===19&&ally.shield>=8))return false
@@ -477,7 +577,7 @@ let required=requiredAction(item)
 if(required&&required!==a.action)return false
 s.petResult=null;s.seat=a.seat;let e=target(s),link=canLink(s,h),c=tame||give?-1:h.hand[a.card]??-1,log=[],united=!!(s.united&&a.united&&s.party.filter(x=>x.hp).length>1)
 let dodge=a.action==='Dodge',roll=1+Math.floor(rand(s,(dodge?'dodge':'hero')+s.turn)*6)
-let result={name:h.name,seat:h.slot,turn:s.turn+1,roll,active:h.active,action:skill?skills[h.id][h.active][0]:a.action,lines:[]}
+let result={name:h.name,seat:h.slot,turn:s.turn+1,roll,active:cast,action:skill?skills[h.id][cast][0]:a.action,lines:[]}
 let actorInfo=x=>({id:x.id,name:x.name,hp:x.hp,max:x.max,hero:x.slot!==undefined})
 result.frames=[];result.skill=skill;result.actor=h.id
 let add=msg=>result.lines.push(msg)
@@ -498,7 +598,7 @@ result.card=cards[item][0];result.gift=item
 add(h.name+' → '+ally.name+' · Gave '+result.card)
 }
 if(tame){
-let need=odds(e.id,e.hp,e.max),won=roll>=need,p=h.pet
+let need=tameNeed(e.id,e.hp,e.max,a.taming),won=roll>=need,p=h.pet
 h.hand=h.hand.filter(c=>!offering(c))
 if(won)catchPet(s,h,e.id)
 result.tame={need,won,foe:e.id}
@@ -508,7 +608,7 @@ add('Tame '+e.name+' · needed '+need+'+ · rolled '+roll+' · '+result.outcome)
 if(won)e.hp=0
 }
 if(c>=0){h.hand.splice(a.card,1);log.push(cards[c][0])
-if(c<8)h.weapon=c;else if(c<17)h.fruit=c;else if(c===17){heal(ally,2);ally.bonus+=3}else if(c===18)heal(ally,4);else if(c===19)shield(ally,3);else if(c===21)e.mark=true}
+if(c<8){if(s.gearRules)wear(h,c,autoSlot(h));else h.weapon=c}else if(c<17){if(s.gearRules)wear(h,c,3);else h.fruit=c}else if(c===17){heal(ally,2);ally.bonus+=3+cookingBonus(a.cooking)}else if(c===18)heal(ally,4);else if(c===19)shield(ally,3);else if(c===21)e.mark=true}
 if(ally!==h&&c>=17&&c<=19){
 let [hp,sh,temp]=initial[ally.slot]
 h.help+=ally.hp-hp+ally.shield-sh+ally.bonus-temp
@@ -518,20 +618,21 @@ h.hand.push(draw(s,h))
 }
 result.used=c
 let hit=0,def=0,evade=false,pierce=false,f=h.fruit
-if(a.action==='Strike'){hit=b[2]+(h.atk||0)+(s.story?.smith||s.expedition?.smith||0)+weaponBonus(h.id,h.weapon)+(c===20?3:0);if(f===9)heal(h,1);if(f===14)shield(h,1)}
-if(a.action==='Guard'){def=b[3]+(h.def||0)+(s.story?.frost||s.expedition?.frost?1:0)+(f===15?2:0);hit=1+(f===11?2:0)+(c===23?3:0);log.push('block '+def)}
+if(a.action==='Strike'){hit=b[2]+(h.atk||0)+(s.story?.smith||s.expedition?.smith||0)+(s.gearRules?weaponAttack(h):h.weapon===h.id?2:weaponBonus(h.id,h.weapon))+(c===20?3:0);if(f===9)heal(h,1);if(f===14)shield(h,1)}
+if(a.action==='Guard'){def=b[3]+(h.def||0)+shieldBonus(h)+(s.story?.frost||s.expedition?.frost?1:0)+(f===15?2:0);hit=1+(f===11?2:0)+(c===23?3:0);log.push('block '+def)}
 if(dodge){evade=roll+(f===16?1:0)>=b[4]||c===22;log.push('rolled '+roll+(evade?' • evaded':' • missed'));hit=evade?3:1
 result.outcome=(c===22?'Quickstep':roll+(f===16?' + 1':'')+' vs '+b[4]+'+')+(evade?' · Evaded':' · Missed')
 }
 let prior=ally.hp+ally.shield,wasMarked=e.mark
 let boost=skill?combo(s,h):0
 if(boost){
-add(s.party[s.chain].name+' + '+h.name+(boost===3?' · Linked combo':' · Combo')+' +'+boost+(!power(h.id,link,e.mark,h.active).hit?' shield':' damage'))
+add(s.party[s.chain].name+' + '+h.name+(boost===3?' · Linked combo':' · Combo')+' +'+boost+(!power(h.id,link,e.mark,cast).hit?' shield':' damage'))
 h.plans++;s.party[s.chain].plans++
 }
 s.chain=skill?h.slot:null
-if(skill){h.cd=1
-let p=power(h.id,link,e.mark,h.active)
+h.resting=skill?cast:null
+if(skill){h.cd=Number(cast===h.active)
+let p=power(h.id,link,e.mark,cast)
 hit=p.hit+(p.hit?boost:0);def=p.block;pierce=p.pierce
 heal(ally,p.hp);shield(ally,p.shield+(p.hit?0:boost));shield(h,p.self)
 if(p.mark)e.mark=true
@@ -562,7 +663,7 @@ if(effects.length&&(x!==h||x.hp>hp||skill||[17,18,19].includes(c))){
 result.frames.push({source:actorInfo(h),dest:{...actorInfo(x),hp},after:x.hp,fx:'heal',label:c>=17&&c<=19?cards[c][0]:result.action,amount:effects.join(' · ')})
 }
 if(effects.length)add(h.name+' → '+x.name+' · '+effects.join(' · '))
-else if(skill&&x===ally&&power(h.id,link,wasMarked,h.active).hp)add(x.name+' · Health full')
+else if(skill&&x===ally&&power(h.id,link,wasMarked,cast).hp)add(x.name+' · Health full')
 }
 // A capped heal or shield still needs a visible cast on its intended recipient.
 if(skill&&!hit&&!result.frames.some(f=>f.dest.hero&&f.dest.id===ally.id)){
@@ -578,7 +679,7 @@ if(counter){hit=Math.max(1,hit-3);add('Enemy guard · Strike reduced')}
 if(!s.duel&&hit&&e.open){hit+=3;e.open=false;add('Opening · +3 damage')}
 if(e.mark&&a.action==='Strike'){hit+=2;e.mark=false;h.plans++;add('Marked strike · +2 damage')}
 if(s.duel){if(e.block&&hit&&hit<=e.block)e.plans++;h.block=evade?99:def;hit=Math.max(0,hit-e.block-(e.fruit===10?1:0));e.block=0}
-if(a.action==='Strike'&&h.weapon>=0)add(cards[h.weapon][0]+' · Strike +'+weaponBonus(h.id,h.weapon))
+if(a.action==='Strike'&&weaponAttack(h))add(weapons(h).filter(i=>i>=0).map(i=>cards[i][0]).join(' + ')+' · Strike +'+weaponAttack(h))
 let loss=tame||skill&&!hit?0:damage(h.name,e,hit,pierce,result.action);h.damage+=loss;scoreBoss(s,h,loss);log.push(e.name+' −'+loss)
 if(!s.duel&&e.hp>0){
 let incoming=evade?0:Math.max(0,e.power+(counter?2:0)-def-(f===10?1:0)-(united?3:0))
@@ -625,7 +726,7 @@ s.seat=0;s.quiz=s.questionsBySeat[0]
 return true
 }
 if(s.isBoss)bossReward(s,e)
-s.kills++;s.total++
+s.kills++;s.total++;findGear(s)
 
 if(s.kills<s.count){
  if(s.story){
@@ -651,7 +752,7 @@ return {name,unit,best,winners:best?g.party.filter(h=>score(h)===best):[]}
 export const sceneMs=11500
 export function petLessons(mode){return ['Survival','Campaign','Learn'].includes(mode)?[
 ['Tame a pet',13,14,'Tame instead of attacking. Spend all meals and items. Half HP lowers the target by 1, quarter HP by 2. Miss and the enemy hits back.'],
-['Keep one pet',15,13,'Top boss damage earns one roll after victory. Only 5 or 6 catches a boss. Catch a second pet and release one. Pets act before you, then rest two owner turns after a special.']]:[]}
+['Keep one pet',15,13,'Top boss damage earns one roll after victory. Bosses start at 5+. Taming lowers this to 4+ at level 1 and 3+ at level 4. Catch a second pet and release one. Pets act before you, then rest two owner turns after a special.']]:[]}
 export function lessons(mode){
 if(mode==='Auto Chess')return [
 ['Build a team',0,4,'Recruit with gold. Buy another copy to rank up, up to three stars. Your chosen hero leads and keeps your selected skill.'],
@@ -666,7 +767,7 @@ const rules=[
 ['Take turns',1,2,'Each living hero acts once per round. Computer allies take their own turns. Follow seat order. Knocked-out heroes wait.'],
 ['Your die',2,6,'Every action rolls a gold die. On Strike, Guard or Skill, a six grants one shield. Dodge uses the roll to evade instead. Read the arrows from attacker to target.'],
 ['Your hand',4,5,'Start with two regular cards. At the start of your turn, get one random meal or item. Use or give as many as you like. After acting, draw a regular card if you have fewer than four.'],
-['Equip your hero',1,0,'Keep one weapon and one Fruit of the Spirit. New gear replaces old gear. Fruit grants its printed bonus. A weapon adds 1 to Strike, or 2 if matched.'],
+['Equip your hero',1,0,'Equip gear before acting. Matching weapons add 3 to Strike, others add 1. Waiz and Levi wield two weapons. Sarko and Levi can also equip a shield for Guard.'],
 ['Time your cards',6,7,'Items and skill cards work once. Pair a skill card with its listed action. Meals give temporary hearts for this wave. Shields absorb damage first, up to eight.'],
 ['Read the enemy',14,4,'The game rolls a six-sided die for the enemy. Check the incoming move and damage before acting. Expand the die table for all three outcomes.'],
 ['Strike or Guard',2,14,'Strike deals your attack plus bonuses. Guard blocks your defense and counters for 1. Defeat the enemy to cancel its attack. Otherwise it hits the acting hero.'],
@@ -696,6 +797,7 @@ if(s.trip)return move('Gather',fruitBot(s.trip))
 if(s.quiz)return move('Bible',-1)
 if(s.story?.vote)return move('Route',0)
 if(s.ballot)return move('Vote',0)
+if(!s.growth&&!s.release&&!s.bossOffer&&!s.reward&&!s.story?.vote&&h.hp&&learned(h).length<skillLimit(s))return move('LearnSkill',[0,1,2,3].find(i=>!learned(h).includes(i)))
 if(s.growth)return move('Grow',h.max<15?2:(h.atk||0)<2?0:1)
 if(s.release)return move('Release',1)
 if(s.bossOffer)return move('Tame',h.hand.some(offering)?1:-1)
@@ -707,6 +809,10 @@ let wounded=friend.max-friend.hp>=3
 let heal=wounded?h.hand.indexOf(18):-1
 if(!h.cd&&p.hp&&wounded)return move('Skill',-1,friend.slot)
 if(e.power>=h.hp+h.shield&&h.hand.includes(22))return move('Dodge',h.hand.indexOf(22))
+if(h.cd&&h.extraSkills?.length){
+ const cast=h.extraSkills.find(id=>power(h.id,canLink(s,h),e.mark,id).hit)
+ if(cast!=null)return {...move('Skill'),cast}
+}
 let action=!h.cd&&p.hit?'Skill':e.braced&&!e.open||e.power>=h.hp?'Guard':'Strike'
 if(heal>=0)return move(action,heal,friend.slot)
 if(action==='Strike')return move(action,h.hand.indexOf(h.id))

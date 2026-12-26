@@ -1,3 +1,4 @@
+import {storyFiles} from './sarko-cards/story.js'
 import {publicQuiz} from './sarko-cards/bonus.js'
 import {restoreBible} from './sarko-cards/game.js'
 import {randomBytes,createHash} from 'node:crypto'
@@ -7,7 +8,8 @@ export function cardRoutes(app,root,express){
 const rooms=new Map(),scores=[],records={},limits=new Map()
 const key=n=>randomBytes(n).toString('hex').toUpperCase()
 const seatKey=t=>createHash('sha256').update(t).digest('hex')
-const moves=['Strike','Guard','Dodge','Skill','Reward','Tame','Pet','PetSkill','Release','Grow','Use','Give','Vote','Gather','Bible','Target']
+const rank=n=>Number.isInteger(n)?Math.max(0,Math.min(6,n)):0
+const moves=['Strike','Guard','Dodge','Skill','Reward','Tame','Pet','PetSkill','Release','Grow','Use','Give','Vote','Gather','Bible','Target','Equip','LearnSkill','Climb']
 function rebuild(id,token,c){
 if(!c||typeof id!=='string'||!/^[A-F0-9]{8}$/.test(id)||typeof token!=='string'||!/^[A-F0-9]{48}$/.test(token)||rooms.size>=200)return
 let {players,history,seed,title:name,rev}=c
@@ -16,6 +18,7 @@ if(!players.every(p=>p&&[0,1,2,3].includes(p.active??0)&&typeof p.key==='string'
 let ids=players.flatMap(p=>p.ids)
 if(new Set(ids).size!==ids.length)return
 let g=start(ids,'Survival',players.length,seed,0,'Medium',true,players.map(p=>p.active??0),!c.packs)
+g.gearRules=!!c.gearRules
 g.quizKey=id
 for(let row of history){
 if(!Array.isArray(row)||![5,6].includes(row.length)||!row.slice(0,5).every(Number.isInteger))return
@@ -24,7 +27,7 @@ let [seat,ally,card,i,u,trace]=row
 if(g.ballot&&moves[i]==='Vote')g.ballot.legacy=!(u&4)
 if(moves[i]==='Bible'&&card>=0&&!(u&16))restoreBible(g,seat,!!(u&8))
 if(moves[i]==='Gather'&&card>=0&&card<6)g.replayPictures=true
-if(!moves[i]||!act(g,{seat,ally,card,trace,action:g.reward&&i===0?'Reward':moves[i],united:!!(u&1),give:!!(u&2)}))return
+if(!moves[i]||!act(g,{seat,ally,card,trace,cast:(u>>11)?(u>>11)-1:undefined,cooking:(u>>5)&7,taming:(u>>8)&7,action:g.reward&&i===0?'Reward':moves[i],united:!!(u&1),give:!!(u&2)}))return
 delete g.replayPictures
 }
 return {id,mode:'Survival',difficulty:'Medium',size:players.length,pick:0,rev:rev+1,time:Date.now(),title:name,open:false,p:players.map(({key,nickname,ids,active})=>({key,nickname,ids,active,seen:0})),g,history,restored:true}
@@ -40,9 +43,10 @@ for(let [k,v] of limits)if(v.until<Date.now())limits.delete(k)
 }
 setInterval(tidy,30000).unref()
 app.get(['/','/sarko-cards'],(req,res)=>res.sendFile('sarko-cards/index.html',{root,headers:{'Cache-Control':'no-cache'}}))
+for(const file of storyFiles)app.get('/sarko-cards/voice/'+file,(req,res)=>res.sendFile('assets/dialogue/'+file,{root,headers:{'Cache-Control':'public, max-age=86400'}}))
 app.use('/sarko-cards/voice',express.static(root+'/sarko-cards/voice',{index:false,maxAge:'1d'}))
 const cues=['blade','heal','stars','fire','roar','ward','quake','bow']
-for(const file of ['wildArt.webp','craftArt.webp','feastArt.webp','closeArt.webp','chapter1.webp','chapter2.webp','chapter3.webp',...Array.from({length:7},(_,i)=>'hero'+(i+1)+'.webp'),'effects.js','fruit.js','life.js','life-view.js','story.js','trailers.js','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
+for(const file of ['canon.js','wildArt.webp','craftArt.webp','feastArt.webp','closeArt.webp','chapter1.webp','chapter2.webp','chapter3.webp',...Array.from({length:7},(_,i)=>'hero'+(i+1)+'.webp'),'effects.js','fruit.js','life.js','life-view.js','story.js','trailers.js','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('.js')?'no-cache':'public, max-age=86400'}}))
 }
 const artwork=['arms','Guild','Hall','Rescue','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden','light-guardians','light-wilds','light-garden','faces','court','treasures','homecoming']
@@ -139,9 +143,9 @@ if(!r.g||!cpu&&(q?!parallel:r.rev!==rev)||!cpu&&(!parallel&&seat!==r.g.seat||act
 r.rev++;r.time=now;r.nextCPU=now+2100
 if(r.mode==='Survival'){
 r.history??=[]
-r.history.push([action.seat,action.ally,action.card,Math.max(0,moves.indexOf(action.action)),(action.united?1:0)+(action.give===true?2:0)+(action.action==='Vote'?4:0)+(action.action==='Bible'?24:0),...(action.action==='Gather'&&action.card===7?[action.trace]:[])])
+r.history.push([action.seat,action.ally,action.card,Math.max(0,moves.indexOf(action.action)),(action.united?1:0)+(action.give===true?2:0)+(action.action==='Vote'?4:0)+(action.action==='Bible'?24:0)+(rank(action.cooking)<<5)+(rank(action.taming)<<8)+(action.action==='Skill'&&action.cast!=null?(action.cast+1)<<11:0),...(action.action==='Gather'&&action.card===7?[action.trace]:[])])
 }
-if(!r.restored&&!r.g.expedition&&r.mode==='Survival'&&r.g.total){
+if(!r.restored&&!r.g.unranked&&!r.g.expedition&&r.mode==='Survival'&&r.g.total){
 let row=scores.find(x=>x.title===r.title)
 if(!row){row={title:r.title,size:r.size,date:r.g.seed,heroes:r.g.party.map(x=>x.name)};scores.push(row)}
 let board=records[r.size]??={}
@@ -160,7 +164,7 @@ delete g.questionsBySeat
 }
 if(g?.chess){g.remaining=g.deadline-now;g.party[seat].quiz=publicQuiz(g.party[seat].quiz)}
 if(g?.chess)for(let [i,h] of g.party.entries())if(i!==seat){delete h.replay;delete h.shop;delete h.trip;delete h.quiz}
-let checkpoint=r.mode==='Survival'&&r.g&&!r.g.expedition&&!r.g.end&&(r.history?.length||0)<=4096?{packs:!r.g.legacy,players:r.p.map(x=>({ids:x.ids,active:x.active,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
+let checkpoint=r.mode==='Survival'&&r.g&&!r.g.expedition&&!r.g.end&&(r.history?.length||0)<=4096?{gearRules:!!r.g.gearRules,packs:!r.g.legacy,players:r.p.map(x=>({ids:x.ids,active:x.active,nickname:x.nickname,key:x.key||seatKey(x.token)})),history:r.history||[],title:r.title,seed:r.g.seed,rev:r.rev}:null
 res.json({checkpoint,restored:r.restored,id:r.id,difficulty:r.difficulty,token,seat,size:r.size,mode:r.mode,pick:r.pick,rev:r.rev,title:r.title,open:r.open,p:r.p.map(x=>({nickname:x.nickname,choice:x.left?'no':x.choice,preview:x.preview,active:x.active,ids:x.ids,here:recent(x)})),g})
 })
 }
