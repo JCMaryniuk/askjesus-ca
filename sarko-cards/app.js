@@ -14,7 +14,9 @@ function pic(i,extra='',rank=2){
  const special=i===3||i===6
  const asset=special?'arms':'party'+(rank===2?'':rank)
  // The corrected equipment atlas has three ranks across, with Isaac above Naomi.
- const x=special?[0,48.2,100][rank-1]:i%4*100/3
+ const x=special?[0,48.35,100][rank-1]:i%4*100/3
+ // Keep neighboring capes outside each unevenly spaced equipment portrait.
+ if(special)extra+=';--trim:'+(i===3?['3.5%','5.6%','0']:['0','1.8%','0'])[rank-1]
  const y=special?(i===6?100:0):Math.floor(i/4)*100
  return '<div role="img" aria-label="'+heroes[i][0]+'" class="portrait sprite hero'+i+(special?' equipped':'')+'" style="--sheet:url(firstlight-'+asset+'.webp);--x:'+x+'%;--y:'+y+'%;'+extra+'"></div>'
 }

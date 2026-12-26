@@ -375,8 +375,9 @@ main:has(.guildHome){max-width:970px;padding:14px 3% 30px}
 header #sound{margin-left:auto;background:transparent;border-color:#688899;color:#ffe5a7;padding:6px 12px}
 #caption:not(:empty){position:sticky;top:0;z-index:10;text-align:center;margin:auto;padding:8px 12px;color:#ffedc9;background:#051427f7;border-bottom:1px solid #dbaa53;font:600 16px/1.4 system-ui;max-width:860px;pointer-events:none}
 .portrait.sprite.equipped{background-size:300% 200%}
+.portrait.sprite.equipped:not(.inMotion){clip-path:inset(0 var(--trim,0%) 0 0)}
 .portrait.sprite.hero1{position:relative;background-image:none}
-.portrait.sprite.hero1:not(.inMotion)::before{content:'';position:absolute;left:50%;top:0;translate:-50% 0;height:100%;aspect-ratio:1;background:url(stride-1.webp) 0 0/400% 200% no-repeat}
+.portrait.sprite.hero1:not(.inMotion)::before{content:'';position:absolute;left:50%;bottom:0;translate:-50% 0;height:90%;aspect-ratio:1;background:url(stride-1.webp) 0 0/400% 200% no-repeat}
 .arena{position:relative;border:2px solid #d8b36f;box-shadow:0 10px 26px #030915bb,0 0 0 2px #3f281d}
 .field{position:relative;background:linear-gradient(0deg,#07132270,transparent 58%),var(--place,url(firstlight-Light.webp)) center/cover;padding:clamp(28px,7svh,78px) 1.5% 10px}
 .team{gap:7px 4px;align-items:end}
