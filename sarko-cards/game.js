@@ -351,7 +351,7 @@ if(s.step>=12+s.count*4)dmg+=Math.floor((s.step-12-s.count*4)/3)+1
 if(s.story)dmg=Math.max(1,dmg+({Easy:-1,Medium:s.w>=3?2:1,Hard:s.w>=3?3:2}[s.story.difficulty]))
 // On the second beat each creature can channel its habitat. Old runs retain their plans.
 const region=s.picks&&s.dungeon?dungeons.findIndex(d=>d[0]===s.dungeon.name):-1
-const regional=region>=0&&(s.step+3-(e.place||0))%4===1
+const regional=region>=0&&(s.step+4-(e.place||0))%4===1
 let move=regional?signatures[region]:moves[e.id][k]
 if(regional){
  if(/Sweep|Breath|Wave|Burst|Pounce|Lance|Thunderstrike/.test(move))dmg=Math.max(1,dmg-1)
