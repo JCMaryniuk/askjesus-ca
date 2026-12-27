@@ -6,6 +6,16 @@ import {readFileSync,existsSync,mkdirSync,writeFileSync,renameSync} from 'node:f
 import {createHash} from 'node:crypto'
 const dir=new URL('./voice/',import.meta.url)
 const tasks=new Map([...voiceScript(),...closingVoices])
+import {campaignPages} from './campaign.js'
+for(let total=0;total<=10;total++){
+ const pages=campaignPages({total,end:total===10?'First Light restored':''})
+ pages.forEach((scene,i)=>{
+  if(!scene.track)tasks.set('page-book-'+total+'-'+i+'.mp3',['Narrator',scene.words])
+  else if(tasks.get(scene.track)?.[1]!==scene.words)throw Error('Narration mismatch '+scene.track)
+  if(scene.epilogue)tasks.set('page-epilogue.mp3',['Narrator',scene.epilogue])
+ })
+}
+tasks.set('page-rest.mp3',['Narrator','The lantern dims, but hope remains. Rest, heroes. The road will be here when you return.'])
 const lesson=Object.values(lessons).flat()
 const roles=['Narrator',...encounters.slice(0,11).map(row=>row[0]),'Cassiel']
 const preferred=['Brian','Liam','Daniel','Arnold','River','Charlotte','Callum','Jessica','Charlie','Patrick','Roger','Aria','George']
@@ -35,7 +45,7 @@ do{
 const occupied=new Set(voices.filter(v=>usedNames.has(first(v.name))).map(v=>v.voice_id))
 const assignments={}
 for(const [i,role] of roles.entries()){
- const id=overrides[role]||manifest.roles[role]
+ const id=manifest.roles[role]||overrides[role]
  const v=voices.find(v=>id?v.voice_id===id:v.category==='premade'&&first(v.name)===first(preferred[i]))
  if(!v||occupied.has(v.voice_id)||usedNames.has(first(v.name))){
   if(id)throw Error('Unavailable or duplicate voice for '+role)
@@ -84,6 +94,7 @@ lesson.forEach((row,i)=>tasks.set("lesson-"+i+".mp3",row))
 const queue=[]
 for(const [file,[role,text]] of tasks){
  const id=manifest.roles[role]
+ if(!id)throw Error("Missing locked voice for "+role)
  const digest=hash(JSON.stringify([id,text]))
  if(manifest.clips[file]===digest&&existsSync(new URL(file,dir)))continue
  queue.push({file,role,id,text,digest})
