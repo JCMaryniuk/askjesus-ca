@@ -1,0 +1,39 @@
+.fl .flAtlas,.fl [data-c="pair"]{position:absolute;right:12px;top:12px;z-index:2;background:linear-gradient(135deg,#183e4b,#0d2539);box-shadow:0 3px 10px #1320255c;border-color:#ffda87}
+.fl .flAtlas:before{content:'✦ ';color:#efc15a}
+.fl [data-c="pair"]{top:23%;min-height:34px;padding:6px 10px}
+.fl [data-c="pair"]:disabled{opacity:1;background:#172e46e8;color:#ffe6af}
+.fl [data-c="pair"]:enabled{background:linear-gradient(#fff6cb,#ffc357);color:#192439;box-shadow:0 0 18px #ffcf4c}
+.flChart{position:absolute;top:12px;right:12px;padding:6px;width:80px;height:clamp(80px,23%,160px);background:#071c30db;border:1px solid #dbb76f;border-radius:12px;pointer-events:none}
+.flPins [data-kind=fight]{background:#51212cef;border-color:#fd9576;color:#ffead5}
+.flPins [data-kind=seal]{background:#194970;border-color:#a0f7f1}
+.flResult{max-height:96%;overflow:auto;overscroll-behavior:contain}
+.flJournal{width:min(580px,96%);background:radial-gradient(ellipse at top,#1a4257,#081625 87%);padding:16px;box-sizing:border-box}
+.flJournal h2{font:600 24px Georgia;color:#ffe6ab;margin:0 0 10px}
+.flJournal nav,.flPrefs{display:flex;gap:8px}
+.flJournal nav button,.flPrefs label{flex:1;min-width:0}
+.flJournal p{margin:8px 0;font:13px system-ui}
+.flRoutes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.fl .flPlace{display:flex;flex-direction:column;text-align:left;justify-content:center;align-items:start;padding:7px 10px 7px 13px;background:linear-gradient(115deg,#193243 36%,var(--region,#417960));border:1px solid #d2b7736b;border-left:3px solid var(--accent,#c2dda7);line-height:1.25}
+.fl .flPlace b{font:600 15px Georgia}
+.fl .flPlace small{font:12px system-ui;color:#e6f0ef}
+.fl .flPlace:disabled{opacity:.73;filter:saturate(.46)}
+.fl .flPlace:enabled:hover{border-color:#ffe6a1;filter:brightness(1.2)}
+.fl .cave,.fl .light{--region:#565582;--accent:#b4a3ff}
+.fl .winter,.fl .water,.fl .cove{--region:#286c8c;--accent:#9bdfff}
+.fl .fall,.fl .canyon,.fl .fire,.fl .desert{--region:#984126;--accent:#ffab6a}
+.fl .garden{--region:#994563;--accent:#ffc4dc}
+.fl .city,.fl .valley{--region:#947531;--accent:#ffdd85}
+.flPrefs{margin-top:12px;text-align:left}
+.flPrefs label{font:600 12px system-ui;color:#e3d9bf}
+.flPrefs select{display:block;width:100%;margin-top:4px;padding-inline:6px;font-size:13px;background:#102941}
+.flJournal>div{margin-top:10px}
+.flJournal>div button{flex:1}
+@media(max-width:580px),(max-height:550px){
+ .flJournal{padding:10px}.flJournal h2{font-size:19px;margin-bottom:6px}
+ .flJournal p{font-size:12px;margin:6px 0}.fl .flPlace{padding:5px 6px}
+ .fl .flPlace b{font-size:13px}.fl .flPlace small{font-size:11px}
+ .flChart{width:56px;right:5px;top:5px;padding:3px}
+ .flPrefs{margin-top:6px}.flPrefs select{font-size:12px}
+ .fl [data-c="pair"]{top:19%;right:6px;font-size:11px}
+}
+@media(max-height:420px){.flJournal{width:96%}.flRoutes{grid-template-columns:repeat(4,minmax(0,1fr))}.fl [data-c=pair]{top:25%}}

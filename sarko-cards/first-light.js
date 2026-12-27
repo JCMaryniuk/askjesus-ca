@@ -1,3 +1,4 @@
+import {landscape} from './landscape.js'
 import {THREE as T} from './rigs/engine.js'
 
 // Web scenery built from the First Light town and gate references.
@@ -10,7 +11,7 @@ export const stops=[
  {x:9,z:4,name:'Training',id:'practice'}
 ]
 export const townBlocks=[[0,0,2.5],[-7,-9,3.05],[7,-8,3.05],[-12,3,3],[12,4,2.9],[-12,-4,2.65],[12,-3,2.6],[-7,11,3],[7,11,3]]
-export function city(battle=false){
+export function city(battle=false,trip=null){
  const root=new T.Group(),batches=new Map(),anim=[],owned=[],mat=new T.MeshStandardMaterial({roughness:.91,flatShading:true})
  let seed=battle?49:7
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -125,6 +126,8 @@ export function city(battle=false){
   ball(gold,0,2.79,0,.27,.32,.43)
   for(let s of [-1,1])for(let j=0;j<5;j++)ball(gold,s*(.29+j*.118),3.13+j*.099,-.09-j*.07,.12,.48-j*.04,.16,-s*.7)
  }
+ if(trip)landscape(trip,battle,{box,ball,cyl,post,put,tree,flowers,rand,ring,anim,T,root,owned,shapes})
+ else {
  box(grass,0,-.32,0,95,.63,95)
  for(let i=0;i<65;i++){
   const x=rand()*78-39,z=-27-rand()*15
@@ -181,6 +184,7 @@ export function city(battle=false){
   const x=rand()*32-16,z=rand()*32-16
   if(battle?Math.hypot(x,z)<10:Math.min(Math.abs(x),Math.abs(z))<2.25||Math.hypot(x,z)<4.8)continue
   put('cone',j%3?0x75933c:0xa7be57,x,.11,z,.08,.26,.09,rand()*.5)
+ }
  }
  for(const [kind,items] of batches){
   const obj=new T.InstancedMesh(shapes[kind],mat,items.length)

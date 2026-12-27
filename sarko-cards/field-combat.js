@@ -1,5 +1,5 @@
 import {townBlocks} from './first-light.js'
-import {heroes,bosses,moves} from './game.js'
+import {heroes,petName,moves} from './game.js'
 import {resolve} from './battle-cast.js'
 export const roster=[
  ['miraculous_heal','Miraculous Heal',28,0x70ffcd],
@@ -63,10 +63,10 @@ export function fighter(cast,id){
   skill:0,evade:0,comboLife:0,flash:0,run:false}
 }
 // The long muzzles and crests on quadrupeds need room in front of the rig origin.
-const clearance={0:2.65,1:2.7,5:2.68,6:2.68,7:2.53,9:2.52,10:2.67,11:2.23,18:2.64}
+const clearance={0:2.65,1:2.7,5:2.68,6:2.68,7:2.53,9:2.52,10:2.67,11:2.23,18:2.64,13:2.65,14:2.56,15:2.68,16:2.68,19:2.6,21:2.55,23:2.57,24:2.68,25:2.65,26:2.65,27:2.65,29:2.67}
 export function encounter(cast,id,practice=false){
- const e=resolve(cast,'m'+id),max=practice?64:id===0?90:id===18?112:158
- return {entry:e,id,spacing:clearance[id]||1.95,name:bosses[id]||'Thornback Boar',x:0,z:-4,yaw:0,mode:'approach',hp:max,max,practice,
+ const e=resolve(cast,'m'+id),max=practice?64:id===0?90:id===18?112:id>12?104:158
+ return {entry:e,id,spacing:clearance[id]||1.95,name:petName(id),x:0,z:-4,yaw:0,mode:'approach',hp:max,max,practice,
   speed:practice?2.1:id===0?3.16:2.64,delay:1.05,turn:0,flash:0,run:false,attack:null}
 }
 const towards=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z)
@@ -124,7 +124,7 @@ export function advance(p,f,dt,emit){
   }else if(!a.hit&&a.age>=a.contact){
    a.hit=true
    if(!a.damage){
-    const heal=Math.min(100-p.hp,roster[0][2]);p.hp+=heal;emit('heal',p,heal,a.color)
+    const heal=Math.min(p.max-p.hp,roster[0][2]);p.hp+=heal;emit('heal',p,heal,a.color)
    }else if(dist(p,f)<=a.reach){
     const bonus=f.mode==='recover'?1.45:1
     const hit=Math.round(a.damage*bonus)
