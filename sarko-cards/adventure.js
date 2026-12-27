@@ -281,8 +281,8 @@ export async function explore(host,back,use){
    return
   }
   finishNode(trip,n);trip.pos={x:p.x,z:p.z};storeTrail()
-  play('heal');start()
   flashText=n.type==='chest'?'Dove chest · +5 max HP here':n.type==='seal'?'Beacon lit · Guardian ready':n.name
+  play('heal');start()
  }
  let flashText=''
  function restorePet(){
@@ -430,7 +430,7 @@ export async function explore(host,back,use){
  on(window,'keyup',e=>keys.delete(e.key.toLowerCase()))
  on(window,'pagehide',stash)
  on(window,'blur',()=>{stash();resetInput();if(f)pause()})
- on(document,'visibilitychange',()=>{if(document.hidden&&f)pause()})
+ on(document,'visibilitychange',()=>{prev=performance.now();if(document.hidden){stash();if(f)pause()}})
  on(choice,'change',()=>start(null))
  choice.value=String(id)
  async function loadActor(entry){
@@ -525,6 +525,8 @@ export async function explore(host,back,use){
    journal.hidden=!!f||!!trip
    if(f){meters[0].max=p.max;meters[1].max=f.max;enemy.visual.rotation.y=f.yaw}
    showStatus(f?'Approach or attack · watch for red':flashText||walkHint());flashText=''
+   if(f){text(labels[0],p.name+' · '+p.hp+'/'+p.max);text(labels[1],f.name+' · '+f.hp+'/'+f.max);meters[0].value=p.hp;meters[1].value=f.hp}
+   if(turn)turnControls(0)
    ready=true;prev=performance.now()
   }catch(err){if(n===session){console.warn('Adventure model',err.message);problem()}}
  }
@@ -561,7 +563,7 @@ export async function explore(host,back,use){
   if(kind==='miss'||kind==='evade')return
   play(({guard:'ward',arrow:'bow',heal:'heal',hurt:'quake'})[kind]||'blade')
   fx.fire(target.x,target.z,color,kind==='arrow'?{x:p.x,z:p.z}:null)
-  if(!reduced.matches)hitStop=.046
+  if(!reduced.matches&&!turn)hitStop=.046
  }
  function endRound(){
   over=true;resetInput();ui('pause').hidden=true
@@ -636,12 +638,22 @@ export async function explore(host,back,use){
  function tick(now){
   if(closed)return
   raf=requestAnimationFrame(tick)
-  let dt=Math.min(.06,Math.max(0,(now-prev)/1000));prev=now
+  const delta=Math.max(0,(now-prev)/1000);prev=now
   if(suspended||document.hidden||document.querySelector('dialog[open]'))return
-  if(hitStop>0){hitStop-=dt;return}
+  // Short simulation steps preserve proximity triggers even when frames are far apart.
+  // Limit catch-up on live attacks so a player can still react to a warning.
+  const frame=Math.min(turn ? .45 : f ? .14 : route.length ? .56 : .19,delta)
+  const dt=Math.max(0,frame-hitStop)
+  hitStop=Math.max(0,hitStop-frame)
+  if(!dt)return
   elapsed+=dt
-  controls(dt)
-  if(closed||!zone)return
+  const version=session
+  for(let left=dt;left>1e-6;left-=.04){
+   controls(Math.min(.04,left))
+   if(closed||suspended||session!==version)return
+   if(over)break
+  }
+  if(!zone)return
   if(!reduced.matches)zone.animate(elapsed)
   if(ready){
    partnerTick(dt)

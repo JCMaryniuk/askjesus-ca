@@ -4,10 +4,15 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {areas,offset,makeTrip,unlock,slot,hike,walkable,length,trigger,finishNode,nextStep,bonus,checkpoint} from './sarko-cards/journey.js'
 import {intent,turnStart,turnTick,lightNames} from './sarko-cards/tactics.js'
+const server=readFileSync('cards-server.js','utf8')
+assert(server.includes('journey.css'))
 registerHooks({resolve(path,ctx,next){
  if(path==='./rigs/engine.js')return {url:new URL('./rpg3d.bundle.js',import.meta.url).href,shortCircuit:true}
+ if(path.startsWith('./'))assert(server.includes(path.split('?')[0].split('/').at(-1)),'Game server missing '+path)
  return next(path,ctx)
 }})
+globalThis.matchMedia=()=>({matches:false})
+assert.equal(typeof (await import('./sarko-cards/adventure.js')).explore,'function')
 const {city}=await import('./sarko-cards/first-light.js')
 const {encounter,fighter,command,advance,travel}=await import('./sarko-cards/field-combat.js')
 const cast=JSON.parse(readFileSync('assets-3d.json'))
