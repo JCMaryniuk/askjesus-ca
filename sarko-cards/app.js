@@ -6,6 +6,7 @@ import {signatures,dungeons,survivalCycle,heroPower,healAmount,weaponAttack,weap
 import {lifePanel,progress,resetLife,selectSkill,allowed} from './life-view.js'
 import {skillMove,level,tiers,SKILLS} from './life.js'
 import {newTrip} from './fruit.js'
+import {ending} from './finale.js'
 import {pages,skillVoices,storyArt,encounters,narrationKey} from './story.js'
 import {showFilm,films} from './trailers.js?v=training44'
 import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js'
@@ -117,6 +118,7 @@ const sound=document.createElement('button')
 sound.id='sound';sound.textContent='Sound off';$('header').insertBefore(sound,$('.options'))
 sound.onclick=toggleSound
 function speakerArt(name){
+ if(name==='Magnar')name='Isaac'
  const id=heroes.findIndex(h=>h[0]===name)
  if(id>=0)return avatar(id)
  if(name==='Rex'||name==='Malachar')return '<span class="avatar">'+beast(name==='Rex'?11:12)+'</span>'
@@ -769,29 +771,42 @@ function playScene(scene){
   panel.querySelectorAll('.castLine').forEach((el,k)=>el.classList.toggle('now',i===k))
   const next=()=>part(i+1)
   if(file.startsWith('foe-')&&!available.has(file))speak(text,scene.boss,next)
-  else recorded(file,next,()=>{label('Retry audio');toast(name+' · recording unavailable')})
+  else recorded(file,next,()=>{
+   toast(name+' · recording unavailable')
+   if(scene.closing)later(next,Math.max(2000,text.length*55))
+   else label('Retry audio')
+  })
  }
  const start=()=>part(0)
  if(narratorName==='off'){start();return}
  label('Narrating…')
  const local=()=>speak(scene.words,-1,start)
- if(!narratorName&&available.has(scene.track))recorded(scene.track,start,local)
+ if(!narratorName&&(scene.closing||available.has(scene.track)))recorded(scene.track,start,local)
  else local()
 }
 function presentScene(scene){
  stopVoice();stopScene()
  currentScene=scene;drawer='story'
  const {title,words,lines,frame,boss,heading,back,next}=scene
- const art=boss!=null?'<div class="bossTale" style="--realm:'+land(boss)+'">'+beast(boss)+'<h2>'+title+'</h2></div>':
+ const art=scene.closing?
+  '<div class="closingArt"><img alt="" src="ending-'+frame+'.webp">'+
+  (frame===7?'<div class="reunion">'+canon.map((_,i)=>face(i)).join('')+'</div>':'')+
+  '<h2>'+title+'</h2></div>':boss!=null?'<div class="bossTale" style="--realm:'+land(boss)+'">'+beast(boss)+'<h2>'+title+'</h2></div>':
  '<div class="storyPlate sceneCard'+(frame<2||frame===27?' stormOrigin':'')+'"><i class="plate" style="--plate:url('+storyArt(frame)+'?v=canon);--col:'+frame%3*50+'%;--row:'+Math.floor(frame%9/3)*50+'%"></i><h2>'+title+'</h2></div>'
  show('<section class="pocketSheet storyReader">'+line(tag(heading),btn('close','Skip'))+art+
- '<p>'+words+'</p>'+lines.map(([speaker,text])=>'<div class="castLine">'+(frame===0?'<span class="stormFace" role="img" aria-label="Sarko"></span>':frame===1?'<span class="morningFace" role="img" aria-label="Sarko"></span>':speakerArt(speaker))+ '<div>'+tag(speaker)+'<br>“'+text+'”</div></div>').join('')+
+ '<p>'+words+'</p>'+lines.map(([speaker,text])=>'<div class="castLine">'+(scene.closing?speakerArt(speaker):frame===0?'<span class="stormFace" role="img" aria-label="Sarko"></span>':frame===1?'<span class="morningFace" role="img" aria-label="Sarko"></span>':speakerArt(speaker))+ '<div>'+tag(speaker)+'<br>“'+text+'”</div></div>').join('')+
  '<div class="row">'+btn('listenPage','▶ Listen')+(voiceOn?btn('quiet','Mute'):'')+'<label>Narrator <select id="storyNarrator" aria-label="Narrator"></select></label></div>'+
- '<div class="line">'+(back==null?'':btn('read:'+back,'Back'))+(next!=null?btn('read:'+next,'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
+ '<div class="line">'+(back==null?'':btn('read:'+back,'Back'))+(next!=null?btn('read:'+next,scene.cue||'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
  refreshVoices();panel.scrollTop=0
  if(voiceOn)playScene(scene)
 }
 function readPage(n){
+ if(g.story&&g.end==='First Light restored'){
+  if(!ending[n])return
+  presentScene({...ending[n],closing:true,heading:'The City of Light · '+(n+1)+' / '+ending.length,
+   back:n?n-1:null,next:n+1<ending.length?n+1:null})
+  return
+ }
  const list=pages(g)
  if(!list[n])return
  const [,title,words,name,text,frame,file]=list[n]
@@ -826,10 +841,10 @@ let recent=g.last?'<details><summary>Last turn · '+g.last.name+' · '+g.last.ac
 let own=online&&size>1?g.party[room.seat]?.last:null
 if(own&&own.seq!==g.last?.seq)recent+='<details><summary>Your last roll • '+own.roll+'</summary>'+report(own)+'</details>'
 if(g.story&&!g.trip&&!g.quiz){
- const key=g.seed+'-'+g.total
- if(!g.story.vote&&!g.growth&&!g.release&&!g.bossOffer&&(!g.end||g.end==='First Light restored')&&storyKey!==key){
+ const key=g.seed+'-'+g.total+'-'+(g.end||'')
+ if(!g.story.vote&&!g.growth&&!g.release&&!g.bossOffer&&(!g.end||g.end==='First Light restored')&&storyKey!==key&&!panel.open){
   storyKey=key
-  if(!panel.open)readPage(0)
+  readPage(0)
  }
 
 let storyId=g.end==='First Light restored'?105:g.end==='Party defeated'?31:g.end?-1:99+g.w

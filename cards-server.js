@@ -2,6 +2,7 @@ import {startDraft,pickTrade,nextSeat,available} from './sarko-cards/specialties
 import {rand} from './sarko-cards/game.js'
 import {setTraining,trainingXP} from './sarko-cards/camp.js'
 import {existsSync} from 'node:fs'
+import {ending,closingVoices} from './sarko-cards/finale.js'
 import {storyFiles,voiceScript} from './sarko-cards/story.js'
 import {publicQuiz} from './sarko-cards/bonus.js'
 import {restoreBible} from './sarko-cards/game.js'
@@ -54,12 +55,13 @@ for(let [k,v] of limits)if(v.until<Date.now())limits.delete(k)
 }
 setInterval(tidy,30000).unref()
 app.get(['/','/sarko-cards'],(req,res)=>res.sendFile('sarko-cards/index.html',{root,headers:{'Cache-Control':'no-cache'}}))
-const ready=[...voiceScript().keys()].filter(f=>existsSync(root+'/sarko-cards/voice/'+f))
+const ready=[...voiceScript().keys(),...closingVoices.keys()].filter(f=>existsSync(root+'/sarko-cards/voice/'+f))
 app.get('/sarko-cards/recordings.json',(req,res)=>res.json(ready))
-for(const file of storyFiles)app.get('/sarko-cards/voice/'+file,(req,res)=>res.sendFile('assets/dialogue/'+file,{root,headers:{'Cache-Control':'public, max-age=86400'}}))
+const returning=ending.flatMap(s=>s.lines.map(line=>line[2])).filter(f=>f.startsWith('opening-'))
+for(const file of new Set([...storyFiles,...returning]))app.get('/sarko-cards/voice/'+file,(req,res)=>res.sendFile('assets/dialogue/'+file,{root,headers:{'Cache-Control':'public, max-age=86400'}}))
 app.use('/sarko-cards/voice',express.static(root+'/sarko-cards/voice',{index:false,maxAge:'1d'}))
 const cues=['blade','heal','stars','fire','roar','ward','quake','bow']
-for(const file of ['specialties.js','camp.js','canon.js','wildArt.webp','craftArt.webp','feastArt.webp','closeArt.webp','unmarked.webp','morning.webp','armour.webp','sarko-origin.webp','chapter1.webp','chapter2.webp','chapter3.webp',...Array.from({length:7},(_,i)=>'hero'+(i+1)+'.webp'),'effects.js','fruit.js','life.js','life-view.js','story.js','trailers.js','lesson.js','training.webp','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
+for(const file of ['finale.js',...new Set(ending.map(s=>'ending-'+s.frame+'.webp')),'specialties.js','camp.js','canon.js','wildArt.webp','craftArt.webp','feastArt.webp','closeArt.webp','unmarked.webp','morning.webp','armour.webp','sarko-origin.webp','chapter1.webp','chapter2.webp','chapter3.webp',...Array.from({length:7},(_,i)=>'hero'+(i+1)+'.webp'),'effects.js','fruit.js','life.js','life-view.js','story.js','trailers.js','lesson.js','training.webp','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('.js')?'no-cache':'public, max-age=86400'}}))
 }
 const artwork=['arms','Guild','Hall','Rescue','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden','light-guardians','light-wilds','light-garden','faces','court','treasures','homecoming']
