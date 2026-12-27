@@ -45,7 +45,26 @@ for(const [i,role] of roles.entries()){
 }
 for(const role of roles){
  if(assignments[role])continue
- const v=voices.find(v=>v.category==='premade'&&!occupied.has(v.voice_id)&&!usedNames.has(first(v.name)))
+ let v=voices.find(v=>v.category==='premade'&&!occupied.has(v.voice_id)&&!usedNames.has(first(v.name)))
+ if(!v&&role==='Cassiel'){
+  v=voices.find(x=>x.name==='Cassiel - SARKO'&&!occupied.has(x.voice_id))
+  if(!v&&process.argv.includes('--render')){
+   const voice_description='Warm weathered older male with a soft gravelly baritone, clear Canadian English, relaxed pacing, dry humor underneath deep emotion as he greets an old friend. Quiet clean studio recording.'
+   const post=async(path,body)=>{
+    const r=await fetch('https://api.elevenlabs.io/v1/text-to-voice'+path,{method:'POST',headers,body:JSON.stringify(body)})
+    if(!r.ok){console.log('Cassiel design '+path+' HTTP '+r.status);return}
+    return r.json()
+   }
+   const sample=await post('/design',{voice_description,auto_generate_text:true})
+   const generated_voice_id=sample?.previews?.[0]?.generated_voice_id
+   if(generated_voice_id)v=await post('',{voice_description,voice_name:'Cassiel - SARKO',generated_voice_id})
+  }
+  if(!v?.voice_id){
+   console.log('Cassiel pending; recording the rest of the cast')
+   for(const [file,[who]] of tasks)if(who==='Cassiel')tasks.delete(file)
+   continue
+  }
+ }
  if(!v)throw Error('Distinct cast incomplete. Add a separate voice for '+role+' in ElevenLabs.')
  assignments[role]=v;occupied.add(v.voice_id);usedNames.add(first(v.name))
 }
