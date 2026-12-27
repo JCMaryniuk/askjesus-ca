@@ -91,10 +91,9 @@ class Stage{
   const a=entry.name==='Serpent'?serpent(entry):entry.name==='Gorilla'?gorilla(entry):await lib.actor(entry)
   row.a=a
   if(row.removed){this.free(row);return}
-  ornament(a)
   row.trail=ribbon(this.scene)
   this.scene.add(a.visual)
-  play(a,'idle');a.mixer.update(.12)
+  play(a,'idle');a.mixer.update(.12);ornament(a)
   row.sprite.classList.add('rigged')
   this.dirty=true
  }
@@ -133,7 +132,7 @@ class Stage{
   for(const r of this.rows.values()){
    const s=r.sprite.getBoundingClientRect()
    r.x=s.left+s.width*.5-b.left;r.y=b.bottom-s.bottom+3
-   r.height=Math.min(s.height*1.05,r.node.offsetWidth*1.34,h-r.y-3)
+   r.height=Math.min(s.height*1.05,r.node.offsetWidth*1.34,(h-r.y-3)/(r.a?.entry.pet?1.18:1.04),w*(this.type==='preview'?.44:.65)/(r.a?.span||1))
    if(r.a)r.a.visual.scale.setScalar(Math.max(1,r.height)/r.a.entry.height)
   }
  }
@@ -141,7 +140,13 @@ class Stage{
   const rows=Array.from(this.rows.values())
   const r=rows.find(o=>o.node===node),to=rows.find(o=>o.node===target)
   if(!r?.a||!to||reduced.matches)return
-  const a=r.a,key=motion(a.entry,name)
+  const a=r.a
+  let key=motion(a.entry,name)
+  if(a.entry.hero&&key==='attack'&&/^(Attack|Strike|Basic attack)$/i.test(name)){
+   const combo='attack-'+((r.combo||0)%3)
+   if(a.clips.has(combo))key=combo
+   r.combo=(r.combo||0)+1
+  }
   const now=performance.now()
   const step=opt.reach>.08&&r!==to
   const time=opt.duration/1000
@@ -208,11 +213,10 @@ class Stage{
    const still=reduced.matches
    a.visual.position.set(x,y,z)
    a.visual.rotation.y=angle+(this.spin||0)
-   a.shadow.rotation.y=-a.visual.rotation.y
    a.mixer.update(still?0:dt)
    if(a.gripFix)RPGStage.prototype.poseIdleSword(a)
-   if(a.wings)for(let i=0;i<2;i++)a.wings[i].rotation.y=(i?1:-1)*(.48+(still?0:.45*Math.sin(t*.005)))
    a.visual.updateMatrixWorld(true)
+   a.follow(t,act?clamp((t-act.now)/(act.time*1000)):-1,react?Math.sin(Math.PI*clamp((t-react.now)/350)):0,still)
    r.trail.update(a,act?.color,still?0:alpha,false)
   }
   this.burst.tick(t)
@@ -238,6 +242,11 @@ export async function mount(host){
  if(slider){
   slider.value=String(Math.round((stage.spin||0)*180/Math.PI))
   slider.oninput=()=>stage.spin=Number(slider.value)*Math.PI/180
+ }
+ host.castPoint=node=>{
+  const r=Array.from(stage.rows.values()).find(o=>o.node===node)
+  const p=r?.a?.hitPoint
+  return p&&p.x>0?[p.x,host.clientHeight-p.y,r.height]:null
  }
  host.onbattle=(from,to,name,opt)=>stage.perform(from,to,name,opt)
  await stage.attach(host,cast)

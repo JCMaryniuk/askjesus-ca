@@ -32,7 +32,7 @@ const themes=[
  [/moonshadow pounce/i,'dive','#d794ff','roar'],
  [/frost ward/i,'ice','#a9faff','ward'],
  [/briar ward/i,'vine','#eea84b','ward'],
- [/miraculous heal|mentor’s aid|sanctuary/i,'wings','#9affdc','heal'],
+ [/miraculous heal|mentor’s aid|sanctuary/i,'heal','#9affdc','heal'],
  [/iron refuge|shelter|banner guard|silver ward|crystal ward/i,'ward','#74ddff','ward'],
  [/sun spear|light bolt|guiding light/i,'spiral','#ffdd6d','stars'],
  [/rock toss|stone burst|rock guard|stone jab/i,'boulder','#e2b27a','quake'],
@@ -78,14 +78,6 @@ function ornament(c,kind,q,r,ink,line,star){
    const u=(i-4)*r*.31*q,v=r*(q*q*3-q*(2.8+i%3*.6))
    c.save();c.translate(u,v);c.rotate(q*(i-4));c.scale(r*.11,r*.11)
    c.fillStyle=i%2?'#53362b':'#ab7754';line([[-1,0],[-.5,-1],[1,-.4],[.6,1],[-.8,.8],[-1,0]],.18,ink);c.fill();c.restore()
-  }
- }else if(kind==='wings'){
-  for(const sign of [-1,1])for(let i=0;i<5;i++){
-   c.save();c.scale(sign,1);c.translate(0,r*(.32-q*.58));c.rotate(.22*i-.22*grow)
-   const length=r*grow*(1.06-i*.1)
-   c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(length*.2,-length*.6,length,-length*.7)
-   c.quadraticCurveTo(length*.65,-length*.17,0,0)
-   c.fillStyle=i%2?'#ffffe6':'#8cffe7';c.fill();c.restore()
   }
  }else if(kind==='ward'){
   for(let i=0;i<7;i++){
@@ -461,8 +453,8 @@ export function perform(host,from,to,name,opts={}){
   color='#ffe197'
  }
  const actor=from.querySelector('.sprite'),target=to.querySelector('.sprite')
- const [x,y]=point(host,actor||from),[X,Y]=point(host,target||to)
- const ranged=opts.support||['bolt','nova','ward','boulder','breath','spiral','wings'].includes(kind)||[6,7].includes(id)||['rain','arrow','rays','wave','heal','shield','spark','fire','ice','mark','tide','vine','bloom','venom','eclipse'].includes(kind)
+ const [x,y,sourceSize]=host.castPoint?.(from)||point(host,actor||from),[X,Y,targetSize]=host.castPoint?.(to)||point(host,target||to)
+ const ranged=opts.support||['bolt','nova','ward','boulder','breath','spiral'].includes(kind)||[6,7].includes(id)||['rain','arrow','rays','wave','heal','shield','spark','fire','ice','mark','tide','vine','bloom','venom','eclipse'].includes(kind)
  const dir=Math.sign(X-x)||(from.classList.contains('team1')?-1:1)
  const distance=Math.hypot(X-x,Y-y)
  const reach=ranged||!distance?0:Math.max(0,Math.min(fast?.38:.78,1-((actor?.offsetHeight||0)*.38+(target?.offsetWidth||0)*.24)/distance))
@@ -475,7 +467,7 @@ export function perform(host,from,to,name,opts={}){
   if(id!=null&&!actor.classList.contains("rigged"))cycle(actor,id,reach?(fast?'advance':'both'):'attack',dir,duration)
   const path=(u,v,offset)=>({transform:'translate('+u+'px,'+v+'px)',offset})
   const push=dir*(fast?3:7)
-  if(opts.special)castingLight(host,x,y,Math.min(fast?58:144,Math.max(28,actor.offsetHeight*.88)),kind,color,duration,opts.light)
+  if(opts.special)castingLight(host,x,y,Math.min(fast?58:144,Math.max(28,(sourceSize||actor.offsetHeight)*.88)),kind,color,duration,opts.light)
   const arc=opts.special?castArc(kind,opts.light?-dir:dir,opts.light?-dx:dx,dy,Math.min(fast?10:32,actor.offsetHeight*.23)):[path(0,0,0),path(-push,2,.09),path(dx*.8,dy*.8-4,.33),path(dx-push,dy,.44),
    path(dx+push,dy-2,.54),path(dx+push,dy-2,.62),path(dx*.65,dy*.65-4,.78),path(0,0,1)]
   if(actor.classList.contains("rigged"))setTimeout(()=>from.classList.remove("performing"),duration)
@@ -487,9 +479,10 @@ export function perform(host,from,to,name,opts={}){
   if(!host.isConnected)return
   if(sample==='bow')play(sample)
   const muzzle=id==null||from===to?0:dir*(actor?.offsetHeight||0)*.31
-  effect(host,x+dx+muzzle,y+dy,X,Y,kind,color,to.offsetWidth,flight)
-  if(opts.healed&&kind!=='heal')effect(host,x,y,X,Y,'heal','#6affbf',to.offsetWidth,flight)
-  if(opts.shield&&kind!=='shield')effect(host,x,y,X,Y,'shield','#9eeaff',to.offsetWidth,flight)
+  const anchor=host.castPoint?.(to),size=Math.min(to.offsetWidth,targetSize||to.offsetWidth)
+  effect(host,x+dx+muzzle,y+dy,anchor?.[0]??X,anchor?.[1]??Y,kind,color,size,flight)
+  if(opts.healed&&kind!=='heal')effect(host,x,y,X,Y,'heal','#6affbf',size,flight)
+  if(opts.shield&&kind!=='shield')effect(host,x,y,X,Y,'shield','#9eeaff',size,flight)
   if(opts.blockSelf)effect(host,x,y,x,y,'shield','#9eeaff',from.offsetWidth,flight)
  },Math.max(0,contact-flight))
  setTimeout(()=>{

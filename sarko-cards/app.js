@@ -11,7 +11,7 @@ import {skillMove,level,tiers,SKILLS} from './life.js'
 import {newTrip} from './fruit.js'
 import {skillVoices,storyArt,encounters} from './story.js'
 import {showFilm,films} from './trailers.js?v=cast46'
-import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js?v=rig1'
+import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js?v=light2'
 import {drawBoard,resetBoard,input as formationInput} from './formation.js'
 import {adjacent} from './fruit.js'
 import {continueRun,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
@@ -95,8 +95,7 @@ function dungeonGuide(){
 }
 const lightNames=['Dawn Wolf','River King','Stoneheart','Pearl Oracle','Snowguard','Sky Herald','Icewing','Sunmane','Golden Colossus','Suncrest Stag','Dawn Guardian','Crowned Tiger & Dragon','Royal Panther','Silver Wolf','Blossom Stag','Cloudwing','Golden Stalker','Rockwarden','Brighttusk','Honeyclaw','Brightcap','Jewelback','Spirit of Hope','Stonehide','Evergreen Guardian','Wolf of Grace','Radiant Alpha','Faithful Wolf','Golden Sentinel','Garden Dragon','Restored Lion','Silent Watcher','Golden Serpent','Canopy Guardian','Living Stone','Root of Life']
 function lightPet(i){
- const sheet=['guardians','wilds','garden'][Math.floor(i/12)]
- return '<div role="img" aria-label="'+lightNames[i]+' · Pet of the Light" class="foe sprite lightPet" style="--sheet:url(firstlight-light-'+sheet+'.webp);--x:'+i%4*100/3+'%;--y:'+Math.floor(i%12/4)*50+'%"></div>'
+ return beast(i).replace('foe sprite','foe sprite lightPet').replace('aria-label="'+petName(i)+'"','aria-label="'+lightNames[i]+' · Pet of the Light"')
 }
 let revealed=0,showingRoll=false,storyKey=''
 function revealPet(x){
@@ -978,7 +977,7 @@ $('#ranks').innerHTML='<p>Device best • '+Math.floor(rec/100000)+' waves + '+r
 catch{if($('#ranks'))$('#ranks').textContent='Offline • device best '+Math.floor(rec/100000)+' waves'}}
 const orbit='<label class="orbit">Angle <input data-angle aria-label="Rotate fighters" type="range" min="-180" max="180" value="0" step="5"></label>'
 async function stageRigs(host){
- try{if(host)await (await import('./battle-rigs.js')).mount(host)}
+ try{if(host)await (await import('./battle-rigs.js?v=light2')).mount(host)}
  catch(error){console.warn('Battle art fallback',error.message)}
 }
 function skillShowcase(){

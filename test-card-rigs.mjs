@@ -29,8 +29,8 @@ for(const key of ['h','m','p']){
   try{
    if(e.motionFile)lib.motionFiles.set(e.motionFile,Promise.resolve(JSON.parse(readFileSync(e.motionFile)).map(c=>T.AnimationClip.parse(c))))
    const a=e.name==='Serpent'?serpent(e):e.name==='Gorilla'?gorilla(e):await lib.actor(e)
-   ornament(a)
-   if(e.pet)assert.equal(a.wings.length,2)
+   a.mixer.clipAction(a.clips.get(e.actions.idle)).play();a.mixer.update(.12);ornament(a)
+   if(e.pet){assert(a.halo);assert.equal(a.wings,undefined)}
    const scene=new T.Scene(),trail=ribbon(scene)
    scene.add(a.visual)
    const nodes=[],morphs=[]
@@ -46,6 +46,9 @@ for(const key of ['h','m','p']){
     for(const t of [0,.19,.39,.56,.74,.91]){
      action.time=t*clip.duration
      a.mixer.update(0);a.visual.updateMatrixWorld(true)
+     a.follow(t*1000,t)
+     assert(a.hitPoint.toArray().every(Number.isFinite))
+     if(e.pet)assert(a.halo.position.toArray().every(Number.isFinite))
      const weights=morphs.flatMap(o=>o.morphTargetInfluences.map(v=>{assert(Number.isFinite(v));return v.toFixed(4)}))
      states.add(weights.join(',')+'|'+nodes.map(n=>n.matrixWorld.elements.map(v=>{assert(Number.isFinite(v));return v.toFixed(4)}).join(',')).join('/'))
      trail.update(a,'#fff',.6,t===0)

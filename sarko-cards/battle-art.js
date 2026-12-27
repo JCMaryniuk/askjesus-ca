@@ -10,30 +10,76 @@ function parts(a){
   return item
  }
 }
+// Rest-pose landmarks in units of the model's standing height. The
+// imported quadrupeds use numbered joints, with different names on each rig.
+const profiles={
+ CorruptedWolf:['chest',.14,.79,.20,.84,.40,.83],Thornback:['chest',.16,.78,.08,.85,.28,.83],
+ Shadowthorn:['chest',.16,.77,.29,.95,.43,.9],BriarClawBear:['Bone_004',.2,.76,.16,.84,.33,.8],
+ AshhornStag:['Bone_005',.12,.65,.15,.72,.5,.67],BrightCap:['Bone_002',.19,.67,.06,.69,.23,.78],
+ CrystalBackTortoise:['Bone_005',.34,.67,.07,.84,.3,.71],HollowWretch:['Bone_003',.19,.69,-.04,.88,.21,.79],
+ StonehideRhino:['Bone_017',.2,.71,.14,.86,.37,.86],VineboundGuardian:['Bone_009',.21,.73,.07,.84,.36,.76],
+ Serpent:['joint6',.045,.66,.045,.62,.09,.79],Gorilla:['body',.19,.65,-.07,.87,.17,.76],
+ Rockshade:['Spine2',.125,.66,-.12,.77,.07,.71], 'Frostveil-Warden':['Spine2',.12,.53,-.12,.75,.04,.63],
+ 'Thunderstone-Colossus':['Spine2',.16,.75,-.14,.91,-.03,.79], 'Stoneheart-Warden':['Spine2',.14,.62,-.095,.82,.02,.7],
+ 'Tidebound-Oracle':['Spine2',.1,.65,-.14,.74,-.06,.72],Malachar:['Spine2',.10,.723,-.082,.78,.02,.79],
+ Sarko:['Spine2',.115,.75,-.02,.8,.085,.79]
+}
+const fileKey=a=>a.entry.file?.split('/').pop().replace('.glb','')||a.entry.name
+const V=(...v)=>new T.Vector3(...v)
+function bone(a,name){
+ let found
+ a.root.traverse(o=>{if(o.isBone&&o.name.replace(/^(mixamorig|smartrig)/i,'')===name)found=o})
+ return found
+}
 export function ornament(a){
- const mesh=parts(a),h=a.entry.height
+ const mesh=parts(a),h=a.entry.height,key=fileKey(a)
  const pivot=new T.Group()
  pivot.scale.setScalar(h);a.visual.add(pivot)
- if(a.entry.pet){
-  const halo=mesh(pivot,new T.TorusGeometry(.19,.012,6,40),0xffd45e,0,1.08,0,.65)
-  halo.material.emissive.set(0xffb438);halo.rotation.x=1.35
-  a.wings=[-1,1].map(side=>{
-   const wing=new T.Group()
-   pivot.add(wing);wing.position.set(side*.08,.59,-.13)
-   for(let i=0;i<7;i++){
-    const length=.44-i*.034
-    const feather=mesh(wing,new T.SphereGeometry(1,8,6),i%2?0xffeab2:0xfffdf3,side*(.18+i*.026),.13-i*.043,-.1-i*.01)
-    feather.scale.set(.062,length,.024)
-    feather.rotation.z=-side*(.63+i*.2);feather.rotation.x=-.45
-    feather.material.emissive.set(0x645334)
-   }
-   return wing
-  })
- }
- const shadow=mesh(pivot,new T.CircleGeometry(.37,40),0x090514,0,.008,0)
- shadow.scale.y=.24;shadow.rotation.x=-.17
- shadow.material.transparent=true;shadow.material.opacity=.48;shadow.material.depthWrite=false
+ const wide=['Shadowthorn','CorruptedWolf','Thornback','DreadwingVulture-animated','StonehideRhino','VineboundGuardian','AshhornStag','BriarClawBear','CrystalBackTortoise','BrightCap','Dawn-Guardian'].includes(key)
+ a.span=key==='DreadwingVulture-animated'?2.85:key==='Shadowthorn'?2.24:wide?1.87:key==='HollowWretch'?1.65:1
+ const shadow=mesh(pivot,new T.CircleGeometry(wide?.5:.32,36),0x090514,0,.01,0)
+ shadow.scale.y=wide?.16:.19
+ shadow.material.transparent=true;shadow.material.opacity=.39;shadow.material.depthWrite=false
  a.shadow=shadow
+ a.visual.updateMatrixWorld(true)
+ const p=profiles[key]||['Spine2',.1,.75,-.09,.77,.03,.79]
+ const socket=bone(a,p[0])||bone(a,'chest')||bone(a,'Head')||a.root
+ const crown=bone(a,'Head')||bone(a,'joint9')||key==='Dawn-Guardian'&&bone(a,'Bone_029')||socket
+ const inverse=new T.Matrix4()
+ function tracker(joint){
+  const bind=joint.matrixWorld.clone().invert().multiply(a.visual.matrixWorld)
+  const current=new T.Matrix4()
+  return ()=>current.copy(inverse).multiply(joint.matrixWorld).multiply(bind)
+ }
+ const torso=tracker(socket),head=tracker(crown),center=V(0,p[6]*h,p[5]*h)
+ a.hitPoint=V();a.socket=socket
+ if(a.entry.pet){
+  const gain=key==='DreadwingVulture-animated'?.84:1
+  const halo=mesh(pivot,new T.TorusGeometry(.148*gain,.007,6,44),0xffdb70,0,1.07,0,.65)
+  halo.material.emissive.set(0xffb438);halo.rotation.x=1.36
+  a.halo=halo
+  // Preserve the native silhouette and its authored wing beats.
+  for(const mat of a.ownedMaterials)if(mat!==shadow.material&&mat!==halo.material&&mat.emissive&&!mat.vertexColors){
+   mat.emissive.set(0x846132);mat.emissiveIntensity=.32
+  }
+ }
+ const crownAt=V(0,1.067*h,(key==='Dawn-Guardian'?.51:key==='DreadwingVulture-animated'?.34:p[5])*h)
+ a.follow=(t,phase=-1,react=0,still=false)=>{
+  inverse.copy(a.visual.matrixWorld).invert()
+  const frame=torso()
+  a.hitPoint.copy(center).applyMatrix4(frame).applyMatrix4(a.visual.matrixWorld)
+  shadow.rotation.y=-a.visual.rotation.y
+  shadow.material.opacity=.39-.13*Math.max(0,Math.sin(phase*Math.PI))
+  if(!a.halo)return
+  const breath=still?0:Math.sin(t*.0031+a.entry.id*.82)
+  const beat=still||phase<0?0:Math.sin(phase*Math.PI)**2
+  const halo=a.halo
+  halo.position.copy(crownAt).applyMatrix4(head()).divideScalar(h)
+  halo.position.y+=.013*breath+.032*beat
+  halo.material.emissiveIntensity=.72+.13*breath+beat
+  halo.scale.setScalar(1+.14*beat)
+  halo.rotation.z=.04*breath+.09*react
+ }
 }
 // A chain of parented vertebrae lets the cobra uncoil into the strike.
 export function serpent(entry){
@@ -105,18 +151,19 @@ export function ribbon(scene){
     let item,hand
     a.root.traverse(o=>{
      if(o.isMesh&&o.visible&&/sword|hammer|spear|blade|katana|bow|weapon/i.test(o.name+' '+o.parent.name))item=o
-     if(o.isBone&&/RightHand$|RightPaw$|jaw$|Head$/i.test(o.name))hand=o
+     if(o.isBone&&/RightHand$|RightPaw$|jaw$|Head$/i.test(o.name)&&(!hand||/RightHand$|RightPaw$/i.test(o.name)))hand=o
     })
     if(a.gripFix)item=a.gripFix.model
+    if(!item&&!hand)hand=bone(a,"head")||a.socket
     if(!item&&!hand)return
     a.tip=item||hand
     a.point=new T.Vector3()
     if(item){
-     const p=item.geometry.attributes.position,v=new T.Vector3()
-     for(let i=0;i<p.count;i+=3)if(v.fromBufferAttribute(p,i).lengthSq()>a.point.lengthSq())a.point.copy(v)
+     const p=item.geometry.attributes.position,v=new T.Vector3(),grip=item.worldToLocal((hand||item.parent).getWorldPosition(V()))
+     for(let i=0;i<p.count;i+=3)if(v.fromBufferAttribute(p,i).distanceToSquared(grip)>a.point.distanceToSquared(grip))a.point.copy(v)
     }
    }
-   const tip=a.tip.localToWorld(a.point.clone()),base=tip.clone().lerp(a.visual.position,.23)
+   const tip=a.tip.localToWorld(a.point.clone()),base=tip.clone().lerp(a.hitPoint||a.visual.position,.26)
    const arr=position.array
    arr.copyWithin(6,0,arr.length-6);tip.toArray(arr,0);base.toArray(arr,3)
    if(reset||!strip.visible)for(let i=6;i<arr.length;i+=6)arr.copyWithin(i,0,6)
@@ -211,7 +258,7 @@ export function impact(scene){
     light.intensity=0;sparks.visible=false;event=null;return
    }
    const h=r.height,progress=1-(1-u)**3
-   const x=r.x,y=r.y+h*.49
+   const x=r.a?.hitPoint?.x??r.x,y=r.a?.hitPoint?.y??r.y+h*.49
    light.position.set(x-direction*h*.32,y,h*.62)
    light.color.set(color);light.distance=h*2.6;light.intensity=h*h*2.7*(1-u)**4
    sparks.visible=true

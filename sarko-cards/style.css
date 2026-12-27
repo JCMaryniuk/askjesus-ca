@@ -1111,3 +1111,5 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
 .orbit{display:inline-flex;gap:.5em;align-items:center;color:#ffe4a5;font:600 12px system-ui;margin-inline:.75em;vertical-align:middle}
 .orbit input{width:clamp(72px,11vw,140px);accent-color:#f6c969;height:19px;margin:0;padding:0}
 .field .impactText,.previewStage .filmHit{z-index:9}
+
+.foe.sprite.lightPet:not(.rigged){filter:brightness(1.42) sepia(.46) saturate(.85) drop-shadow(0 0 5px #ffe68a)}
