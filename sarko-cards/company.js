@@ -1,0 +1,484 @@
+import {THREE as T,ModelLibrary} from './rigs/engine.js'
+import {resolve} from './battle-cast.js'
+import {gorilla,serpent,ribbon} from './battle-art.js'
+import {pose,dispose,prepareCompanion,effects} from './adventure.js?v=party1'
+import {city} from './first-light.js?v=journey1'
+import {roster} from './field-combat.js'
+import {play} from './effects.js?v=town3'
+import {hike,walkable,trigger,finishNode,nextStep,length} from './journey.js?v=party1'
+import {styles,lightNames} from './tactics.js'
+import {petName} from './game.js'
+import {title,bookKey,roads,unique,full,newBook,loadBook,fromTable,chapter,trailFor,live,fightFor,cue,plan,contact,aim,settle,recordWin,advanceBook} from './company-rules.js'
+
+const $=(el,sel)=>el.querySelector(sel)
+const button=(id,label,cls='',off=false)=>'<button data-party="'+id+'" class="'+cls+'" '+(off?'disabled':'')+'>'+label+'</button>'
+const V=(...v)=>new T.Vector3(...v)
+const still=matchMedia('(prefers-reduced-motion:reduce)')
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+const names=ids=>ids.map(title).join(' · ')
+const direction=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z)
+export function company(host,api){
+ const root=document.createElement('section')
+ root.className='cp';root.setAttribute('aria-label','Four-hero campaign')
+ host.replaceChildren(root)
+ const ctrl=new AbortController(),on=(el,k,fn)=>el.addEventListener(k,fn,{signal:ctrl.signal})
+ const observer=new MutationObserver(()=>{if(!root.isConnected)shutdown()})
+ observer.observe(host,{childList:true})
+ let saved=loadBook(),ids=[0,4,5,7],difficulty='Easy',s=null,t,b,phase='setup',version=0,closed=false
+ let stage,field,tools,hint,cover,top,rosterEl,actions,strip,sky,scene,camera,renderer,lib,fx,trail,zone,sun,cast,resize,raf,last=0,time=0
+ let player,party=[],foes=[],pet=null,path=[],keys=new Set(),line=[],order=null,focusRing,targetRing,notice=0
+ const actors=new Map(),pointer=new T.Raycaster(),floor=new T.Plane(V(0,1,0),0)
+ const squad=()=>s.ids.map((id,i)=>({id,i,hero:true,name:title(id),hp:s.hp[i],max:full(s,id)}))
+ function save(){
+  if(!s)return
+  if(t&&player&&phase==='walk'){t.pos={x:player.x,z:player.z};s.trail={pos:t.pos,done:[...t.done]}}
+  try{localStorage.setItem(bookKey,JSON.stringify(s));saved=s}
+  catch{api.toast('Device storage is unavailable. Keep this tab open to continue.')}
+ }
+ function shutdown(){
+  if(closed)return
+  save();closed=true;version++;ctrl.abort();observer.disconnect();cancelAnimationFrame(raf)
+  resize?.disconnect()
+  for(const model of actors.values())dispose(model)
+  actors.clear();zone?.dispose();lib?.dispose();trail?.dispose();fx?.dispose();sun?.shadow.dispose()
+  for(const obj of [focusRing,targetRing])if(obj){obj.geometry.dispose();obj.material.dispose()}
+  renderer?.dispose()
+ }
+ function setup(){
+  const pick=Array.from({length:8},(_,i)=>button('member'+i,api.face(i)+'<span>'+title(i)+'</span><i>'+(ids.includes(i)?'✓':'')+'</i>',ids.includes(i)?'chosen':'',i===0)).join('')
+  const old=api.legacy?'<div class="cpOld"><b>Saved card battle · '+chapter(fromTable(api.legacy.state)).name+'</b><small>Bring your party to the start of this encounter. Cards and equipment stay at the table.</small>'+button('import','Continue in 3D','gold')+button('legacy','Resume card table')+'</div>':''
+  root.innerHTML='<section class="cpSetup"><header>'+button('home','‹ Lobby')+'<b>Journey Toward the Light</b></header>'+
+   (saved?button('resume','<strong>'+(saved.finished?'Revisit the City of Light':'Continue · '+chapter(saved).name)+'</strong><small>'+names(saved.ids)+'</small>','cpContinue gold'):'')+old+
+   '<div class="cpPickHeading"><h2>'+(saved?'New campaign':'Choose your company')+'</h2><b>'+ids.length+' / 4</b></div>'+
+   '<p>Sarko leads the journey. Tap a companion to swap them out.</p><div class="cpPick">'+pick+'</div>'+
+   '<div class="cpLevels">'+['Easy','Medium','Hard'].map(x=>button(x,x,x===difficulty?'chosen':'')).join('')+'</div>'+
+   button('begin',ids.length===4?(saved?'Start new campaign':'Begin campaign'):'Choose '+(4-ids.length)+' more','cpStart gold',!unique(ids))+
+   '<small>17 chapters · Four heroes · Saved on this device</small></section>'
+ }
+ function tell(msg,seconds=0){
+  if(hint.textContent!==msg)hint.textContent=msg
+  notice=seconds
+ }
+ function stop(){keys.clear();path=[]}
+ function modal(label,body,buttons){
+  stop();cover.hidden=false
+  cover.innerHTML='<div><h2>'+label+'</h2>'+body+'<footer>'+buttons.map(([a,v],i)=>button(a,v,i===0?'gold':'')).join('')+'</footer></div>'
+ }
+ function hide(){cover.hidden=true;last=performance.now()}
+ function showBook(){
+  stop();hide();api.read(s.step)
+  s.read=s.step;save()
+ }
+ function error(e){
+  if(closed)return
+  console.warn('Company scene',e.message)
+  modal('The company could not load','<p>Check your connection and WebGL support. Your checkpoint is saved.</p>',[['home','Back to lobby']])
+ }
+ async function launch(state){
+  if(saved&&state!==saved&&!confirm('Replace the current four-hero campaign on this device?'))return
+  s=state;phase='loading';save()
+  root.innerHTML='<header>'+button('home','‹ Lobby')+'<strong></strong>'+button('menu','Menu')+'</header>'+
+   '<section class="cpView"><div class="cpEnemies"></div><div class="cpHint" role="status">Gathering four heroes…</div><div class="cpCover" hidden></div></section>'+
+   '<footer class="cpTools"><div class="cpParty"></div><div class="cpActions"></div><small></small></footer>'
+  field=$(root,'.cpView');hint=$(root,'.cpHint');cover=$(root,'.cpCover');top=$(root,'header strong')
+  rosterEl=$(root,'.cpParty');tools=$(root,'.cpTools small');actions=$(root,'.cpActions');strip=$(root,'.cpEnemies')
+  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+  field.prepend(renderer.domElement)
+  scene=new T.Scene();scene.background=new T.Color(0xaedadd)
+  camera=new T.OrthographicCamera(-10,10,8,-8,.1,120)
+  lib=new ModelLibrary();trail=ribbon(scene);fx=effects(scene)
+  sun=new T.DirectionalLight(0xffefd3,2.36)
+  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
+  Object.assign(sun.shadow.camera,{left:-18,right:18,bottom:-18,top:18,far:70})
+  sun.shadow.bias=-.0007;sun.shadow.normalBias=.035
+  scene.add(sun,sun.target,new T.HemisphereLight(0xfffcf5,0xc1cee7,1.82))
+  function ring(color){
+   const o=new T.Mesh(new T.RingGeometry(.73,.82,44),new T.MeshBasicMaterial({color,side:T.DoubleSide}))
+   o.rotation.x=-Math.PI/2;scene.add(o);return o
+  }
+  focusRing=ring(0xffe36e);targetRing=ring(0xff5332)
+  resize=new ResizeObserver(layout);resize.observe(field)
+  on(renderer.domElement,'pointerdown',tap)
+  on(renderer.domElement,'webglcontextlost',()=>error(Error('WebGL lost')))
+  const res=await fetch('rigs/cast.json');if(!res.ok)throw Error('Model manifest unavailable')
+  cast=await res.json()
+  if(closed)return
+  await enter()
+  if(!closed)raf=requestAnimationFrame(tick)
+ }
+ async function actor(key){
+  if(actors.has(key))return actors.get(key)
+  const e=resolve(cast,key)
+  for(const k of ['file','motionFile'])if(e[k])e[k]='rigs/'+e[k]
+  const a=e.name==='Serpent'?serpent(e):e.name==='Gorilla'?gorilla(e):await lib.actor(e)
+  if(closed){dispose(a);return}
+  a.hitPoint=V()
+  if(e.pet)prepareCompanion(a)
+  a.visual.visible=false;actors.set(key,a);scene.add(a.visual)
+  return a
+ }
+ async function models(pack){
+  const keys=[...s.ids.map(id=>'h'+id),...pack.map(id=>'m'+id),...(s.partner==null?[]:['p'+s.partner])]
+  for(const [k,a] of actors)if(!keys.includes(k)){dispose(a);actors.delete(k)}
+  const files=new Set(keys.map(k=>resolve(cast,k).file).filter(Boolean).map(v=>'rigs/'+v))
+  if(lib.files.size>9){
+   const retired=new ModelLibrary()
+   for(const [k,v] of lib.files)if(!files.has(k)){retired.files.set(k,v);lib.files.delete(k)}
+   retired.dispose()
+  }
+  await Promise.all(keys.map(actor))
+ }
+ function place(u,x,z,yaw,k){
+  const a=actors.get((u.pet?'p':u.hero?'h':'m')+u.id)
+  Object.assign(u,{x,z,yaw,home:{x,z},model:a,mode:'idle',flash:0,run:false})
+  a.state=null;a.visual.visible=true;a.visual.rotation.set(0,yaw,0);a.visual.scale.setScalar(k/a.entry.height)
+  pose(a,u,.12,u.hero)
+ }
+ function decorate(battle){
+  if(zone){scene.remove(zone.root);zone.dispose()}
+  zone=city(battle,t);scene.add(zone.root)
+  for(const m of actors.values())m.visual.visible=false
+  trail.update({},0,0,true);targetRing.visible=false
+  if(s.partner!=null){
+   pet={id:s.partner,hp:1,pet:true}
+   place(pet,battle?-4.15:player.x,battle?3.5:player.z+3.6,1.5,1.26)
+  }else pet=null
+  phase=battle?'fight':'walk';layout()
+ }
+ function layout(){
+  const w=field.clientWidth,h=field.clientHeight
+  if(!w||!h)return
+  const aspect=w/h
+  const v=b?Math.max(10.4,12.5/aspect):Math.max(15,13.5/aspect)
+  Object.assign(camera,{left:-aspect*v/2,right:aspect*v/2,top:v/2,bottom:-v/2});camera.updateProjectionMatrix()
+  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,1550/Math.max(w,h)))
+  renderer.setSize(w,h,false)
+ }
+ function routeControls(){
+  const n=nextStep(t),found=t.nodes.some(node=>node.type==='chest'&&t.done.has(node.index))
+  top.textContent=t.name
+  strip.replaceChildren()
+  actions.innerHTML=button('story','Story')+button('treasure',found?'Chest ✓':'Find chest','',found)+button('forward',n.type==='fight'?'Follow trail':n.type==='exit'?(s.step===10?'City gates':'Waystone'):n.name,'gold')
+  tools.textContent=chapter(s).label+' · '+s.difficulty
+  tell(n.type==='fight'?'Approach '+petName(n.foe)+' to battle':n.type==='exit'?'Walk to the waystone':n.name)
+  drawParty()
+ }
+ function drawParty(){
+  rosterEl.innerHTML=party.map((h,i)=>button('lead'+i,api.face(h.id)+'<span>'+h.name+'</span><small>'+(h.hp?h.hp+'/'+h.max+(h.shield?' +'+h.shield:''):'KO')+'</small><i style="width:'+100*h.hp/h.max+'%"></i>',(b?b.lead:s.lead)===i?'chosen':'',!h.hp||!!order)).join('')
+ }
+ function drawFoes(){
+  strip.innerHTML=foes.map((e,i)=>button('target'+i,'<span>'+e.name+'</span><small>'+e.hp+' / '+e.max+'</small><i style="width:'+e.hp/e.max*100+'%"></i>',i===b.focus?'chosen':'',!!order||!e.hp)).join('')
+ }
+ function commands(){
+  drawParty();drawFoes()
+  const lead=b.team[b.lead],c=cue(b)
+  top.textContent='Round '+(b.turn+1)+' · '+lead.name
+  const special=roster[lead.id][1]
+  actions.innerHTML=styles.map((name,i)=>button('attack'+i,name,'style'+i)).join('')+
+   button('attack3',special+(lead.cd?' · '+lead.cd:''),'cpSkill',!!lead.cd)+button('attack4',b.bond===4?'United strike':'Bond '+b.bond+'/4','gold',b.bond<4)
+  tools.textContent='Brace beats Rush · Feint beats Brace · Rush beats Feint'
+  tell(c.e.name+' · '+c.style+' → '+(c.wave?'All heroes':c.target.name))
+ }
+ function walk(){
+  b=null;order=null;stop();hide();player={...t.pos,yaw:Math.PI}
+  decorate(false);party=squad()
+  for(const h of party){
+   const rank=(h.i-s.lead+4)%4
+   place(h,player.x+[0,-1.27,1.27,0][rank],player.z+[0,1.36,1.36,2.62][rank],Math.PI,2)
+  }
+  line=[{x:player.x,z:player.z}]
+  const n=t.nodes.find(n=>n.type==='fight'&&!t.done.has(n.index))
+  foes=n?chapter(s).pack.map((id,i)=>{
+   const m={id,i,hp:1}
+   place(m,n.x+[0,-1.94,1.94][i],n.z+(i?-1.15:.42),0,i?1.52:2.1);return m
+  }):[]
+  routeControls();save()
+ }
+ async function enter(){
+  phase='loading';stop();hide();order=null;b=null
+  const serial=++version
+  t=trailFor(s);top.textContent=t.name;tell('Gathering the company…')
+  strip.replaceChildren();actions.replaceChildren();rosterEl.replaceChildren();tools.textContent=''
+  if(roads[s.step]&&s.choices[s.step]==null){
+   modal('Choose a road','<p>Your choice changes the encounter and grants a party bonus.</p>',roads[s.step].map(([name,desc],i)=>['road'+i,name+' · '+desc]))
+   return
+  }
+  await models(chapter(s).pack)
+  if(closed||version!==serial)return
+  walk()
+  if(s.read!==s.step)showBook()
+ }
+ function startBattle(){
+  hide();stop();order=null
+  b=fightFor(s);decorate(true);party=b.team;foes=b.enemies
+  const posts=[[-2,-1.45],[-2,1.65],[-4,-2.7],[-4,.48]]
+  for(const h of party)place(h,...posts[h.i],1.53,2.12)
+  const spots=foes.length===1?[[2.6,.1]]:foes.length===2?[[2.41,1.48],[3.38,-1.78]]:[[1.96,.28],[3.91,-2.78],[4.03,2.88]]
+  for(const e of foes)place(e,...spots[e.i],-1.57,foes.length===1?3.36:e.i?1.84:2.19)
+  commands()
+ }
+ function finishBattle(won){
+  phase='result';order=null
+  if(!won){
+   modal('Regroup','<p>The company can retry from the last checkpoint.</p>',[['retry','Try again'],['home','Save & leave']]);return
+  }
+  const joined=recordWin(s,b)
+  const n=t.nodes.find(n=>n.type==='fight')
+  finishNode(t,n);s.trail={done:[...t.done],pos:{x:n.x,z:n.z}};t.pos=s.trail.pos
+  save()
+  modal(s.step===9?'The Dragon King falls':'Victory','<p>'+foes.map(e=>e.name).join(' · ')+'</p>'+
+   (joined!=null?'<p>'+lightNames[joined]+' joined as a Pet of the Light.</p>':'')+
+   '<p>The company rests and recovers health.</p>',[['continue','Continue together'],['home','Save & leave']])
+ }
+ function nextArea(){
+  stop();advanceBook(s);phase='loading';save()
+  if(s.finished){
+   phase='result'
+   modal('First Light restored','<p>17 chapters complete</p><p>'+names(s.ids)+'</p><p>Their journey toward the City was over. But their purpose had only just begun.</p>',[['home','Lobby'],['ending','Read the ending']])
+  }else enter().catch(error)
+ }
+ function visit(n){
+  stop()
+  if(n.locked){tell('Defeat the enemies on this trail first.');return}
+  if(n.type==='fight'){save();startBattle();return}
+  if(n.type==='exit'){
+   save()
+   modal(s.step===10?'Heavenly City':t.name+' · Waystone','<p>'+chapter(s).label+'</p>',[['next',s.step===10?'Complete campaign':'Next chapter'],['stay','Stay here']])
+   return
+  }
+  finishNode(t,n)
+  if(n.type==='chest'){
+   s.chests++;s.hp=s.hp.map(h=>h+5);play('heal')
+  }
+  save();walk();tell(n.type==='chest'?'Dove chest · +5 max HP for every hero':n.name,2.3)
+ }
+ function guide(goal){
+  if(!goal||phase!=='walk')return
+  path=hike(t,player,goal)
+  tell(goal.name?'Walking to '+goal.name:'Follow the path')
+ }
+ function march(dt){
+  const dx=+(keys.has('d')||keys.has('arrowright'))-+(keys.has('a')||keys.has('arrowleft'))
+  const dz=+(keys.has('s')||keys.has('arrowdown'))-+(keys.has('w')||keys.has('arrowup'))
+  if(dx||dz)path=[]
+  const goal=path[0]||(dx||dz?{x:player.x+dx,z:player.z+dz}:null)
+  player.run=false
+  if(goal){
+   const d=length(goal,player),step=Math.min(d,dt*(keys.has('shift')?7.4:4.65))
+   if(d>.005){
+    const x=player.x+step*(goal.x-player.x)/d,z=player.z+step*(goal.z-player.z)/d
+    player.yaw=direction(player,goal)
+    if(walkable(t,{x,z})){player.x=x;player.z=z;player.run=true}
+    else if(walkable(t,{x,z:player.z})){player.x=x;player.run=true}
+    else if(walkable(t,{x:player.x,z})){player.z=z;player.run=true}
+    else path=[]
+   }
+   if(path.length&&length(goal,player)<.09)path.shift()
+   if(length(line[0],player)>.1){line.unshift({x:player.x,z:player.z});line.length=Math.min(60,line.length)}
+   const n=trigger(t,player)
+   if(n){visit(n);return}
+  }
+  const leader=party[s.lead]
+  Object.assign(leader,{x:player.x,z:player.z,yaw:player.yaw,run:player.run})
+  for(const h of [...party,...(pet?[pet]:[])]){
+   if(h===leader)continue
+   const r=h.pet?4:(h.i-s.lead+4)%4,back=[0,1.43,1.43,2.94,4.36][r],side=[0,-1.15,1.15,0,0][r]
+   let index=0,gap=0
+   while(index+1<line.length&&gap<back){gap+=length(line[index],line[index+1]);index++}
+   const point=line[index],yaw=index?direction(point,line[index-1]):Math.PI
+   const dest={x:point.x-side*Math.cos(yaw),z:point.z+side*Math.sin(yaw)+Math.max(0,back-gap)}
+   const d=length(dest,h),q=Math.min(1,dt*6.25/Math.max(.01,d))
+   h.run=d>.08;h.yaw=h.run?direction(h,dest):player.yaw
+   h.x+=(dest.x-h.x)*q;h.z+=(dest.z-h.z)*q
+  }
+  if(notice>0&&(notice-=dt)<=0)tell('Follow the trail to '+nextStep(t).name)
+ }
+ function issue(cmd){
+  if(phase!=='fight'||order||!cover.hidden)return
+  const q=plan(b,cmd)
+  if(!q)return
+  order={...q,active:[],delay:0}
+  drawParty();drawFoes()
+  for(const el of actions.querySelectorAll('button'))el.disabled=true
+  tell(q.label+(q.petHelp?' · '+lightNames[b.pet]:''))
+ }
+ function float(u,label,color){
+  const screen=V(u.x,2,u.z).project(camera)
+  const span=document.createElement('b')
+  span.className='cpNumber';span.textContent=label
+  span.style.cssText='left:'+clamp(screen.x*50+50,9,91)+'%;top:'+clamp(50-screen.y*50,24,87)+'%;color:'+color
+  field.append(span);setTimeout(()=>span.remove(),850)
+ }
+ function hit(type,a,amount){
+  a.flash=.24
+  const heal=type==='heal',color=heal?0x86ffce:a.hero?0xff7134:0xffc256
+  float(a,amount?(heal?'+':'−')+amount:'Guard',heal?'#99ffcc':a.hero?'#ffb69a':'#ffe291')
+  fx.fire(a.x,a.z,color)
+  play(heal?'heal':a.hero?'quake':'blade')
+ }
+ function fight(dt){
+  for(const h of [...party,...foes])h.flash=Math.max(0,h.flash-dt)
+  if(!order)return
+  order.delay-=dt
+  while(order.delay<=0&&order.events.length){
+   const ev=order.events[0],isEnemy=ev.source&&!ev.source.hero
+   if(isEnemy&&order.active.some(q=>q.u.hero||q.u.pet))break
+   order.events.shift()
+   if(!aim(b,ev))continue
+   const u=ev.source||pet,target=ev.target
+   const ranged=ev.kind==='heal'||u.hero&&u.id>=6
+   const duration=order.united ? .88 : .78
+   const action={key:ev.key,age:0,duration}
+   if(u.hero)u.action=action
+   else {u.mode='strike';u.attack={name:ev.key}}
+   u.yaw=direction(u,target)
+   const q={ev,u,target,ranged,action,age:0,duration}
+   order.active.push(q)
+   order.delay=order.united ? .23 : .53
+   tell((u.pet?lightNames[u.id]:u.name)+' · '+(u.hero?(ev.key.startsWith('attack-')?order.label:roster[u.id][1]):ev.key))
+  }
+  for(const q of order.active){
+   const {u,target,ranged,ev,action,duration}=q
+   q.age+=dt;action.age=q.age
+   const v=clamp(q.age/duration,0,1),arc=Math.sin(v*Math.PI)
+   if(!ranged){
+    const travel=arc*arc*Math.max(0,1-(u.hero?1.8:2.1)/Math.max(.1,length(u.home,target.home)))
+    u.x=u.home.x+(target.home.x-u.home.x)*travel
+    u.z=u.home.z+(target.home.z-u.home.z)*travel
+   }
+   if(!q.fired&&ranged&&v>=.27&&ev.kind!=='heal'){
+    q.fired=true;fx.fire(target.x,target.z,roster[u.id][3],{x:u.x,z:u.z});play('bow')
+   }
+   if(!q.landed&&v>=.51){
+    q.landed=true
+    if(aim(b,ev)){contact(b,ev,hit);drawParty();drawFoes()}
+   }
+   if(v===1){
+    Object.assign(u,u.home,{mode:'idle',action:null,yaw:u.hero||u.pet?1.54:-1.54})
+   }
+  }
+  order.active=order.active.filter(q=>q.age<q.duration)
+  if(!order.active.length&&!order.events.length){
+   order=null
+   const state=settle(b)
+   if(state!=='next'){finishBattle(state==='won');return}
+   commands()
+  }
+ }
+ function frame(dt){
+  const at=b?V(0,1.04,0):V(player.x,0,player.z-1.65)
+  camera.position.set(at.x,b?15:21,at.z+20);camera.lookAt(at);camera.updateMatrixWorld()
+  sun.target.position.copy(at);sun.target.updateMatrixWorld();sun.position.set(at.x-12,24,at.z+9)
+  if(!still.matches)zone.animate(time)
+  for(const h of [...party,...foes,...(pet?[pet]:[])]){
+   pose(h.model,h,dt,h.hero)
+   if(h.pet)h.model.follow(time*1000,-1,0,still.matches)
+  }
+  const lead=party[b?b.lead:s.lead]
+  focusRing.visible=!!lead&&!!lead.hp;targetRing.visible=!!b&&!!foes[b.focus]?.hp
+  if(lead)focusRing.position.set(lead.x,.13,lead.z)
+  if(targetRing.visible){const e=foes[b.focus];targetRing.position.set(e.x,.136,e.z);targetRing.scale.setScalar(1.32)}
+  const q=order?.active.find(q=>q.u.hero&&!q.ranged)
+  if(q&&!still.matches)trail.update(q.u.model,roster[q.u.id][3],Math.sin(Math.PI*q.age/q.duration)*.79,q.age<=dt)
+  else trail.update({},0,0,true)
+  fx.tick(dt,lead||party[0],null,b?null:path.at(-1))
+  renderer.render(scene,camera)
+ }
+ function tick(now){
+  if(closed)return
+  raf=requestAnimationFrame(tick)
+  const delta=Math.min(b ? .22 : path.length ? .52 : .18,Math.max(0,(now-last)/1000));last=now
+  if(phase==='loading'||document.hidden||document.querySelector('dialog[open]')||!zone)return
+  if(!cover.hidden)return
+  time+=delta
+  for(let left=delta;left>1e-6;left-=.035){
+   const dt=Math.min(.035,left)
+   if(phase==='walk')march(dt)
+   else if(phase==='fight')fight(dt)
+   if(phase==='loading'||!cover.hidden)return
+  }
+  frame(delta)
+ }
+ function tap(e){
+  if(!cover.hidden||phase==='loading'||order)return
+  const rect=renderer.domElement.getBoundingClientRect()
+  pointer.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera)
+  const point=pointer.ray.intersectPlane(floor,V())
+  if(!point)return
+  if(b){
+   const h=[...foes,...party].filter(live).map(h=>[h,V(h.x,1,h.z).project(camera)]).map(([h,v])=>[h,Math.hypot((v.x+1)*rect.width/2+rect.left-e.clientX,(1-v.y)*rect.height/2+rect.top-e.clientY)]).sort((a,b)=>a[1]-b[1])[0]
+   if(h&&h[1]<Math.max(28,rect.width/(camera.right*2)*1.35))act((h[0].hero?'lead':'target')+h[0].i)
+  }else{
+   const goal=t.nodes.find(n=>length(n,point)<2.05&&n.type!=='start'&&!t.done.has(n.index))
+   guide(goal||point)
+  }
+ }
+ function menu(){
+  if(!cover.hidden||phase==='loading'||phase==='result')return
+  save()
+  const petOptions=!b&&s.pets.length?'<label>Travelling companion<select aria-label="Travelling companion"><option value="">None</option>'+s.pets.map(id=>'<option value="'+id+'" '+(id===s.partner?'selected':'')+'>'+lightNames[id]+' · '+styles[id%3]+'</option>').join('')+'</select></label>':''
+  modal(t.name,'<p>'+chapter(s).label+' · '+s.difficulty+'</p><p>'+(b?'Choose a hero and target. Your other heroes attack with you. Fill four bond points for a united strike.':'Tap a path or use the arrow keys. Follow trail walks to the next objective. Your progress saves on this device.')+'</p>'+petOptions,
+   [['stay','Resume'],...(!b?[['story','Story']]:[]),['home','Save & leave']])
+ }
+ function act(key){
+  if(key==='home'){shutdown();api.exit();return}
+  if(phase==='setup'){
+   if(['Easy','Medium','Hard'].includes(key)){difficulty=key;setup()}
+   if(key.startsWith('member')){
+    const id=+key.slice(6)
+    if(id===0)return
+    if(ids.includes(id))ids=ids.filter(i=>i!==id)
+    else if(ids.length<4)ids.push(id)
+    else {api.toast('Tap a selected hero first to make room.');return}
+    setup()
+   }
+   if(key==='begin'&&unique(ids))launch(newBook(ids,difficulty)).catch(error)
+   if(key==='resume'&&saved)launch(saved).catch(error)
+   if(key==='import')launch(fromTable(api.legacy.state)).catch(error)
+   if(key==='legacy'){shutdown();api.resumeTable()}
+   return
+  }
+  if(key.startsWith('road')){
+   s.choices[s.step]=+key.slice(4);save();enter().catch(error);return
+  }
+  if(key==='next'){nextArea();return}
+  if(key==='continue'){enter().catch(error);return}
+  if(key==='retry'){startBattle();return}
+  if(key==='story'&&phase==='walk'){showBook();return}
+  if(key==='ending'){api.read(10);return}
+  if(key==='menu'){menu();return}
+  if(key==='stay'){hide();return}
+  if(!cover.hidden||order||phase==='loading'||phase==='result')return
+  if(key.startsWith('lead')){
+   const i=+key.slice(4)
+   if(!party[i].hp)return
+   if(b){b.lead=i;commands()}
+   else {s.lead=i;save();drawParty()}
+  }
+  if(b){
+   if(key.startsWith('target')){b.focus=+key.slice(6);commands()}
+   if(key.startsWith('attack'))issue(+key.slice(6))
+  }else if(key==='forward')guide(nextStep(t))
+  else if(key==='treasure')guide(t.nodes.find(n=>n.type==='chest'))
+ }
+ on(root,'click',e=>{const item=e.target.closest('[data-party]');if(item&&!item.disabled)act(item.dataset.party)})
+ on(root,'change',e=>{
+  if(!e.target.matches('select')||b)return
+  s.partner=e.target.value===''?null:Number(e.target.value);save();enter().catch(error)
+ })
+ on(window,'keydown',e=>{
+  if(!s||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT')return
+  const k=e.key.toLowerCase()
+  if(k==='escape'&&cover.hidden){menu();return}
+  if(!cover.hidden)return
+  if(phase==='walk'&&['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','shift'].includes(k)){
+   e.preventDefault();keys.add(k)
+  }
+  if(phase==='fight'&&!e.repeat&&/^[1-5]$/.test(k))issue(Number(k)-1)
+ })
+ on(window,'keyup',e=>keys.delete(e.key.toLowerCase()))
+ on(window,'blur',()=>{keys.clear();save()});on(window,'pagehide',save)
+ on(document,'visibilitychange',()=>{keys.clear();last=performance.now();if(document.hidden)save()})
+ setup()
+}

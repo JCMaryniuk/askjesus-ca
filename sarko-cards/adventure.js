@@ -705,3 +705,5 @@ export async function explore(host,back,use){
   layout();raf=requestAnimationFrame(tick);await start(null)
  }catch(err){console.warn('First Light scene',err.message);if(!closed)problem()}
 }
+
+export {pose,dispose,effects}

@@ -29,8 +29,8 @@ export function unlock(id,hero,data){
 }
 export const slot=(id,hero)=>id>=offset?hero+'-'+id:String(id)
 export const length=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-export function makeTrip(id,hero,save={}){
- const [name,theme,enemies,description]=areas[id],vault=id>=offset,key=slot(id,hero)
+export function makeTrip(id,hero,save={},custom=null){
+ const [name,theme,enemies,description]=custom||areas[id],vault=!custom&&id>=offset,key=slot(id,hero)
  const nodes=[],edges=[],width=vault?1.72:2.08
  function node(x,z,type,foe,prev){
   const n={x,z,type,foe,index:nodes.length,r:type==='fight'?3.35:type==='chest'?2.03:2.75}
