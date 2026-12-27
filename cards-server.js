@@ -81,7 +81,7 @@ const cues=['blade','heal','stars','fire','roar','ward','quake','bow']
 for(const file of ['campaign.js','watch.js','finale.js',...new Set(ending.map(s=>'ending-'+s.frame+'.webp')),'specialties.js','camp.js','canon.js','wildArt.webp','craftArt.webp','feastArt.webp','closeArt.webp','unmarked.webp','morning.webp','armour.webp','sarko-origin.webp','chapter1.webp','chapter2.webp','chapter3.webp',...Array.from({length:7},(_,i)=>'hero'+(i+1)+'.webp'),'effects.js','fruit.js','life.js','life-view.js','story.js','trailers.js','lesson.js','training.webp','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('.js')?'no-cache':'public, max-age=86400'}}))
 }
-const artwork=['arms','Guild','Hall','Rescue','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden','light-guardians','light-wilds','light-garden','faces','court','treasures','homecoming']
+const artwork=['arms','Guild','Hall','Rescue','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden','light-guardians','light-wilds','light-garden','faces','painted-heroes','court','treasures','homecoming']
 for(const name of artwork){
  const file='firstlight-'+name+'.webp'
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':'public, max-age=86400'}}))
