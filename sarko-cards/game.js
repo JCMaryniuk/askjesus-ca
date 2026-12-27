@@ -798,9 +798,9 @@ export function petLessons(mode){return ['Survival','Campaign','Learn'].includes
 ['Keep one pet',15,13,'Top boss damage earns one roll after victory. Bosses start at 5+. Taming lowers this to 4+ at level 1 and 3+ at level 4. Catch a second pet and release one. Pets act before you, then rest two owner turns after a special.']]:[]}
 export function lessons(mode){
 if(mode==='Auto Chess')return [
-['Build a team',0,4,'Recruit with gold. Buy another copy to rank up, up to three stars. Your chosen hero leads and keeps your selected skill.'],
+['Build a team',0,4,'Recruit with gold. Collect three copies for two stars, then nine for three stars. Everyone draws from a shared pool. Selling returns your copies. Your chosen hero leads and keeps your selected skill.'],
 ['Form up',2,1,'Tap a hero, then a space to move or swap. Front units gain shields. Choose Bulwark for +3 front shields, Focus for +1 middle energy, or Volley for +1 back attack. Raise your level to deploy up to ten. Reserves wait on the bench.'],
-['Find partners',4,5,'A living partner adds one to strikes and boosts skills. Units cast at four energy. Match classes at 2, 4, 6 and 9. Equip class stones to fill gaps.'],
+['Find partners',4,5,'A living partner adds one to strikes and boosts skills. Units attack, block or dodge automatically and use skills at four energy. The dominant affinity sets the terrain bonus for both sides. Match classes at 2, 4, 6 and 9. Equip class stones to fill gaps.'],
 ['First Light forge',3,2,'Merge two components in your bag or equip both on one ally. Fossils make class stones. Each ally holds three items. Remove a stone to change its class for two gold.'],
 ['Life skills',4,7,'Earn one gold per completed activity. Only online matches with multiple active players have a deployment timer. Wisdom is a fruit puzzle.'],
 ['Guild treasury',3,6,'Each round pays five gold plus one per ten saved, up to five extra. Rival win and loss streaks pay more. Equip gear from your pack.'],

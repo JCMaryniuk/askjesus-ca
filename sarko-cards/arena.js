@@ -1,4 +1,4 @@
-import {power,skills} from './game.js'
+import {power,skills,heroes} from './game.js'
 import {roster,counts,linked,traits as unitTraits,gearStats} from './roster.js'
 const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))
 export function squad(h,side){
@@ -23,12 +23,52 @@ function raid(id,round){
 let max=[0,160,420,385,505][round/3]
 return [{...roster[id+8],x:2,y:1,rank:3,side:1,has:()=>0,max,hp:max,atk:7+round/3,shield:5,range:3,mana:0,strikes:0,casts:0,raid:true,kit:Array(10).fill(0)}]
 }
+// Both formations influence the terrain. A unit votes once per affinity.
+const climates=[
+ ['Morning light',1,'+2 shield',[0,1,14,17,18,21,28,31]],
+ ['Briar rain',3,'+3 HP',[3,8,10,15,25,26]],
+ ['Canyon heat',9,'+1 attack',[4,7,12,19,20,23,27]],
+ ['Starfall',7,'+1 energy',[2,5,6,11,13,16,22,29]],
+ ['Stone court',2,'+4 shield',[9,24,30]]
+]
+export function forecast(h,rival,boss){
+ const units=[...h.board.slice(0,18),...(rival?rival.board.slice(0,18):boss!=null?[{id:boss+8}]:[])].filter(Boolean)
+ const scores=climates.map(([, , ,group])=>units.filter(u=>unitTraits(u).some(t=>group.includes(t))).length)
+ const best=Math.max(...scores)
+ if(best<2||scores.filter(n=>n===best).length!==1)return {name:'Clear skies',art:0,bonus:'No terrain bonus',group:[]}
+ const index=scores.indexOf(best),[name,art,bonus,group]=climates[index]
+ return {name,art,bonus,group,index}
+}
+function terrain(u,sky){
+ if(!unitTraits(u).some(t=>sky.group.includes(t)))return
+ if(sky.index===0)u.shield+=2
+ if(sky.index===1){u.max+=3;u.hp+=3}
+ if(sky.index===2)u.atk++
+ if(sky.index===3)u.mana=Math.min(4,u.mana+1)
+ if(sky.index===4)u.shield+=4
+}
+// The actor keeps its attack or skill. A threatened defender can react once
+// every three beats. The roll is stable during replays and on mirrored boards.
+function react(v,u,step,round,n,pierce){
+ if(v.raid||v.root||step<(v.recover||0)||v.hp>v.max*.65&&u.mana!==0&&n<=v.shield+2)return
+ v.recover=step+3
+ const need=v.hero?heroes[v.id][4]:v.reach>1?4:5
+ if(!pierce&&(v.def>=3||v.shield>=n)){
+  v.reaction='Block'
+  return Math.max(0,n-1-v.def)
+ }
+ const roll=1+((step*5+round*3+v.id*7+u.id*11+v.x+v.y+v.strikes*2+u.casts)%6)
+ v.reaction=roll>=need?'Dodge':'Dodge missed'
+ return roll>=need?0:n
+}
 export function fight(h,rival,boss,round){
 let units=[...squad(h,0),...(rival?squad(rival,1):raid(boss,round))],frames=[]
+const sky=forecast(h,rival,boss)
+for(const unit of units)terrain(unit,sky)
 let pieces=units.map(({id,max,side,rank,raid})=>({id,max,side,rank,raid}))
 let living=s=>units.filter(x=>x.hp>0&&x.side===s)
 let shots=[]
-let frame=label=>frames.push({label,shots,state:units.map(x=>[x.x,x.y,x.hp,x.shield,x.mana,x.flash||'',x.cast||''])})
+let frame=label=>frames.push({label,shots,state:units.map(x=>[x.x,x.y,x.hp,x.shield,x.mana,x.flash||'',x.cast||'',x.reaction||'',x.action||''])})
 function move(u,v){
 if(u.root){u.root=false;return}
 for(let n=u.has(11)||u.kit[7]?2:1;n>0&&dist(u,v)>u.range;n--){
@@ -52,10 +92,10 @@ function heal(v,n){
 let gain=Math.min(n,v.max-v.hp)
 if(gain&&v.hp){v.hp+=gain;v.flash+='+'+gain+' '}
 }
-frame('Formations ready')
+frame(sky.name+' · '+sky.bonus)
 for(let step=0;step<24&&living(0).length&&living(1).length;step++){
 let log=[];shots=[]
-for(let u of units){u.cast=u.flash='';if(u.burn&&u.hp){damage(u,u.burn);u.burn=0}}
+for(let u of units){u.action=u.reaction=u.cast=u.flash='';if(u.burn&&u.hp){damage(u,u.burn);u.burn=0}}
 let teams=[living(0),living(1)]
 for(let i=0;i<Math.max(...teams.map(t=>t.length));i++)for(let side of [(step+round)%2,1-(step+round)%2]){
 let u=teams[side][i],foes=living(1-side)
@@ -64,7 +104,8 @@ let allies=living(side),friend=allies.sort((a,b)=>(b.max-b.hp)-(a.max-a.hp))[0],
 let has=u.has,t=u.type,cast=u.mana>=4
 let near=foes.sort((a,b)=>dist(u,a)-dist(u,b)||a.hp-b.hp),v=near[0]
 if(dist(u,v)>u.range){move(u,v);continue}
-let hit=u.atk+(bond?1:0),name='Strike',pierce=false,r=u.rank-1
+let hit=u.atk+(bond?1:0),name='Attack',pierce=false,r=u.rank-1
+u.action=cast?'Skill':'Attack'
 if(cast){
 u.mana=0;u.casts++
 if(has(2)||t==='hunt')v=foes.reduce((a,b)=>a.hp<b.hp?a:b)
@@ -105,17 +146,19 @@ if(v.mark){hit+=2;v.mark=false}
 if(has(29)&&u.strikes===1)v.mark=true
 heal(u,has(25));hit=Math.max(1,hit-(v.blocked?0:v.has(30)))
 v.blocked=!v.blocked
-if(v.has(22)&&!v.evaded){v.evaded=true;v.flash+='Dodge ';continue}
+if(v.has(22)&&!v.evaded){v.evaded=true;v.reaction='Dodge';v.flash+='Dodge ';shots.push([units.indexOf(u),units.indexOf(v),false]);log.push(v.name+' · Dodge');continue}
 }
 if(hit){
 v.shield=Math.max(0,v.shield-2*has(20))
 hit=Math.max(1,hit+(v.hp*2<v.max?3*has(19):0)-(u.slow||0));u.slow=0
 shots.push([units.indexOf(u),units.indexOf(v),cast])
-let loss=damage(v,hit,pierce);v.mana=Math.min(4,v.mana+1)
+const defended=react(v,u,step,round,hit,pierce)
+const loss=damage(v,defended??hit,pierce)
+if(defended!==0)v.mana=Math.min(4,v.mana+1)
 if(!v.hp&&has(27))u.atk+=2
 if(v.hp*2<v.max&&v.has(3)&&!v.saved){heal(v,3);v.saved=true}
-damage(u,(v.has(15)&&!cast&&v.blocked?1:0)+v.kit[6])
-let line=u.name+' · '+name+' → '+v.name+' −'+loss+' HP'
+if(defended!==0)damage(u,(v.has(15)&&!cast&&v.blocked?1:0)+v.kit[6])
+let line=u.name+' · '+(cast?'Skill · ':'')+name+' → '+v.name+(defended!=null?' · '+v.reaction:'')+' −'+loss+' HP'
 if(cast)log.unshift(line);else log.push(line)
  }else {
  shots.push([units.indexOf(u),units.indexOf(friend),cast,true])
@@ -126,5 +169,5 @@ frame(log.slice(0,2).join('   /   ')||'Closing the distance')
 }
 let score=side=>living(side).reduce((sum,x)=>sum+x.hp,0)
 let diff=score(0)-score(1)
-return {pieces,frames,round,rival:rival?.slot,boss,points:diff>0?3:diff===0?1:0}
+return {sky,pieces,frames,round,rival:rival?.slot,boss,points:diff>0?3:diff===0?1:0}
 }

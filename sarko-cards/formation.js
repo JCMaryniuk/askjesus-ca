@@ -1,7 +1,7 @@
 import {itemMotion,cycle,perform,prepareMotion} from './effects.js'
-import {squad} from './arena.js'
+import {squad,forecast} from './arena.js'
 import {heroes,bosses} from './game.js'
-import {siege,order,tick,training,opponent} from './chess.js'
+import {siege,order,tick,training,opponent,stock,copies,threshold,resale} from './chess.js'
 import {traits,merge,equipPlan,roster,rates,classes,equipment,field,counts,linked,rarity,describe} from './roster.js'
 export function resetBoard(){
  clearTimeout(clock);clearInterval(timer)
@@ -29,7 +29,7 @@ export function drawBoard(g,seat,ui){
 const {land,view,who,tag,btn,pic,beast,quizView,box,line}=ui
 const h=g.party[seat],r=h.replay
 const art=(id,rank=1)=>id<8?pic(id,'',rank):beast(id-8,rank)
-const arenaMap=(round,boss)=>land(boss??[4,2,3,9,5,10][round%6])
+const arenaMap=sky=>'url("realm-'+(sky?.art??0)+'.png")'
 const key=ui.pass||ui.shared?g.seed+'-'+seat:g.seed
 if(gameId!==key){chosen=study=-1;scouting=false;seen=h.viewedRound||0;showing=null;gameId=key;clearTimeout(clock)}
 if(g.remaining!=null){g.serverClock=true;g.deadline=Date.now()+g.remaining;delete g.remaining}
@@ -50,16 +50,18 @@ const ladder='<div class="ac-ranks">'+rank.map(x=>'<span class="'+(x===h?'mine':
 
 function paint(n){
 let f=r.frames[n],other=r.boss!=null?bosses[r.boss]:who(r.rival)
-if(!n)view.innerHTML='<section class="ac replay">'+line(tag('Round '+r.round+' · '+other),btn('closeFight','Skip ▸'))+'<div class="ac-field">'+r.pieces.map(p=>'<div class="pawn team'+p.side+(p.raid?' giant':'')+'">'+art(p.id,p.rank)+'<b></b><meter max="'+p.max+'"></meter><i></i><em></em></div>').join('')+'</div><div class="ac-action"></div></section>'
+if(!n)view.innerHTML='<section class="ac replay">'+line(tag('Round '+r.round+' · '+other+(r.sky?' · '+r.sky.name:'')),btn('closeFight','Skip ▸'))+'<div class="ac-field">'+r.pieces.map(p=>'<div class="pawn team'+p.side+(p.raid?' giant':'')+'">'+art(p.id,p.rank)+'<b></b><meter max="'+p.max+'"></meter><i></i><em></em></div>').join('')+'</div><div class="ac-action"></div></section>'
 if(!n)for(const p of r.pieces)if(p.id<8)prepareMotion(p.id)
-if(!n)view.querySelector('.ac-field').style.setProperty('--scene',arenaMap(r.round,r.boss))
+if(!n)view.querySelector('.ac-field').style.setProperty('--scene',arenaMap(r.sky))
 view.querySelectorAll('.pawn').forEach((el,i)=>{
-let [x,y,hp,shield,mana,flash,cast]=f.state[i]
+let [x,y,hp,shield,mana,flash,cast,reaction,move]=f.state[i]
 el.style.left=x*100/6+'%';el.style.top=y*100/6+'%';el.style.opacity=hp?1:0
 el.querySelector('meter').value=hp
 el.querySelector('b').textContent='♥ '+hp+(shield?' ⛨'+shield:'')
 el.querySelector(':scope > i').style.width=Math.min(100,mana*25)+'%'
-el.querySelector('em').textContent=cast||flash
+el.querySelector('em').textContent=reaction||cast||flash
+el.classList.toggle('defends',reaction==='Block')
+el.classList.toggle('evades',reaction==='Dodge')
 el.classList.toggle('casting',!!cast)
 const prev=r.frames[n-1]?.state[i],id=r.pieces[i].id
 if(prev&&hp&&(prev[0]!==x||prev[1]!==y)&&id<8)cycle(el.querySelector('.sprite'),id,'walk',x<prev[0]?-1:1)
@@ -97,6 +99,10 @@ for(const unit of group)if(unit.id<8)prepareMotion(unit.id)
 
 let next=boss==null?'Rival · '+who(opponent(g,seat)):'Boss · '+bosses[boss]
 let rival=g.party[opponent(g,seat)]
+const sky=forecast(h,boss==null?rival:null,boss)
+const fits=x=>traits(x).some(t=>sky.group.includes(t))
+const weather='<details class="sky"><summary>'+sky.name+' · '+sky.bonus+' · '+group.filter(fits).length+' allies</summary><p>Both teams shape the field. The most common affinity wins with at least two units. Ties give clear skies. The forecast changes as squads deploy.</p>'+(sky.group.length?'<p>'+sky.group.map(t=>classes[t][0]).join(' · ')+'</p>':'')+'<p>Boosted allies · '+(group.filter(fits).map(u=>roster[u.id].name).join(', ')||'None')+'</p></details>'
+const gift=h.blessing?'<div class="acGift">✦ Free copies · '+h.blessing+' · Select a unit</div>':''
 const tactics=['Bulwark','Focus','Volley']
 const boosts=['Front +3 shield','Middle +1 energy','Back +1 attack']
 const formation='<div role="group" aria-label="Formation" style="display:flex;gap:4px;margin:4px 0">'+tactics.map((name,i)=>
@@ -119,15 +125,16 @@ if(!v)return '<div class="sold">✓ Joined</div>'
 let own=h.board.find(x=>x?.id===v.id),p=roster[v.id]
 const matches=p.traits.filter(t=>[1,3,5,8].includes(totals[t])).map(t=>classes[t][0])
 const full=group.length>=h.level
-const hint=own?'★ '+Math.min(3,own.rank+1):matches.length?'✦ '+matches[0]:p.reach>1?'Back':'Front'
-const label=own?'Rank up':full?'Bench':'Hire'
-const preview=(v.id<8?ui.face(v.id):art(v.id,Math.min(3,(own?.rank||0)+1)))+'<b>'+p.name+'</b><small>'+hint+'</small>'
-return '<div class="offer t'+p.tier+(own||matches.length?' match':'')+'">'+btn('study:'+v.id,preview,study===v.id?'picked':'')+btn('buy:'+i,label+' · '+v.cost,'',h.gold<v.cost||own?.rank===3||!own&&full&&h.board.slice(18).every(Boolean)||h.ready)+'</div>'
+const available=stock(g,v.id),upgrade=own&&own.rank<3&&copies(own)+1===threshold(own)
+const hint=own?own.rank===3?'★★★':copies(own)+'/'+threshold(own)+' · '+(upgrade?'Evolve':'Merge'):matches.length?'✦ '+matches[0]:p.reach>1?'Back':'Front'
+const label=upgrade?'Evolve':own?'Merge':full?'Bench':'Hire'
+const preview=(v.id<8?ui.face(v.id):art(v.id,(own?.rank||1)+Number(!!upgrade)))+'<b>'+p.name+'</b><small>'+hint+'</small>'
+return '<div class="offer t'+p.tier+(own||matches.length?' match':'')+'">'+btn('study:'+v.id,preview,study===v.id?'picked':'')+btn('buy:'+i,!available?'Sold out':label+' · '+v.cost,upgrade?'gold':'',!available||h.gold<v.cost||own?.rank===3||!own&&full&&h.board.slice(18).every(Boolean)||h.ready)+'</div>'
 }).join('')
 let focus=u|| (study>=0?{id:study,rank:1}:null)
 function profile(x){
 let p=roster[x.id],stats=u&&squad(h,0).find(v=>v.id===x.id)
-return '<div class="evolve">'+[1,2,3].map(k=>art(p.id,k)).join('')+'</div><strong>'+p.name+' · '+(p.hero?'Hero':p.boss?'Boss':'Monster')+' · ✦ '+heroes[p.partner][0]+'</strong><p>'+traits(x).map(t=>classes[t][0]).join(' / ')+' · ♥ '+(stats?.max??p.hp+6*(x.rank-1))+' · Strike '+(stats?.atk??p.atk+x.rank-1)+' · Range '+(stats?.range??p.reach)+(stats?' · Shield '+stats.shield+' · Energy '+stats.mana+'/4':'')+'</p><small>'+describe(x)+'</small>'
+return '<div class="evolve">'+[1,2,3].map(k=>art(p.id,k)).join('')+'</div><strong>'+p.name+' · '+(p.hero?'Hero':p.boss?'Boss':'Monster')+' · ✦ '+heroes[p.partner][0]+'</strong><div class="copyBar">'+(u?'★'.repeat(u.rank)+' · '+copies(u)+'/'+(u.rank===3?9:threshold(u))+' copies · ':'')+stock(g,x.id)+' left in pool'+(fits(x)?' · '+sky.bonus:'')+'</div><p>'+traits(x).map(t=>classes[t][0]).join(' / ')+' · ♥ '+(stats?.max??p.hp+6*(x.rank-1))+' · Strike '+(stats?.atk??p.atk+x.rank-1)+' · Range '+(stats?.range??p.reach)+(stats?' · Shield '+stats.shield+' · Energy '+stats.mana+'/4':'')+'</p><small>'+describe(x)+'</small>'
 }
 let worn=u?.items||[]
 function icon(id){
@@ -147,7 +154,7 @@ recipes.push({id,button:btn('forge:'+(i*100+j),'<small>'+equipment[a][0]+' + '+e
 }
 let tuning=h.bag.some(id=>equipment[id][4]!=null)?'<label>Stone class <select id="attune">'+classes.map(([name],i)=>'<option value="'+i+'">'+name+' · '+totals[i]+'</option>').join('')+'</select></label>':''
 let forge='<section class="forge">'+tag('First Light forge · '+h.bag.length+' in bag')+'<p>Tap a recipe to merge, or equip two parts on one unit. A fossil makes a class stone. Equip it to gain the class. Remove it to retune.</p><div class="smith">'+recipes.map(x=>x.button).join('')+'</div>'+tuning+'<div class="smith">'+h.bag.map(pack).join('')+'</div></section>'
-let tools=u?'<div class="ac-tools">'+(u.rank<3?btn('train:'+chosen,'Train · '+training(u),'',h.ready||h.gold<training(u)):'')+(u.id===h.id?'':btn('sell:'+chosen,'Sell +'+u.rank*roster[u.id].cost,'',h.ready))+'</div>'+tag('Equipped · '+worn.length+' / 3')+'<div class="smith">'+worn.map((id,i)=>btn('gear:'+(-1-i),icon(id)+'Remove','',h.ready)).join('')+'</div>':''
+let tools=u?'<div class="ac-tools">'+(h.blessing&&u.rank<3?btn('claim:'+chosen,'Free copy','gold',h.ready||!stock(g,u.id)):'')+(u.rank<3?btn('train:'+chosen,'Copy · '+training(u),'',h.ready||h.gold<training(u)||!stock(g,u.id)):'')+(u.id===h.id?'':btn('sell:'+chosen,'Sell +'+resale(u),'',h.ready))+'</div>'+tag('Equipped · '+worn.length+' / 3')+'<div class="smith">'+worn.map((id,i)=>btn('gear:'+(-1-i),icon(id)+'Remove','',h.ready)).join('')+'</div>':''
 let info=focus?profile(focus)+tools:'Tap a unit to equip, train or move it. Tap a recruit’s picture to preview all three stages.'
 let perks=classes.map(([name,desc],i)=>'<div class="'+(totals[i]>=2?'bond':'')+'">'+name+' '+totals[i]+' · '+desc+'</div>').join('')
 const milestones=[2,4,6,9]
@@ -157,18 +164,18 @@ const path=Array.from({length:12},(_,i)=>'<span class="'+(i+1===g.round?'now':i+
 const guide='<details><summary>Forge recipes</summary>'+equipment.slice(0,10).map(([name],i)=>'<details><summary>'+name+'</summary>'+equipment.slice(0,10).map(([other],j)=>{const [result,description]=equipment[merge(i,j)];return '<p>+ '+other+' → <b>'+result+'</b><br>'+description+'</p>'}).join('')+'</details>').join('')+'</details>'
 const stash=view.querySelector('.stash')?.open
 let pay=h.pay?'<p>+'+h.pay.total+' gold · Base 5 + Win '+h.pay.win+' + Interest '+h.pay.interest+' + Streak '+h.pay.streak+'</p>':''
-view.innerHTML='<section class="ac tactics" style="--scene:'+arenaMap(g.round,boss)+'">'+head+'<div class="roundPath">'+path+'</div>'+
+view.innerHTML='<section class="ac tactics" style="--scene:url(realm-'+sky.art+'.png)">'+head+'<div class="roundPath">'+path+'</div>'+
  '<div class="ac-columns"><div class="deploy">'+line('<strong>'+next+'</strong>',btn('lock:0',h.ready?'Ready ✓':ui.pass?'Ready':'Battle','gold',h.ready))+
- formation+scout()+'<div class="links">'+active+'</div>'+(tip?'<div role="status" class="rowHint">'+tip+'</div>':'')+row(0,18)+'<div class="benchLine">Bench · '+group.length+'/'+h.level+' fighting</div>'+row(18,23)+
+ weather+gift+formation+scout()+'<div class="links">'+active+'</div>'+(tip?'<div role="status" class="rowHint">'+tip+'</div>':'')+row(0,18)+'<div class="benchLine">Bench · '+group.length+'/'+h.level+' fighting</div>'+row(18,23)+
  (u?'<div class="ac-info">'+info+'</div>':'')+'</div>'+
- '<div class="market"><div class="economy"><strong>'+h.gold+' gold</strong>'+btn('acLevel:0',h.level===10?'Max level':'Level ↑ 4','',h.ready||h.gold<4||h.level===10)+
+ '<div class="market"><div class="economy"><strong>'+h.gold+' gold<small> +'+Math.min(5,Math.floor(h.gold/10))+' interest</small></strong>'+btn('acLevel:0',h.level===10?'Max level':'Level ↑ 4','',h.ready||h.gold<4||h.level===10)+
  btn('freeze:0',h.frozen?'Frozen ✓':'Freeze',h.frozen?'picked':'',h.ready)+btn('reroll:0','Roll · 2','',h.ready||h.gold<2)+'</div>'+
  '<div class="ac-shop">'+shop+'</div>'+(study>=0?'<div class="ac-info">'+info+'</div>':'')+'</div></div>'+
  '<div class="chessTools">'+(boss==null?btn('scout:0',scouting?'Hide rival':'Scout rival'):'')+
  '<details class="stash" '+(stash?'open':'')+'><summary>Forge ('+h.bag.length+')</summary>'+forge+guide+'</details>'+
  '<details><summary>Standings</summary>'+ladder+recap+pay+
  '<div class="odds">'+rates[h.level-3].map((v,i)=>'<span class="t'+i+'">'+rarity[i]+' '+v+'%</span>').join('')+'</div></details>'+
-'<details><summary>Classes</summary><p>Two matching units unlock the effect. At 4, 6 and 9 each member also gains +1, +2 or +4 attack and +3, +6 or +12 HP in total. Each equipped stone adds its class.</p>'+tag('Bonuses at 2 / 4 / 6 / 9')+perks+'</details><details><summary>How to play</summary><p>Tap a portrait in the shop to inspect skills. Hire sends a recruit to the board or a full team’s bench. Tap a unit and then a tile to move. ✦ shows a class threshold the recruit can reach on the field. Front row gains shields. Choose one formation before battle. Bulwark adds 3 front shields, Focus adds 1 starting energy in the middle, and Volley adds 1 back-row attack. Melee fighters have extra strength and health. Protect your ranged allies behind them. A living partner ✦ adds +1 strike and boosts skills. Gain 2 energy on strikes and 1 when hit. Cast at 4.</p><p>Buy duplicates or train to rank up. Gain a level every even round. Freeze saves the remaining offers for one round. Level changes affect the next refresh.</p><p>Save 10 gold for +1 interest, up to 5. Consecutive rival wins or losses earn 1–5 extra from the second result. Boss fights pause streaks. Win 3 points, draw 1. Highest score wins after 12 rounds.</p></details></div></section>'
+'<details><summary>Classes</summary><p>Two matching units unlock the effect. At 4, 6 and 9 each member also gains +1, +2 or +4 attack and +3, +6 or +12 HP in total. Each equipped stone adds its class.</p>'+tag('Bonuses at 2 / 4 / 6 / 9')+perks+'</details><details><summary>How to play</summary><p>Tap a portrait in the shop to inspect skills. Hire sends a recruit to the board or a full team’s bench. Tap a unit and then a tile to move. ✦ shows a class threshold the recruit can reach on the field. Front row gains shields. Choose one formation before battle. Bulwark adds 3 front shields, Focus adds 1 starting energy in the middle, and Volley adds 1 back-row attack. Melee fighters have extra strength and health. Protect your ranged allies behind them. A living partner ✦ adds +1 strike and boosts skills. Gain 2 energy on strikes and 1 when hit. Cast at 4.</p><p>Recruit 3 copies for two stars and 9 for three stars. Copies merge in place and keep equipment. Buying and training take copies from the shared pool. Selling returns them. Freeze holds offers, not stock. After each of the first three boss rounds, select an ally and claim a free copy.</p><p>Units attack and use skills at full energy. Defenders can react once every three beats. Sturdy units block damage. Agile units risk a dodge to avoid the entire hit. Gain a level every even round. Freeze saves the remaining offers for one round. Level changes affect the next refresh.</p><p>Save 10 gold for +1 interest, up to 5. Consecutive rival wins or losses earn 1–5 extra from the second result. Boss fights pause streaks. Win 3 points, draw 1. Highest score wins after 12 rounds.</p></details></div></section>'
 view.querySelectorAll('.ac-grid button').forEach(el=>{
 let idx=+el.dataset.do.split(':')[1]
 el.draggable=!!h.board[idx]&&!h.ready
@@ -193,7 +200,7 @@ if(cmd==='place'){
 if(chosen===-1||chosen===i){chosen=chosen===i||!h.board[i]?-1:i;drawBoard(g,seat,ui);return}
 cmd='swap';i=chosen
 }
-if(!['tactic','gear','train','attune','forge'].includes(cmd))chosen=-1
+if(!['tactic','gear','train','claim','attune','forge'].includes(cmd))chosen=-1
 const unit=cmd==='gear'&&j>=0?h.board[i]:null
 const prior=unit?.items?.slice()||[]
 let action={cmd,i,j,round:g.round,trace}

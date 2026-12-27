@@ -51,7 +51,7 @@ for(let a=1;a<=5;a++)for(let j=a+1;j<=6;j++)for(let k=j+1;k<=7;k++){
     while(state==='next'&&b.turn<22){
      const c=cue(b)
      b.focus=c.e.i
-     state=round(b,b.bond===4?4:(c.k+1)%3)
+     state=round(b,b.bond===4?0:c.wave||i>=6?1:0)
     }
     assert.equal(state,'won',chapter(s).name)
     const pet=recordWin(s,b)
@@ -85,7 +85,7 @@ assert(b.team[1].hp>s.hp[1]&&b.team[0].cd>0)
 assert.equal(plan(b,3),undefined)
 s.step=9;s.hp.fill(1);b=fightFor(s)
 let state='next'
-while(state==='next'&&b.turn<3)state=round(b,(cue(b).k+2)%3)
+while(state==='next'&&b.turn<3)state=round(b,0)
 assert.equal(state,'lost')
 assert.equal(fightFor(s).turn,0)
 console.log({books,fights,chapters:all.size})
@@ -138,3 +138,24 @@ for(let step=0;step<=10;step++){
  }
 }
 console.log({paths,roamers,cover:true,pursuit:true,escape:true,contact:true})
+
+for(let i=0;i<8;i++){
+ const book=newBook(i?[0,i,...[1,2,3].filter(k=>k!==i).slice(0,2)]:defaultIds)
+ book.lead=i?1:0
+ const sim=(cmd,face=1)=>{
+  const f=fightFor(book),q=plan(f,cmd,()=>(face-.5)/6)
+  for(const ev of q.events)if(aim(f,ev))contact(f,ev)
+  return {loss:f.team.reduce((n,h)=>n+h.max-h.hp,0),q,f}
+ }
+ const a=sim(0),guard=sim(1),miss=sim(2),evade=sim(2,6),skill=sim(3)
+ assert(guard.loss<a.loss&&guard.loss>0)
+ assert.equal(miss.loss,a.loss)
+ assert.equal(evade.loss,0)
+ assert(!miss.q.evade&&evade.q.evade)
+ assert.equal(skill.f.team[book.lead].cd,3)
+ book.bond=4
+ assert(sim(0).q.united)
+ assert(!sim(1).q.united)
+ assert.equal(plan(fightFor(book),4),undefined)
+}
+console.log('Attack, block, dodge, skill and full bond passed for all eight heroes')

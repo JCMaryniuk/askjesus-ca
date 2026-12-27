@@ -93,3 +93,22 @@ body:has(.cp){overflow:hidden}
 .cpChart .enemy{color:#ff9073;background:#6d0010d9}.cpChart .prize,.cpChart .way{color:#ffeb92;background:#723d07e6}
 .cpChart .you{z-index:1;background:#056576}
 .hallActions [data-do="campaign"]:enabled:hover{color:#361c04}
+
+.cpActions button:has(small){font-size:clamp(13px,3.6vw,17px);min-height:51px}
+.cpActions button small{display:block;color:inherit;font:500 clamp(10px,2.8vw,13px)/1.12 system-ui;margin-top:4px}
+.cpActions .cpSkill{flex:1.48}
+@media(max-height:520px){.cpActions button:has(small){min-height:35px;padding:3px}.cpActions button small{font-size:10px;margin-top:2px}}
+
+.ac.tactics .deploy>.ac-grid:not(.reserve),.ac.replay .ac-field{background:linear-gradient(#06163224,#0413242e),var(--scene) center/cover;border-color:#f2cb81}
+.ac.tactics .deploy>.ac-grid:not(.reserve) button:not(.picked):not(.suggested){background:#0613272e;border-color:#ffedbd55}
+.ac.replay .ac-field:before{background:linear-gradient(0deg,#12644424,transparent 50%,#55061137)}
+.ac.replay .pawn.defends:before{height:72%;box-shadow:0 0 15px #82e4ff,inset 0 0 7px 2px #88dfff;border-radius:50%;background:#66ddff1f}
+.ac.replay .pawn.evades{animation:chessEvade .46s ease-out}
+@keyframes chessEvade{50%{translate:32% -12%;filter:drop-shadow(-8px 3px 3px #85edff)}}
+.ac .sky,.ac .acGift,.ac .copyBar{color:#ffe29f;font:600 12px/1.25 system-ui;padding:5px 7px;background:#10263f;border:1px solid #9f8454;border-radius:6px;margin:3px 0;text-align:center}
+.ac .sky p{margin:5px 0;color:#e1eaf4;font-weight:400}
+.ac .sky summary{cursor:pointer;color:inherit}
+.ac .economy strong small{display:block;font-size:10px;color:#80efc2;white-space:nowrap}
+.ac .offer button.gold:last-child{background:linear-gradient(#fce6a3,#d99441);color:#281702}
+.ac .acGift{background:#1a4945;color:#bbffdf}
+.acEnter{margin-block:3px}

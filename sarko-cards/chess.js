@@ -17,7 +17,20 @@ return {...r,rival:slot,points:r.points===1?1:3-r.points,
 pieces:r.pieces.map(p=>({...p,side:1-p.side})),
 frames:r.frames.map(f=>({...f,state:f.state.map(([x,y,...rest])=>[x,5-y,...rest])}))}
 }
-export const training=x=>roster[x.id].cost*2+1
+// Legacy saves stored stars only. Credit the copies earned at that rank.
+export const copies=x=>x?.copies??([0,1,3,9][x?.rank]||0)
+export const threshold=x=>x?.rank===2?9:3
+export const training=x=>roster[x.id].cost+2
+export const resale=x=>copies(x)*roster[x.id].cost
+export function stock(s,id){
+ const total=[24,20,16,12,10][roster[id].tier]
+ return Math.max(0,total-s.party.reduce((n,h)=>n+copies(h.board.find(x=>x?.id===id)),0))
+}
+function combine(u){
+ u.copies=copies(u)+1
+ u.rank=u.copies>=9?3:u.copies>=3?2:1
+}
+
 function shuffle(s,key,n){
 let a=Array.from({length:n},(_,i)=>i)
 for(let i=n-1;i>0;i--){let j=Math.floor(rand(s,key+'/'+i)*(i+1));[a[i],a[j]]=[a[j],a[i]]}
@@ -39,9 +52,13 @@ let key='market/'+h.slot+'/'+h.rolls+++'/',odds=rates[h.level-3]
 h.shop=[]
 for(let i=0;i<6;i++){
 let n=rand(s,key+i)*100,t=odds.findIndex(v=>(n-=v)<0)
-let pool=roster.filter(u=>u.tier===t)
-let fresh=pool.filter(u=>!h.shop.some(x=>x.id===u.id)&&!h.board.some(x=>x?.id===u.id&&x.rank===3))
+let pool=roster.filter(u=>u.tier===t&&stock(s,u.id)>0&&!h.board.some(x=>x?.id===u.id&&x.rank===3))
+if(!pool.length)pool=roster.filter(u=>odds[u.tier]&&stock(s,u.id)>0&&!h.board.some(x=>x?.id===u.id&&x.rank===3))
+if(!pool.length){h.shop.push(null);continue}
+let fresh=pool.filter(u=>!h.shop.some(x=>x?.id===u.id))
 if(fresh.length)pool=fresh
+const pair=pool.filter(u=>h.board.some(x=>x?.id===u.id))
+if(pair.length&&rand(s,key+'merge'+i)<.32)pool=pair
 let related=pool.filter(u=>h.board.some(x=>x&&(x.id===u.id||x.id===u.partner||roster[x.id].partner===u.id)))
 if(related.length&&rand(s,key+'bond'+i)<.4)pool=related
 let {id,cost}=pool[Math.floor(rand(s,key+'unit'+i)*pool.length)]
@@ -63,11 +80,11 @@ if(siege(s.round)!=null)h.quiz=question(s.round/3-1,(key,n)=>shuffle(s,key,n),h.
 if(s.round===2||s.round===5)h.trip=newTrip((k,n)=>shuffle(s,k,n),'orchard-'+s.round+'-'+h.slot)
 }
 }
-function purchase(h,i){
+function purchase(s,h,i){
 let offer=h.shop[i]
-if(!offer||h.gold<offer.cost)return false
+if(!offer||h.gold<offer.cost||!stock(s,offer.id))return false
 let u=h.board.find(x=>x?.id===offer.id)
-if(u){if(u.rank>=3)return false;u.rank++}
+if(u){if(u.rank>=3)return false;combine(u)}
 else{
 let slots=field(h).length>=h.level?[18,19,20,21,22]:[3,2,1,4,0,5,9,8,7,10,6,11,15,14,13,16,12,17]
 if(roster[offer.id].reach>1)slots.sort((a,b)=>Math.floor(b/6)-Math.floor(a/6))
@@ -82,14 +99,18 @@ for(let h of s.party)if(h.cpu&&!h.ready){
 h.trip=h.quiz=null
 let score=v=>!v?-1:h.board.some(x=>x?.id===v.id)?10:v.cost+(roster[v.id].partner===h.id?4:0)
 for(let i of [0,1,2,3,4,5].sort((a,b)=>score(h.shop[b])-score(h.shop[a]))){
-if(field(h).length<h.level||score(h.shop[i])===10)purchase(h,i)
+if(field(h).length<h.level||score(h.shop[i])===10)purchase(s,h,i)
+}
+if(h.blessing){
+ const pick=field(h).filter(x=>x.rank<3&&stock(s,x.id)).sort((a,b)=>copies(b)-copies(a))[0]
+ if(pick){combine(pick);h.blessing--}
 }
 const rows=[0,1,2].map(row=>h.board.slice(row*6,row*6+6).filter(Boolean).length)
 h.tactic=rows.indexOf(Math.max(...rows))
 if(h.level<10&&h.gold>=9){h.level++;h.gold-=4}
 for(let u of field(h)){
 
-if(u.rank<3&&h.gold>=training(u)+4){h.gold-=training(u);u.rank++}
+if(u.rank<3&&h.gold>=training(u)+4&&stock(s,u.id)){h.gold-=training(u);combine(u)}
 }
 outfit(h)
 h.ready=true
@@ -135,18 +156,21 @@ h.gold+=h.trip.score-before
 if(result==='done')h.trip=null
 return true
 }
-if(cmd==='buy')return purchase(h,i)
+if(cmd==='buy')return purchase(s,h,i)
+if(cmd==='claim'&&h.blessing&&h.board[i]?.rank<3&&stock(s,h.board[i].id)){
+ combine(h.board[i]);h.blessing--;return true
+}
 if(cmd==='reroll'&&h.gold>=2){h.gold-=2;market(s,h);return true}
 
 let u=h.board[i]
 if(cmd==='tactic'&&i>=0&&i<3){h.tactic=i;return true}
 if(cmd==='freeze'){h.frozen=!h.frozen;return true}
 if(cmd==='acLevel'&&h.level<10&&h.gold>=4){h.level++;h.gold-=4;return true}
-if(cmd==='train'&&u&&u.rank<3&&h.gold>=training(u)){h.gold-=training(u);u.rank++;return true}
+if(cmd==='train'&&u&&u.rank<3&&h.gold>=training(u)&&stock(s,u.id)){h.gold-=training(u);combine(u);return true}
 if(['gear','forge','attune'].includes(cmd))return manage(h,cmd,i,j)
 if(cmd==='sell'&&u&&u.id!==h.id){
 h.bag.push(...(u.items||[]))
-h.gold+=u.rank*roster[u.id].cost;h.board[i]=null;return true
+h.gold+=resale(u);h.board[i]=null;return true
 }
 if(cmd==='swap'&&u&&Number.isInteger(j)&&j>=0&&j<h.board.length){
 if(j>=18&&u.id===h.id||i>=18&&(h.board[j]?.id===h.id||j<18&&!h.board[j]&&field(h).length>=h.level))return false
@@ -172,6 +196,7 @@ for(let [i,h] of s.party.entries()){
 let r=results[i]
 h.replay=r;h.points+=r.points;h.trip=h.quiz=null
 income(h,r.points,boss!=null)
+if(boss!=null&&s.round<12)h.blessing=(h.blessing||0)+1
 h.message=''
 }
 if(s.round===12){s.end='Tournament complete';return true}

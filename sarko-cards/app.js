@@ -12,7 +12,7 @@ import {newTrip} from './fruit.js'
 import {skillVoices,storyArt,encounters} from './story.js'
 import {showFilm,films} from './trailers.js?v=cast46'
 import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js?v=town3'
-import {drawBoard,resetBoard,input as formationInput} from './formation.js'
+import {drawBoard,resetBoard,input as formationInput} from './formation.js?v=actions1'
 import {adjacent} from './fruit.js'
 import {continueRun,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
 const $=q=>document.querySelector(q),view=$('#view'),panel=$('#panel')
@@ -305,7 +305,7 @@ view.innerHTML='<div class="guildHome '+(tableType?'configured':'')+'"><section 
  (hosting?setup(false):'<div class="line"><h2>Join a table</h2>'+btn('refresh','Refresh','bare')+'</div><div id="tables" aria-live="polite">Looking for chairs…</div>'+
  '<details id="invite"><summary>Private invite</summary><div class="row"><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code">'+btn('join','Join','gold')+'</div></details>'+
  '')+'<details><summary>Top runs</summary><section id="records"></section></details>':
- btn('explore','Explore First Light <small>Town & live battles</small>','flEnter')+'<div class="hallActions">'+btn('campaign','Play Campaign<small>4 heroes · Free roam</small>','gold')+btn('quickSolo','Solo Survival','host')+'</div>')+('<div class="pocketTools">'+btn('lifeHome',thumbnail(0,0)+'Life skills','lifeLink')+btn('library','Field guide','bare')+'</div>')+'</div></div>'
+ btn('explore','Explore First Light <small>Town & live battles</small>','flEnter')+'<div class="hallActions">'+btn('campaign','Play Campaign<small>4 heroes · Free roam</small>','gold')+btn('quickSolo','Solo Survival','host')+'</div>'+(!saved?btn('autochess','Auto Chess <small>Build a squad · 12 rounds</small>','flEnter acEnter'):''))+('<div class="pocketTools">'+btn('lifeHome',thumbnail(0,0)+'Life skills','lifeLink')+btn('library','Field guide','bare')+'</div>')+'</div></div>'
 refresh()}
 async function refresh(){if(loading||!$('#records'))return;loading=true;try{let {tables,scores,records}=await api('list');if(page!=='home'||!$('#records'))return;
 let leaders=scores.filter(r=>r.size===size).slice(0,3),best=records?.[size]||{}
@@ -783,7 +783,7 @@ async function playCompany(legacy){
  mode='Campaign';size=1;online=false;page='company'
  view.innerHTML='<p role="status">Gathering the company…</p>'
  try{
-  const {company}=await import('./company.js?v=fields1')
+  const {company}=await import('./company.js?v=actions1')
   if(page!=='company')return
   company(view,{face,toast,legacy,read(step){readingStep=step;readPage(0)},
    cards(){size=1;tableType='local';menu()},
@@ -1065,7 +1065,7 @@ case 'resumeSeat':{
  break}
 case 'movie':return movie(arg||(g?.chess?'Auto Chess':undefined))
 case 'cheer':cheer();break
-case 'tactic':case 'acLevel':case 'train':case 'scout':case 'forge':case 'attune':case 'gear':case 'freeze':case 'study':case 'match':case 'bonus':case 'reroll':case 'closeFight':case 'lock':case 'place':case 'buy':case 'sell':if(g?.chess)await formationInput(op,i,room?.seat??g.seat,online?transact:null);break
+case 'claim':case 'tactic':case 'acLevel':case 'train':case 'scout':case 'forge':case 'attune':case 'gear':case 'freeze':case 'study':case 'match':case 'bonus':case 'reroll':case 'closeFight':case 'lock':case 'place':case 'buy':case 'sell':if(g?.chess)await formationInput(op,i,room?.seat??g.seat,online?transact:null);break
 case 'voice':toggleSound();break
 case 'listenPage':replayScene();break
 case 'quiet':voiceOn=false;syncSound();presentScene(currentScene);break
@@ -1157,6 +1157,7 @@ case 'difficulty':difficulty=arg;menu();break
 case 'quickSolo':size=1;mode='Survival';await transact('create',{size,mode,pick,difficulty,open:false});break
 case 'mode':mode=arg;if(mode==='Duel')size=2;menu();break
 case 'campaign':await playCompany();break
+case 'autochess':hosting=false;tableType='local';size=1;online=false;mode='Auto Chess';choose();break
 case 'local':online=false;choose();break
 case 'refresh':refresh();break
 case 'solo':case 'create':case 'open':await transact('create',{size,mode,pick,difficulty,localCount:mode==='Duel'?1:Math.min(localCount,Math.max(1,size-1)),open:op==='open'});break

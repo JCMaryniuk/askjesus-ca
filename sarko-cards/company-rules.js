@@ -1,7 +1,9 @@
 import {heroes,petName,moves} from './game.js'
 import {roster} from './field-combat.js'
 import {fieldFor} from './wild.js'
-import {styles} from './tactics.js'
+export const actions=['Attack','Block','Dodge','Skill']
+export const dodgeNeed=id=>heroes[id][4]
+export const blockRate=id=>Math.min(90,45+heroes[id][3]*10)
 import {chapterLabel} from './campaign.js'
 
 export const title=id=>id===3?'Magnar':heroes[id][0]
@@ -68,44 +70,51 @@ export function cue(b){
  if(!e)return null
  const order=[0,0,1,2,1,2],k=(order[b.turn%6]+e.id+(e.hp<e.max*.5?1:0))%3
  const team=b.team.filter(live)
- return {e,k,name:moves[e.id][k],style:styles[k],target:team[(b.turn+e.i)%team.length],wave:(b.turn%3===2||b.enemies.length===1&&b.turn%2===1)}
+ return {e,k,name:moves[e.id][k],target:team[(b.turn+e.i)%team.length],wave:(b.turn%3===2||b.enemies.length===1&&b.turn%2===1)}
 }
 // Resolve one exchange as a queue of contacts. Animation and simulation consume the same events.
-export function plan(b,cmd){
+export function plan(b,cmd,random=Math.random){
  const captain=b.team[b.lead],c=cue(b)
  if(!c?.target||!live(captain)||!live(b.enemies[b.focus]))return
- const special=cmd===3,united=cmd===4
- if((special&&captain.cd)||(united&&b.bond<4)||!Number.isInteger(cmd)||cmd<0||cmd>4)return
- const win=cmd===(c.k+1)%3,tie=c.k===cmd,events=[]
- const friends=[captain,...b.team.filter(h=>h!==captain&&live(h))]
+ const block=cmd===1,dodge=cmd===2,special=cmd===3,united=cmd===0&&b.bond===4
+ if((special&&captain.cd)||!Number.isInteger(cmd)||cmd<0||cmd>3)return
+ const roll=dodge?1+Math.floor(random()*6):0,evade=dodge&&roll>=dodgeNeed(captain.id)
+ const events=[],friends=[captain,...b.team.filter(h=>h!==captain&&live(h))]
  for(const h of friends)h.cd=Math.max(0,h.cd-1)
  if(special)captain.cd=3
- const factor=united?1.75:win?1.24:tie?1:.84
  const petHelp=b.pet!=null&&(cmd===b.pet%3||united)
  const push=(source,target,key,value,kind)=>events.push({source,target,key,value,kind})
+ const harm=Math.round((20+b.s.step*2+(b.enemies.length===1?10:0))*[.75,1,1.33][b.hard])
+ function incoming(){
+  const targets=b.team.filter(live)
+  for(const [i,e] of [c.e,...b.enemies.filter(x=>x!==c.e&&live(x))].entries()){
+   const victim=i===0?c.target:targets[(b.turn+i)%targets.length]
+   const factor=evade?0:block?1-blockRate(captain.id)/100:1
+   const value=Math.round(harm*(i ? .42 : 1)*factor)
+   push(e,victim,i?moves[e.id][0]:c.name,value,!i&&c.wave?'wave':'hurt')
+   events.at(-1).defense=evade?'dodge':block?'block':null
+  }
+ }
+ // A defense meets the enemy first, then the surviving party counters.
+ if(block||dodge)incoming()
  for(const [j,h] of friends.entries()){
   const power=special&&j===0
   const key=power||united?roster[h.id][0]:'attack-'+((j+cmd+b.turn)%3)
   if((power||united)&&h.id===0){
    push(h,h,key,united?26:35,'heal')
   }else{
-   const value=(power?43:j===0?23:[11,14,16,13,15,13,12,14][h.id])+(b.s.choices[4]===1?2:0)
-   push(h,b.enemies[b.focus],key,Math.round(value*factor),'hit')
+   let value=power?43:j===0?8*heroes[h.id][2]:[11,14,16,13,15,13,12,14][h.id]
+   if(block||dodge)value=j===0?(evade?24:8):Math.ceil(value*(evade?1:.55))
+   if(b.s.choices[4]===1)value+=2
+   push(h,b.enemies[b.focus],key,Math.round(value*(united?1.75:1)),'hit')
   }
  }
  if(petHelp)push(null,b.enemies[b.focus],moves[b.pet][0],united?24:12,'assist')
- const harm=Math.round((20+b.s.step*2+(b.enemies.length===1?10:0))*[.75,1,1.33][b.hard])
- if(!united){
-  const targets=b.team.filter(live)
-  for(const [i,e] of [c.e,...b.enemies.filter(x=>x!==c.e&&live(x))].entries()){
-   const victim=i===0?c.target:targets[(b.turn+i)%targets.length]
-   const value=Math.round(harm*(i ? .42 : 1)*(win?(i ? .5 : .18):tie ? .81 : special ? .85 : 1.15))
-   push(e,victim,i?moves[e.id][0]:c.name,value,!i&&c.wave?'wave':'hurt')
-  }
- }
+ if(!block&&!dodge&&!united)incoming()
  b.turn++
- b.bond=united?0:Math.min(4,b.bond+(win?2:1))
- return {events,win,united,petHelp,label:united?'United strike':special?roster[captain.id][1]:win?'Counter':tie?'Clash':'Exposed'}
+ b.bond=united?0:Math.min(4,b.bond+(block||evade?2:1))
+ const label=united?'United strike':special?roster[captain.id][1]:dodge?'Dodge · '+roll+' · '+(evade?'Evaded':'Missed'):actions[cmd]
+ return {events,block,dodge,roll,evade,united,petHelp,label}
 }
 export function contact(b,event,emit=()=>{}){
  const {source,kind,value}=event
@@ -127,7 +136,7 @@ export function contact(b,event,emit=()=>{}){
    const block=Math.min(loss,a.shield);a.shield-=block;loss-=block
   }
   loss=Math.min(a.hp,loss);a.hp-=loss
-  emit(a.hero?'hurt':'hit',a,loss)
+  emit(a.hero?(event.defense||'hurt'):'hit',a,loss)
  }
 }
 export function aim(b,event){

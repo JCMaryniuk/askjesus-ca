@@ -6,9 +6,9 @@ import {scenery,paint,signals} from './wild-art.js'
 import {roster} from './field-combat.js'
 import {play} from './effects.js?v=town3'
 import {hike,inside as walkable,project,trigger,finishNode,nextStep,distance as length,patrol,stalk} from './wild.js'
-import {styles,lightNames} from './tactics.js'
+import {lightNames} from './tactics.js'
 import {petName} from './game.js'
-import {title,bookKey,roads,unique,full,newBook,loadBook,fromTable,chapter,trailFor,live,fightFor,cue,plan,contact,aim,settle,recordWin,advanceBook} from './company-rules.js?v=fields1'
+import {actions as moveset,blockRate,dodgeNeed,title,bookKey,roads,unique,full,newBook,loadBook,fromTable,chapter,trailFor,live,fightFor,cue,plan,contact,aim,settle,recordWin,advanceBook} from './company-rules.js?v=actions1'
 
 const $=(el,sel)=>el.querySelector(sel)
 const button=(id,label,cls='',off=false)=>'<button data-party="'+id+'" class="'+cls+'" '+(off?'disabled':'')+'>'+label+'</button>'
@@ -203,10 +203,10 @@ export function company(host,api){
   const lead=b.team[b.lead],c=cue(b)
   top.textContent='Round '+(b.turn+1)+' · '+lead.name
   const special=roster[lead.id][1]
-  actions.innerHTML=styles.map((name,i)=>button('attack'+i,name,'style'+i)).join('')+
-   button('attack3',special+(lead.cd?' · '+lead.cd:''),'cpSkill',!!lead.cd)+button('attack4',b.bond===4?'United strike':'Bond '+b.bond+'/4','gold',b.bond<4)
-  tools.textContent='Brace beats Rush · Feint beats Brace · Rush beats Feint'
-  tell(c.e.name+' · '+c.style+' → '+(c.wave?'All heroes':c.target.name))
+  const details=[b.bond===4?'United strike':'Bond '+b.bond+'/4',blockRate(lead.id)+'% less',dodgeNeed(lead.id)+'+ on d6',lead.cd?'Ready in '+lead.cd:special]
+  actions.innerHTML=moveset.map((name,i)=>button('attack'+i,name+'<small>'+details[i]+'</small>',i===3?'cpSkill':i===0&&b.bond===4?'gold':'style'+i,i===3&&!!lead.cd)).join('')
+  tools.textContent=b.bond===4?'Attack unleashes a United strike':'Block reduces damage · Dodge risks a hit to evade'
+  tell(c.e.name+' · '+c.name+' → '+(c.wave?'All heroes':c.target.name))
  }
  function walk(){
   b=null;order=null;stop();hide();player={...t.pos,yaw:Math.PI}
@@ -360,6 +360,11 @@ export function company(host,api){
   field.append(span);setTimeout(()=>span.remove(),850)
  }
  function hit(type,a,amount){
+  if(type==='dodge'||type==='block'){
+   float(a,type==='dodge'?'Evaded':amount?'Block −'+amount:'Blocked','#a7ecff')
+   fx.fire(a.x,a.z,0x6bceff)
+   return
+  }
   a.flash=.24
   const heal=type==='heal',color=heal?0x86ffce:a.hero?0xff7134:0xffc256
   float(a,amount?(heal?'+':'−')+amount:'Guard',heal?'#99ffcc':a.hero?'#ffb69a':'#ffe291')
@@ -372,7 +377,7 @@ export function company(host,api){
   order.delay-=dt
   while(order.delay<=0&&order.events.length){
    const ev=order.events[0],isEnemy=ev.source&&!ev.source.hero
-   if(isEnemy&&order.active.some(q=>q.u.hero||q.u.pet))break
+   if(order.active.some(q=>!!isEnemy!==(!q.u.hero&&!q.u.pet)||q.defenders.length))break
    order.events.shift()
    if(!aim(b,ev))continue
    const u=ev.source||pet,target=ev.target
@@ -382,15 +387,24 @@ export function company(host,api){
    if(u.hero)u.action=action
    else {u.mode='strike';u.attack={name:ev.key}}
    u.yaw=direction(u,target)
-   const q={ev,u,target,ranged,action,age:0,duration}
+   const defenders=ev.defense?(ev.kind==='wave'?party.filter(live):[target]):[]
+   for(const h of defenders){
+    if(ev.defense==='dodge')h.action={key:'dodge',duration,age:0}
+    else h.guard=true
+   }
+   const q={ev,u,target,ranged,action,defenders,age:0,duration}
    order.active.push(q)
-   order.delay=order.united ? .23 : .53
-   tell((u.pet?lightNames[u.id]:u.name)+' · '+(u.hero?(ev.key.startsWith('attack-')?order.label:roster[u.id][1]):ev.key))
+   order.delay=ev.defense?duration:order.united ? .23 : .53
+   tell(isEnemy&&(order.block||order.dodge)?order.label+' · '+ev.key:(u.pet?lightNames[u.id]:u.name)+' · '+(u.hero?(ev.key.startsWith('attack-')?(order.block||order.dodge?'Counter':'Attack'):roster[u.id][1]):ev.key))
   }
   for(const q of order.active){
    const {u,target,ranged,ev,action,duration}=q
    q.age+=dt;action.age=q.age
    const v=clamp(q.age/duration,0,1),arc=Math.sin(v*Math.PI)
+   if(ev.defense==='dodge')for(const h of q.defenders){
+    h.action.age=q.age
+    h.x=h.home.x-.85*arc;h.z=h.home.z+(h.i%2?1:-1)*.64*arc
+   }
    if(!ranged){
     const travel=arc*arc*Math.max(0,1-(u.hero?1.8:2.1)/Math.max(.1,length(u.home,target.home)))
     u.x=u.home.x+(target.home.x-u.home.x)*travel
@@ -404,6 +418,7 @@ export function company(host,api){
     if(aim(b,ev)){contact(b,ev,hit);drawParty();drawFoes()}
    }
    if(v===1){
+    for(const h of q.defenders)Object.assign(h,h.home,{guard:false,action:null})
     Object.assign(u,u.home,{mode:'idle',action:null,yaw:u.hero||u.pet?1.54:-1.54})
    }
   }
@@ -470,8 +485,8 @@ export function company(host,api){
  function menu(){
   if(!cover.hidden||phase==='loading'||phase==='result')return
   save()
-  const petOptions=!b&&s.pets.length?'<label>Travelling companion<select aria-label="Travelling companion"><option value="">None</option>'+s.pets.map(id=>'<option value="'+id+'" '+(id===s.partner?'selected':'')+'>'+lightNames[id]+' · '+styles[id%3]+'</option>').join('')+'</select></label>':''
-  modal(t.name,'<p>'+chapter(s).label+' · '+s.difficulty+'</p><p>'+(b?'Choose a hero and target. Your other heroes attack with you. Fill four bond points for a united strike.':''+t.objective+' Tap the ground or drag to steer. Sprint for three seconds to escape. Cover breaks line of sight. When a monster touches a hero, the pack joins the fight.')+'</p>'+petOptions,
+  const petOptions=!b&&s.pets.length?'<label>Travelling companion<select aria-label="Travelling companion"><option value="">None</option>'+s.pets.map(id=>'<option value="'+id+'" '+(id===s.partner?'selected':'')+'>'+lightNames[id]+' · '+moveset[id%3]+'</option>').join('')+'</select></label>':''
+  modal(t.name,'<p>'+chapter(s).label+' · '+s.difficulty+'</p><p>'+(b?'Choose a hero and target. Your other heroes attack with you. Block reduces hits to the party and counters. Dodge rolls one die for the team against the leader’s target number. A miss takes full damage. At full bond, Attack unleashes a United strike. Skill uses the selected hero’s ability.':''+t.objective+' Tap the ground or drag to steer. Sprint for three seconds to escape. Cover breaks line of sight. When a monster touches a hero, the pack joins the fight.')+'</p>'+petOptions,
    [['stay','Resume'],...(!b?[['story','Story']]:[]),['home','Save & leave']])
  }
  function act(key){
@@ -538,7 +553,7 @@ export function company(host,api){
   if(phase==='walk'&&['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','shift'].includes(k)){
    e.preventDefault();keys.add(k)
   }
-  if(phase==='fight'&&!e.repeat&&/^[1-5]$/.test(k))issue(Number(k)-1)
+  if(phase==='fight'&&!e.repeat&&/^[1-4]$/.test(k))issue(Number(k)-1)
  })
  on(window,'keyup',e=>keys.delete(e.key.toLowerCase()))
  on(window,'blur',()=>{drag=null;keys.clear();save()});on(window,'pagehide',save)
