@@ -20,7 +20,7 @@ export function duck(value){
  quiet=value
  if(mix)mix.gain.setTargetAtTime(value?.12:.55,ctx.currentTime,.035)
 }
-function play(key){
+export function play(key){
  if(!enabled||!bank.has(key)||performance.now()-last<135)return
  last=performance.now()
  const src=ctx.createBufferSource()

@@ -1113,3 +1113,46 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
 .field .impactText,.previewStage .filmHit{z-index:9}
 
 .foe.sprite.lightPet:not(.rigged){filter:brightness(1.42) sepia(.46) saturate(.85) drop-shadow(0 0 5px #ffe68a)}
+
+/* First Light */
+.hallBody .flEnter{width:100%;min-height:48px;background:linear-gradient(110deg,#173d48,#155f5e,#163948);border:1px solid #ceb079;color:#fff2ce;display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 8px;font:600 19px Georgia}
+.flEnter small{font:500 12px system-ui;color:#ceeee9}
+.fl{position:fixed;inset:0;z-index:80;display:grid;grid-template-rows:auto 1fr auto;background:#07192a;color:#fff0d0;isolation:isolate}
+.fl [hidden]{display:none!important}
+.flTop,.flTools{background:linear-gradient(120deg,#0b2036,#0d3440,#0b2036);border-block:1px solid #ae8a5b;padding:8px 2%;text-align:center}
+.flTop{grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:max(7px,env(safe-area-inset-top))}
+.flTop strong{font:600 clamp(16px,2.6vw,24px) Georgia;color:#ffe3a0;letter-spacing:.035em}
+.fl button,.fl select{padding:9px 14px;min-width:0;width:auto;min-height:40px;margin:0;background-color:#0d2739;border:1px solid #ac925f;border-radius:7px;color:#ffebc3;touch-action:manipulation;font:600 14px system-ui}
+.fl select{max-width:100%}
+.fl .gold,.fl button[aria-pressed=true]{background:linear-gradient(#ffedbc,#dca548);color:#22170d}
+.flTools{padding-bottom:max(7px,env(safe-area-inset-bottom))}
+.flTools>div{display:flex;max-width:830px;margin:auto;gap:7px;justify-content:center}
+.flTools button{flex:1;line-height:1.2}
+.flTools small{display:block;color:#c7dadb;font:12px system-ui;margin:5px 0 0}
+.flMap{grid-row:2;position:relative;min-height:0;overflow:hidden;isolation:isolate}
+.flMap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.flPins button{position:absolute;transform:translate(-50%,-100%);min-height:30px;background:#091e2eee;padding:5px 12px;white-space:nowrap;box-shadow:0 2px 6px #13070266;color:#ffedb9;border-radius:15px;font:600 13px Georgia}
+.flPins button:hover:enabled,.flPins button:focus-visible{transform:translate(-50%,-105%)}
+.flPins button:after{position:absolute;content:'';top:100%;left:calc(50% - 5px);border:5px solid transparent;border-top-color:#ffe0a3}
+.flPrompt,.flResult{position:absolute;left:50%;background:#071c2de8;border:1px solid #e5be7d;box-shadow:0 4px 14px #06132566;color:#fff0d1;text-align:center}
+.flPrompt{bottom:3%;transform:translateX(-50%);padding:7px 14px;border-radius:20px;max-width:96%;width:max-content;pointer-events:none;font:600 14px system-ui}
+.flResult{width:min(380px,93%);top:50%;transform:translate(-50%,-50%);padding:18px;border-radius:14px;z-index:6}
+.flResult>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.flResult p{color:#e4edfc}
+.flMeters{pointer-events:none;position:absolute;inset:1.5% 2% auto;display:flex;justify-content:space-between;gap:6px}
+.flMeters label{display:grid;gap:5px;background:#081b2aeb;border:1px solid #d8bf8a;padding:7px 11px;color:#ffefcb;border-radius:7px;width:min(315px,48%);font:600 14px system-ui}
+.flMeters label+label{text-align:right}
+.flMeters progress{display:block;width:100%;height:10px;accent-color:#63dea4;border:none}
+.flMeters progress::-webkit-progress-bar{background:#030f21}
+.flMeters progress::-webkit-progress-value{background:#55d8a7}
+.flMeters label+label progress::-webkit-progress-value{background:#ff7460}
+.flFloat{position:absolute;animation:flHit .74s ease-out both;font:800 23px system-ui;text-shadow:0 2px 4px #000,-1px -1px #190b04;pointer-events:none}
+@keyframes flHit{from{transform:translate(-50%,-60%)}to{opacity:0;transform:translate(-50%,-180%)}}
+@media(max-width:600px),(max-height:520px){
+ .flTools>div{gap:4px}.fl button,.fl select{font-size:12px;padding:5px 6px}
+ .flTools small{font-size:10px}.flTop strong{font-size:16px}.flPrompt{font-size:12px}
+ .flMeters label{font-size:11px;padding:5px}.flPins button{font-size:12px;padding:4px 8px}
+ .hallBody .flEnter{min-height:40px;font-size:16px}.flEnter small{font-size:11px}
+}
+@media(max-height:520px){.flTools small{display:none}.flTop,.flTools{padding-block:3px}.fl button,.fl select{min-height:31px}}
+@media(prefers-reduced-motion:reduce){.flFloat{animation:none}}

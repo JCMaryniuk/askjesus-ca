@@ -11,7 +11,7 @@ import {skillMove,level,tiers,SKILLS} from './life.js'
 import {newTrip} from './fruit.js'
 import {skillVoices,storyArt,encounters} from './story.js'
 import {showFilm,films} from './trailers.js?v=cast46'
-import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js?v=light2'
+import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js?v=town3'
 import {drawBoard,resetBoard,input as formationInput} from './formation.js'
 import {adjacent} from './fruit.js'
 import {continueRun,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
@@ -305,7 +305,7 @@ view.innerHTML='<div class="guildHome '+(tableType?'configured':'')+'"><section 
  (hosting?setup(false):'<div class="line"><h2>Join a table</h2>'+btn('refresh','Refresh','bare')+'</div><div id="tables" aria-live="polite">Looking for chairs…</div>'+
  '<details id="invite"><summary>Private invite</summary><div class="row"><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code">'+btn('join','Join','gold')+'</div></details>'+
  '')+'<details><summary>Top runs</summary><section id="records"></section></details>':
- '<div class="hallActions">'+btn('campaign','Play Campaign','gold')+btn('quickSolo','Solo Survival','host')+'</div>')+('<div class="pocketTools">'+btn('lifeHome',thumbnail(0,0)+'Life skills','lifeLink')+btn('library','Field guide','bare')+'</div>')+'</div></div>'
+ btn('explore','Explore First Light <small>Town & live battles</small>','flEnter')+'<div class="hallActions">'+btn('campaign','Play Campaign','gold')+btn('quickSolo','Solo Survival','host')+'</div>')+('<div class="pocketTools">'+btn('lifeHome',thumbnail(0,0)+'Life skills','lifeLink')+btn('library','Field guide','bare')+'</div>')+'</div></div>'
 refresh()}
 async function refresh(){if(loading||!$('#records'))return;loading=true;try{let {tables,scores,records}=await api('list');if(page!=='home'||!$('#records'))return;
 let leaders=scores.filter(r=>r.size===size).slice(0,3),best=records?.[size]||{}
@@ -1095,6 +1095,22 @@ case 'close':{const story=drawer==='story';if(story)stopScene();drawer='';panel.
 case 'lobby':hosting=arg==='host';menu();break
 case 'type':hosting=false;tableType=arg;mode='Survival';size=arg==='local'?2:4;menu();break
 case 'help':help();break
+case 'explore':{
+ if(page!=='home')break
+ page='explore'
+ view.innerHTML='<p role="status">Opening First Light…</p>'
+ try{
+  const {explore}=await import('./adventure.js')
+  if(page!=='explore')break
+  await explore(view,where=>{
+   if(where==='life')return openLife()
+   tableType=where==='campaign'?'local':''
+   if(tableType){mode='Campaign';size=1}
+   menu();scrollTo(0,0)
+  },()=>library())
+ }catch(e){console.warn(e.message);menu();toast('First Light could not open. Refresh and try again.')}
+ break
+}
 case 'library':library();break
 case 'showcase':skillShowcase();break
 case 'demonstrate':$('#castMove').onchange();break
