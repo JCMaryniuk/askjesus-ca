@@ -989,6 +989,9 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
 .morningFace{display:inline-block;flex:none;width:44px;height:44px;border:1px solid #e4bb6b;border-radius:50%;background:url(morning.webp?v=canon) 42% 8% / 440% auto}
 .storyReader p,.castLine{max-width:48ch;font-size:clamp(16px,2.1svh,20px);line-height:1.36;margin:9px 0}
 .castLine{display:flex;gap:10px;align-items:center;color:#ffe1a3;padding:3px 7px;border-left:2px solid transparent}
+.castLine{scroll-margin-block:12px 84px}
+.filmCopy h2{display:flex;justify-content:center;align-items:center;gap:9px}
+.filmCopy h2 .avatar{float:none;margin:0;width:1.35em;height:1.35em;border-radius:50%}
 .castLine.now{border-color:#f0c05a;background:#f8cc5c0b}
 .storyReader .row{align-items:center;margin:10px 0;gap:5px}
 .storyReader label{flex:1;min-width:0;font-size:12px}

@@ -52,7 +52,7 @@ export const films={
  ['Thunder','Fight to the finish','From turn 20, both heroes lose two hearts every two turns.','Sudden death','duel'],
  ['Light','Last hero standing','Win by bringing your rival to zero hearts while you stay up.','Victory','duelWin']]
 }
-export function showFilm({pic,beast,mode,sound,onSound,onDone}){
+export function showFilm({pic,beast,speakerArt,mode,sound,onSound,onDone}){
  const dialog=document.createElement('dialog')
  dialog.className='cinema';dialog.setAttribute('aria-label','How to play')
  const modes=Object.keys(films)
@@ -109,7 +109,7 @@ export function showFilm({pic,beast,mode,sound,onSound,onDone}){
   else stage.innerHTML='<div class="filmSky" style="background-image:url(firstlight-'+map+'.webp?v=book)"></div>'+art+'<strong class="filmTap">'+label+'</strong>'
   const upcoming=films[title][chess?chessShots[index+1]:index+1]
   if(upcoming){const preload=new Image();preload.src='firstlight-'+upcoming[0]+'.webp?v=book'}
-  $('.filmCopy').innerHTML='<small>'+title+' · '+(index+1)+' / '+count()+'</small><h2>'+speaker+'</h2><p>'+caption+'</p>'
+  $('.filmCopy').innerHTML='<small>'+title+' · '+(index+1)+' / '+count()+'</small><h2>'+speakerArt(speaker)+speaker+'</h2><p>'+caption+'</p>'
   control('back').disabled=index===0
   control('next').textContent=index===count()-1?'Done':'Next'
   control('pause').textContent=paused?'Play':'Pause'

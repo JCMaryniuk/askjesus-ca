@@ -8,7 +8,7 @@ import {skillMove,level,tiers,SKILLS} from './life.js'
 import {newTrip} from './fruit.js'
 import {ending} from './finale.js'
 import {pages,skillVoices,storyArt,encounters,narrationKey} from './story.js'
-import {showFilm,films} from './trailers.js?v=training44'
+import {showFilm,films} from './trailers.js?v=cast46'
 import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js'
 import {drawBoard,resetBoard,input as formationInput} from './formation.js'
 import {adjacent} from './fruit.js'
@@ -190,7 +190,7 @@ function movie(feature){
  const narration=!voice.paused
  if(narration)voice.pause()
  callout.pause()
- showFilm({pic,beast,mode:feature||((page==='home'||mode==='Learn')?'First battle':mode),
+ showFilm({pic,beast,speakerArt,mode:feature||((page==='home'||mode==='Learn')?'First battle':mode),
   sound:voiceOn,onSound:soundEnabled,onDone(){
    soundEnabled(voiceOn)
    if(musicPlaying)track.play().catch(()=>{})
@@ -695,8 +695,6 @@ function passing(){
  if(sharing())return !g.end&&holder!==room.seat&&(g.chess?!g.party[room.seat].ready:g.seat===room.seat)
  return !online&&size>1&&!g.end&&!g.party[g.seat].cpu&&holder!==g.seat
 }
-const available=new Set()
-if(typeof window!=='undefined')fetch('recordings.json').then(r=>r.json()).then(files=>files.forEach(f=>available.add(f))).catch(()=>{})
 const dialogue=new Audio()
 let sceneEpoch=0,sceneTimer,narrating=false,currentScene=null
 let narratorName=get('narratorName')||''
@@ -719,6 +717,7 @@ document.addEventListener('change',e=>{
 })
 function stopScene(){
  sceneEpoch++;clearTimeout(sceneTimer)
+ if(drawer==='story'){duck(false);track.volume=.22}
  dialogue.pause();dialogue.onended=dialogue.onerror=null
  if(narrating)globalThis.speechSynthesis?.cancel()
  narrating=false
@@ -730,13 +729,14 @@ function replayScene(){
 }
 function playScene(scene){
  stopScene()
+ duck(true);track.volume=.06
  const token=sceneEpoch
  const valid=()=>token===sceneEpoch&&panel.open&&drawer==='story'
  const later=(cb,ms)=>{sceneTimer=setTimeout(()=>{if(valid())cb()},ms)}
  const label=t=>{if(valid())panel.querySelector('[data-do="listenPage"]')?.replaceChildren(t)}
  const finish=()=>{
   if(!valid())return
-  label('Replay')
+  label('Replay');duck(false);track.volume=.22
   if(scene.next!=null)later(()=>readPage(scene.next),1000)
  }
  function speak(text,role,next){
@@ -761,27 +761,34 @@ function playScene(scene){
   dialogue.onended=once(()=>later(next,280))
   dialogue.onerror=once(missing)
   dialogue.src='voice/'+file
-  dialogue.play().catch(once(missing))
+  dialogue.play().catch(err=>{
+   if(err.name==='NotAllowedError'){
+    once(()=>{label('Tap to play');duck(false);track.volume=.22})()
+   }else once(missing)()
+  })
  }
  const part=i=>{
   if(!valid())return
   if(i===scene.lines.length){finish();return}
   const [name,text,file]=scene.lines[i]
   label('Speaking…')
-  panel.querySelectorAll('.castLine').forEach((el,k)=>el.classList.toggle('now',i===k))
+  panel.querySelectorAll('.castLine').forEach((el,k)=>{
+   el.classList.toggle('now',i===k)
+   if(i===k)el.scrollIntoView({block:'nearest'})
+  })
   const next=()=>part(i+1)
-  if(file.startsWith('foe-')&&!available.has(file))speak(text,scene.boss,next)
-  else recorded(file,next,()=>{
+  recorded(file,next,()=>{
+   if(file.startsWith('foe-')){speak(text,scene.boss,next);return}
    toast(name+' · recording unavailable')
    if(scene.closing)later(next,Math.max(2000,text.length*55))
-   else label('Retry audio')
+   else {label('Retry audio');duck(false);track.volume=.22}
   })
  }
  const start=()=>part(0)
  if(narratorName==='off'){start();return}
  label('Narrating…')
  const local=()=>speak(scene.words,-1,start)
- if(!narratorName&&(scene.closing||available.has(scene.track)))recorded(scene.track,start,local)
+ if(!narratorName&&scene.track)recorded(scene.track,start,local)
  else local()
 }
 function presentScene(scene){
@@ -794,9 +801,9 @@ function presentScene(scene){
   '<h2>'+title+'</h2></div>':boss!=null?'<div class="bossTale" style="--realm:'+land(boss)+'">'+beast(boss)+'<h2>'+title+'</h2></div>':
  '<div class="storyPlate sceneCard'+(frame<2||frame===27?' stormOrigin':'')+'"><i class="plate" style="--plate:url('+storyArt(frame)+'?v=canon);--col:'+frame%3*50+'%;--row:'+Math.floor(frame%9/3)*50+'%"></i><h2>'+title+'</h2></div>'
  show('<section class="pocketSheet storyReader">'+line(tag(heading),btn('close','Skip'))+art+
- '<p>'+words+'</p>'+lines.map(([speaker,text])=>'<div class="castLine">'+(scene.closing?speakerArt(speaker):frame===0?'<span class="stormFace" role="img" aria-label="Sarko"></span>':frame===1?'<span class="morningFace" role="img" aria-label="Sarko"></span>':speakerArt(speaker))+ '<div>'+tag(speaker)+'<br>“'+text+'”</div></div>').join('')+
+ '<p>'+words+'</p>'+lines.map(([speaker,text])=>'<div class="castLine">'+(scene.closing?speakerArt(speaker):frame===0?'<span class="stormFace" role="img" aria-label="Sarko"></span>':frame===1||frame===27?'<span class="morningFace" role="img" aria-label="Sarko"></span>':speakerArt(speaker))+ '<div>'+tag(speaker)+'<br>“'+text+'”</div></div>').join('')+
  '<div class="row">'+btn('listenPage','▶ Listen')+(voiceOn?btn('quiet','Mute'):'')+'<label>Narrator <select id="storyNarrator" aria-label="Narrator"></select></label></div>'+
- '<div class="line">'+(back==null?'':btn('read:'+back,'Back'))+(next!=null?btn('read:'+next,scene.cue||'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
+ '<div class="line">'+(back==null?'':btn('read:'+back,'Back'))+(next!=null?btn('read:'+next,scene.cue==='Listen'?'Hear the calling':scene.cue||'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
  refreshVoices();panel.scrollTop=0
  if(voiceOn)playScene(scene)
 }
