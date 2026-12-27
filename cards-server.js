@@ -1,3 +1,4 @@
+import {campaignFiles} from './sarko-cards/campaign.js'
 import {startDraft,pickTrade,nextSeat,available} from './sarko-cards/specialties.js'
 import {rand} from './sarko-cards/game.js'
 import {setTraining,trainingXP} from './sarko-cards/camp.js'
@@ -58,10 +59,10 @@ app.get(['/','/sarko-cards'],(req,res)=>res.sendFile('sarko-cards/index.html',{r
 const ready=[...voiceScript().keys(),...closingVoices.keys()].filter(f=>existsSync(root+'/sarko-cards/voice/'+f))
 app.get('/sarko-cards/recordings.json',(req,res)=>res.json(ready))
 const returning=ending.flatMap(s=>s.lines.map(line=>line[2])).filter(f=>f.startsWith('opening-'))
-for(const file of new Set([...storyFiles,...returning]))app.get('/sarko-cards/voice/'+file,(req,res)=>res.sendFile('assets/dialogue/'+file,{root,headers:{'Cache-Control':'public, max-age=86400'}}))
+for(const file of new Set([...storyFiles,...returning,...campaignFiles]))app.get('/sarko-cards/voice/'+file,(req,res)=>res.sendFile('assets/dialogue/'+file,{root,headers:{'Cache-Control':'public, max-age=86400'}}))
 app.use('/sarko-cards/voice',express.static(root+'/sarko-cards/voice',{index:false,maxAge:'1d'}))
 const cues=['blade','heal','stars','fire','roar','ward','quake','bow']
-for(const file of ['finale.js',...new Set(ending.map(s=>'ending-'+s.frame+'.webp')),'specialties.js','camp.js','canon.js','wildArt.webp','craftArt.webp','feastArt.webp','closeArt.webp','unmarked.webp','morning.webp','armour.webp','sarko-origin.webp','chapter1.webp','chapter2.webp','chapter3.webp',...Array.from({length:7},(_,i)=>'hero'+(i+1)+'.webp'),'effects.js','fruit.js','life.js','life-view.js','story.js','trailers.js','lesson.js','training.webp','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
+for(const file of ['campaign.js','watch.js','finale.js',...new Set(ending.map(s=>'ending-'+s.frame+'.webp')),'specialties.js','camp.js','canon.js','wildArt.webp','craftArt.webp','feastArt.webp','closeArt.webp','unmarked.webp','morning.webp','armour.webp','sarko-origin.webp','chapter1.webp','chapter2.webp','chapter3.webp',...Array.from({length:7},(_,i)=>'hero'+(i+1)+'.webp'),'effects.js','fruit.js','life.js','life-view.js','story.js','trailers.js','lesson.js','training.webp','guide-score.mp3','stride-lift.webp',...cues.map(n=>'fx-'+n+'.mp3'),...heroes.map((_,i)=>'stride-'+i+'.webp')]){
  app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root,headers:{'Cache-Control':file.endsWith('.js')?'no-cache':'public, max-age=86400'}}))
 }
 const artwork=['arms','Guild','Hall','Rescue','Earth','Snow','Water','Light','Shadow','Fire','Thunder','party','party1','party3','guardians','wilds','garden','light-guardians','light-wilds','light-garden','faces','court','treasures','homecoming']
@@ -116,6 +117,30 @@ if(op==='unready'&&!r.g&&locals.includes(req.body.localSeat))seat=req.body.local
 if(['choose','preview','specialty','chess','unready','play'].includes(op)&&req.body.localSeat!=null&&req.body.localSeat!==seat)return fail('Player changed. Refreshing.',409)
 for(const i of locals)r.p[i].seen=now
 let p=r.p[seat];if(r.g&&!r.g.end)r.time=now
+// Observers get a read-only summary. A timing sample never counts as a game action.
+if(op==='activity'){
+ const t=r.g?.chess?r.g.party[seat]?.trip:r.g?.seat===seat?r.g.trip:null
+ const a=req.body.sample
+ if(!t||t.result||r.g.end||!a||req.body.localSeat!==seat||a.key!==t.key||a.step!==t.step||a.skill!==t.skill||!Number.isInteger(t.skill))return res.json({ok:false})
+ const pct=n=>Number.isFinite(n)?Math.max(0,Math.min(100,Math.round(n))):0
+ const phase=['active','cast','waiting','bite','reel','won','lost'].includes(a.phase)?a.phase:'active'
+ p.sample={key:t.key,step:t.step,skill:t.skill,phase,stage:Math.min(5,pct(a.stage)),progress:pct(a.progress),meter:pct(a.meter),misses:Math.min(3,pct(a.misses)),reel:!!a.reel,time:now}
+ return res.json({ok:true})
+}
+if(op==='watch'){
+ const watching=[]
+ if(r.g&&!r.g.end)for(const [i,h] of r.g.party.entries()){
+  if(i===seat||h.cpu)continue
+  const t=r.g.chess?h.trip:r.g.seat===i?r.g.trip:null
+  const q=r.g.chess?h.quiz||h.quizResult:r.g.questionsBySeat?.[i]||r.g.quizResults?.[i]
+  const a=r.p[i]?.sample
+  if(t){
+   const sample=a&&a.key===t.key&&a.step===t.step&&a.skill===t.skill&&!t.result&&now-a.time<6000?a:null
+   watching.push({seat:i,trip:{skill:t.skill,difficulty:t.difficulty,step:t.step,result:t.result,score:t.score,...(t.skill===5?{tiles:t.tiles,moves:t.moves,last:t.last,win:t.win}:{})},sample})
+  }else if(q)watching.push({seat:i,quiz:publicQuiz(q)})
+ }
+ return res.json({watching,rev:r.rev,seat})
+}
 if(op==='leave'){
 if(r.g?.end){for(const i of locals)r.p[i].left=true;if(r.p.every(x=>x.left))rooms.delete(id)}
 else if(!r.g){r.p=r.p.filter((_,i)=>!locals.includes(i));if(!r.p.length)rooms.delete(id)}

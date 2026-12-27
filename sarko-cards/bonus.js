@@ -51,7 +51,7 @@ const n=q.level||1
 if(i===0)h.atk=(h.atk||0)+n
 if(i===1)h.def=(h.def||0)+n
 if(i===2){const hp=q.legacy?3:n;h.max+=hp;if(h.hp)h.hp+=hp}
-q.claimed=true
+q.claimed=true;q.bonus=i
 log(h.name+' earned +'+n+' '+['Attack','Defense','Max Health'][i]+' for this run')
 return 'done'
 }
@@ -202,6 +202,86 @@ const extra=[
  "A rope", "Three days", "Matthew", "Flowers", "Bethany", "Barabbas", "Simon of Cyrene", "Salome", "When he explained Scripture", "Andrew",
  "Silas", "Thunder", "The East Gate", "Ezekiel", "Tarsus", "In a sling", "Spices", "Sharing a meal", "Fishing", "Righteousness",
 ]
+const hardDeck=`Which king brought out bread and wine when Abram returned from rescuing Lot?|Genesis 14:18|Melchizedek|Abimelech|Mamre|Ephron
+From whom did Abraham buy the field containing the cave of Machpelah?|Genesis 23:16–17|Ephron|Hamor|Araunah|Abimelech
+At which well did Isaac say the Lord had made room for them?|Genesis 26:22|Rehoboth|Esek|Sitnah|Beersheba
+Which of Jacob’s sons offered himself as a slave in Benjamin’s place?|Genesis 44:18–34|Judah|Reuben|Simeon|Levi
+On whose head did Jacob place his right hand when blessing Joseph’s sons?|Genesis 48:14|Ephraim|Manasseh|Joseph|Benjamin
+Who held up Moses’ hands alongside Aaron in the battle against Amalek?|Exodus 17:12|Hur|Joshua|Caleb|Eleazar
+Which tribe did Bezalel, son of Uri, belong to?|Exodus 31:2|Judah|Dan|Levi|Ephraim
+Who was appointed to work alongside Bezalel on the tabernacle?|Exodus 31:6|Oholiab|Ithamar|Hur|Phinehas
+Which sons of Aaron offered unauthorized fire before the Lord?|Leviticus 10:1|Nadab and Abihu|Eleazar and Ithamar|Nadab and Ithamar|Eleazar and Abihu
+Who spoke against Moses with Aaron and was struck with leprosy?|Numbers 12:10|Miriam|Zipporah|Deborah|Huldah
+What was Joshua called before Moses renamed him?|Numbers 13:16|Hoshea|Othniel|Shammua|Jephunneh
+Whose daughters brought the inheritance case before Moses?|Numbers 27:1|Zelophehad|Machir|Gilead|Hepher
+From which mountain did Moses see the land before his death?|Deuteronomy 34:1|Nebo|Hor|Ebal|Gerizim
+Which city did Caleb receive as an inheritance from Joshua?|Joshua 14:13|Hebron|Shiloh|Bethel|Jericho
+Who took the concealed silver, gold and garment from Jericho?|Joshua 7:20–21|Achan|Zabdi|Zerah|Carmi
+Which judge captured Debir before becoming Israel’s first deliverer?|Judges 1:13|Othniel|Ehud|Shamgar|Gideon
+Whose wife was Jael, who killed Sisera?|Judges 4:17|Heber|Barak|Jabin|Lapidoth
+Which judge defeated six hundred Philistines with an ox goad?|Judges 3:31|Shamgar|Samson|Ehud|Jephthah
+Which servant went down with Gideon to the enemy camp?|Judges 7:11|Purah|Zebah|Zalmunna|Joash
+Which tree agreed to rule in Jotham’s parable?|Judges 9:14–15|Bramble|Fig|Olive|Vine
+What did the nearer redeemer remove to confirm the transaction with Boaz?|Ruth 4:7–8|A shoe|A signet ring|A belt|A cloak
+Which son of Ruth and Boaz became Jesse’s father?|Ruth 4:17|Obed|Jesse|Salmon|Perez
+What name did Samuel give the stone between Mizpah and Shen?|1 Samuel 7:12|Ebenezer|Bethel|Galeed|Gilgal
+Who was the priest who gave David the consecrated bread at Nob?|1 Samuel 21:1–6|Ahimelech|Abiathar|Zadok|Eli
+Who told David that Saul had killed the priests of Nob?|1 Samuel 22:20–21|Abiathar|Doeg|Jonathan|Ahimelech
+Near which wilderness did David spare Saul in the cave?|1 Samuel 24:1–4|En Gedi|Ziph|Maon|Paran
+Who went down with David into Saul’s camp when they took his spear?|1 Samuel 26:6–7|Abishai|Joab|Asahel|Benaiah
+Which son of Jonathan ate at David’s table?|2 Samuel 9:11|Mephibosheth|Ishbosheth|Amnon|Adonijah
+Whose counsel did Hushai persuade Absalom to reject?|2 Samuel 17:14|Ahithophel|Joab|Zadok|Nathan
+Whose threshing floor did David buy to build an altar in 2 Samuel?|2 Samuel 24:24|Araunah|Naboth|Obededom|Barzillai
+Who asked Solomon to give him Abishag as his wife through Bathsheba?|1 Kings 2:13–17|Adonijah|Joab|Abiathar|Shimei
+At which place did God appear to Solomon in a dream and invite him to ask for a gift?|1 Kings 3:5|Gibeon|Jerusalem|Hebron|Bethel
+Which prophet tore a garment into twelve pieces before Jeroboam?|1 Kings 11:29–31|Ahijah|Shemaiah|Nathan|Elijah
+Who hid a hundred prophets in two caves from Jezebel?|1 Kings 18:4|Obadiah|Elijah|Elisha|Micaiah
+Which prophet predicted Ahab’s defeat at Ramothgilead despite the other prophets?|1 Kings 22:15–17|Micaiah|Elisha|Ahijah|Jehu
+Who asked for a double portion of his teacher’s spirit?|2 Kings 2:9|Elisha|Elijah|Gehazi|Micaiah
+Where did Elisha direct Naaman to wash seven times?|2 Kings 5:10|Jordan|Abana|Pharpar|Kishon
+Who pursued Naaman to obtain silver and clothing after Elisha declined them?|2 Kings 5:20–22|Gehazi|Hazael|Jehu|Joram
+Which priest found the Book of the Law during Josiah’s reign?|2 Kings 22:8|Hilkiah|Shaphan|Jehoiada|Zadok
+Which prophetess did Josiah’s officials consult about the book?|2 Kings 22:14|Huldah|Deborah|Noadiah|Anna
+Which Persian king issued the proclamation at the beginning of Ezra?|Ezra 1:1|Cyrus|Darius|Artaxerxes|Ahasuerus
+What office did Nehemiah hold before returning to Jerusalem?|Nehemiah 1:11|Cupbearer|Scribe|Treasurer|Captain of the guard
+Which gate stood near the square where Ezra read the Law?|Nehemiah 8:1|Water Gate|Sheep Gate|Fish Gate|Valley Gate
+What was Esther’s Hebrew name?|Esther 2:7|Hadassah|Vashti|Zeresh|Abihail
+Which of Job’s visitors waited to speak because the others were older?|Job 32:4|Elihu|Eliphaz|Bildad|Zophar
+In Isaiah’s vision, what did a seraph use to touch his lips?|Isaiah 6:6–7|A live coal|A scroll|An olive branch|A golden reed
+Which scribe wrote down Jeremiah’s words on a scroll?|Jeremiah 36:4|Baruch|Neriah|Jehudi|Gemariah
+Where was Jeremiah’s field that he bought from Hanameel?|Jeremiah 32:7|Anathoth|Ramah|Mizpah|Shiloh
+Beside which river did Ezekiel see his opening vision?|Ezekiel 1:1|Chebar|Ulai|Hiddekel|Euphrates
+Which prophet married Gomer, daughter of Diblaim?|Hosea 1:2–3|Hosea|Amos|Micah|Joel
+Which prophet described himself as a herdsman and a keeper of sycamore fruit?|Amos 7:14|Amos|Hosea|Haggai|Zechariah
+Which priestly division did Zechariah, father of John, belong to?|Luke 1:5|Abijah|Jedaiah|Jehoiarib|Immer
+Which tribe did Anna the prophetess belong to?|Luke 2:36|Asher|Judah|Benjamin|Levi
+Which prophet’s scroll was handed to Jesus in the synagogue at Nazareth?|Luke 4:17|Isaiah|Jeremiah|Daniel|Joel
+Who was the father of the blind man Bartimaeus?|Mark 10:46|Timaeus|Alphaeus|Zebedee|Jairus
+Which two disciples did Jesus send to prepare the Passover in Luke?|Luke 22:8|Peter and John|Peter and Andrew|James and John|Philip and Thomas
+Which disciple asked Jesus to show them the Father?|John 14:8|Philip|Thomas|Peter|Judas
+Which disciple told Jesus about the boy with five barley loaves?|John 6:8–9|Andrew|Philip|Thomas|John
+What was the name of the high priest’s servant whose ear Peter cut off?|John 18:10|Malchus|Caiaphas|Annas|Barabbas
+What was the name of the disciple identified on the road to Emmaus?|Luke 24:18|Cleopas|Matthias|Joseph|Nathanael
+Which of the seven appointed in Acts 6 was a convert from Antioch?|Acts 6:5|Nicolas|Philip|Prochorus|Nicanor
+At whose house on Straight Street did Ananias find Saul?|Acts 9:11|Judas|Simon|Jason|Cornelius
+Which disciple in Joppa was also called Dorcas?|Acts 9:36|Tabitha|Lydia|Rhoda|Priscilla
+Who recognized Peter’s voice at the gate after his escape from prison?|Acts 12:13–14|Rhoda|Mary|Tabitha|Lydia
+Which prophet predicted a famine during the reign of Claudius?|Acts 11:28|Agabus|Silas|Judas|Simeon
+Which proconsul sent for Barnabas and Saul on Cyprus?|Acts 13:7|Sergius Paulus|Gallio|Felix|Festus
+Whom did Paul choose to accompany him after parting ways with Barnabas?|Acts 15:40|Silas|Timothy|Titus|Mark
+Which couple explained the way of God more fully to Apollos?|Acts 18:26|Aquila and Priscilla|Ananias and Sapphira|Andronicus and Junia|Philologus and Julia
+In what town did Eutychus fall from a third floor window?|Acts 20:6–9|Troas|Ephesus|Miletus|Assos
+From where did Paul summon the Ephesian elders for his farewell?|Acts 20:17|Miletus|Troas|Corinth|Philippi
+Which island did the survivors of Paul’s shipwreck reach?|Acts 28:1|Malta|Crete|Cyprus|Patmos
+Who identifies himself as the writer taking down the letter to the Romans?|Romans 16:22|Tertius|Gaius|Erastus|Quartus
+Whom does Paul commend as a servant of the church at Cenchrea?|Romans 16:1|Phoebe|Priscilla|Mary|Junia
+Which household did Paul remember baptizing after naming Crispus and Gaius?|1 Corinthians 1:16|Stephanas|Chloe|Onesiphorus|Philemon
+Which coworker was left sick at Miletus?|2 Timothy 4:20|Trophimus|Erastus|Demas|Tychicus
+Who went to Thessalonica after leaving Paul because he loved the present world?|2 Timothy 4:10|Demas|Crescens|Titus|Mark
+Whom did Paul call his son and send back to Philemon?|Philemon 1:10|Onesimus|Epaphras|Archippus|Aristarchus
+Which church was told it had left its first love?|Revelation 2:1–4|Ephesus|Smyrna|Pergamum|Thyatira
+Which church was told it had a name for being alive but was dead?|Revelation 3:1|Sardis|Philadelphia|Laodicea|Smyrna
+Which church was told it had little strength yet had kept Christ’s word?|Revelation 3:7–8|Philadelphia|Ephesus|Sardis|Thyatira`.split('\n').map(x=>x.split('|'))
 const pool=[...bank,...victoryBank]
 export function victoryQuestion(n,seat,shuffle,people=1){
  // All seats use the same permutation. The next round continues after the last seat.
@@ -211,6 +291,14 @@ export function victoryQuestion(n,seat,shuffle,people=1){
  wrong.push(extra[row])
  const distractors=shuffle('wrong-'+n+'-'+seat,3).map(i=>wrong[i])
  const levels=[2,3,4].map(count=>{
+  // Keep the historical answer permutation for Survival checkpoint replays.
+  if(count===4){
+   const index=shuffle('hard-deck-v1',hardDeck.length)[(n*people+seat)%hardDeck.length]
+   const [prompt,verse,right,...others]=hardDeck[index]
+   const choices=[right,...shuffle('hard-wrong-'+n+'-'+seat,3).map(i=>others[i])]
+   const order=shuffle('answers-'+n+'-'+seat+'-4',4)
+   return {prompt,verse,answers:order.map(i=>choices[i]),correct:order.indexOf(0)}
+  }
   const choices=[right,...distractors.slice(0,count-1)]
   const order=shuffle('answers-'+n+'-'+seat+'-'+count,count)
   return {prompt,verse,answers:order.map(i=>choices[i]),correct:order.indexOf(0)}

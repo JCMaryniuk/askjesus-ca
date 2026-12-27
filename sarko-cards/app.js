@@ -1,3 +1,6 @@
+import {campaignPages,chapters,chapterLabel} from './campaign.js'
+import {thumbnail} from './life-view.js'
+import {observeTable} from './watch.js'
 import {startDraft,pickTrade,nextSeat,available as availableTrades,trades,specialtyText} from './specialties.js'
 import {rand} from './game.js'
 import {activeCamp,rankOf,leader,cache,catchTier,fish,grades,recipe,attackBoost,guardBoost,fruitRank,setTraining} from './camp.js'
@@ -6,25 +9,25 @@ import {signatures,dungeons,survivalCycle,heroPower,healAmount,weaponAttack,weap
 import {lifePanel,progress,resetLife,selectSkill,allowed} from './life-view.js'
 import {skillMove,level,tiers,SKILLS} from './life.js'
 import {newTrip} from './fruit.js'
-import {ending} from './finale.js'
-import {pages,skillVoices,storyArt,encounters,narrationKey} from './story.js'
+import {skillVoices,storyArt,encounters} from './story.js'
 import {showFilm,films} from './trailers.js?v=cast46'
 import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js'
 import {drawBoard,resetBoard,input as formationInput} from './formation.js'
 import {adjacent} from './fruit.js'
-import {continueRun,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,bookScenes,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
+import {continueRun,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
 const $=q=>document.querySelector(q),view=$('#view'),panel=$('#panel')
 const get=k=>{try{return localStorage.getItem('sarkoCCG.'+k)}catch{}}
 const put=(k,v)=>{try{localStorage.setItem('sarkoCCG.'+k,v)}catch{}}
 let nickname=''
-const face=i=>'<span role="img" aria-label="'+heroes[i][0]+'" class="face" style="--col:'+(i%4*100/3)+'%;--row:'+(i<4?0:100)+'%"></span>'
+const heroName=i=>i===3&&(g?.story||(!g&&mode==='Campaign'&&page!=='life'))?'Magnar':heroes[i][0]
+const face=i=>'<span role="img" aria-label="'+heroName(i)+'" class="face" style="--col:'+(i%4*100/3)+'%;--row:'+(i<4?0:100)+'%"></span>'
 const avatar=i=>i==null?'':`<span class="avatar">${face(i)}</span>`
 const who=i=>g?.party[i]?.cpu?'CPU '+g.party[i].name:room?.p[i]?.nickname||(online&&i===0?nickname:'')||'Player '+(i+1)
 let difficulty='Easy',mode='Survival',size=1,pick=0,ids=[],room=null,g=null,page='',busy=false,index=0,ally=0,card=-1,united=false,msg,filter=1,online=false,serial=0,loading=false
 const btn=(action,text,cls='',off=false)=>'<button data-do="'+action+'" class="'+cls+'" '+(off?'disabled':'')+'>'+text+'</button>'
 const tag=t=>'<div class="tag">'+t+'</div>', box=t=>'<section class="box">'+t+'</section>', line=(a,b)=>'<div class="line">'+a+b+'</div>'
 function pic(i,extra='',rank=2){
- return '<div role="img" aria-label="'+heroes[i][0]+'" class="portrait sprite hero'+i+' rank'+rank+'" style="--sheet:url(stride-'+i+'.webp?v=book);--x:0%;--y:0%;'+extra+'"></div>'
+ return '<div role="img" aria-label="'+heroName(i)+'" class="portrait sprite hero'+i+' rank'+rank+'" style="--sheet:url(stride-'+i+'.webp?v=book);--x:0%;--y:0%;'+extra+'"></div>'
 }
 // Keep horns, crowns and wings within the uneven hand-painted atlas rows.
 const beastRow=i=>i<12?[0,47.25,95.8][Math.floor(i/4)]:i>=24?[0,49.25,99][Math.floor(i%12/4)]:Math.floor(i%12/4)*50
@@ -160,7 +163,7 @@ function say(id){
  if(voiceOn)readLine()
 }
 function readLine(){
- const lines=spoken===31?[[31,'Narrator','The lantern dims, but hope remains. Rest, heroes. The road will be here when you return.']]:bookScenes[spoken-100]
+ const lines=spoken===31?[[31,'Narrator','The lantern dims, but hope remains. Rest, heroes. The road will be here when you return.']]:[]
  if(!voiceOn||!lines?.[lineIndex])return
  const [file,speaker,words]=lines[lineIndex],epoch=++voiceEpoch
  voice.onplaying=()=>{if(voiceEpoch===epoch)caption(speaker,words)}
@@ -303,7 +306,7 @@ view.innerHTML='<div class="guildHome '+(tableType?'configured':'')+'"><section 
  (hosting?setup(false):'<div class="line"><h2>Join a table</h2>'+btn('refresh','Refresh','bare')+'</div><div id="tables" aria-live="polite">Looking for chairs…</div>'+
  '<details id="invite"><summary>Private invite</summary><div class="row"><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code">'+btn('join','Join','gold')+'</div></details>'+
  '')+'<details><summary>Top runs</summary><section id="records"></section></details>':
- '<div class="hallActions">'+btn('campaign','Play Campaign','gold')+btn('quickSolo','Solo Survival','host')+'</div>')+('<div class="pocketTools">'+btn('lifeHome','Life skills')+btn('library','Field guide','bare')+'</div>')+'</div></div>'
+ '<div class="hallActions">'+btn('campaign','Play Campaign','gold')+btn('quickSolo','Solo Survival','host')+'</div>')+('<div class="pocketTools">'+btn('lifeHome',thumbnail(0,0)+'Life skills','lifeLink')+btn('library','Field guide','bare')+'</div>')+'</div></div>'
 refresh()}
 async function refresh(){if(loading||!$('#records'))return;loading=true;try{let {tables,scores,records}=await api('list');if(page!=='home'||!$('#records'))return;
 let leaders=scores.filter(r=>r.size===size).slice(0,3),best=records?.[size]||{}
@@ -328,18 +331,18 @@ function showDraft(){
  }).join('')
  const choices=SKILLS.map((name,k)=>{
   const owner=g.party.find(x=>x.trade===k),locked=!options.includes(k)
-  return btn('specialty:'+k,'<b>'+name+'</b><span>'+(locked?owner.name:'Lv '+rankOf(h,k)+' → '+(rankOf(h,k)+3))+'</span><strong>'+trades[k][0]+'</strong><small>'+specialtyText(k,g.chess)+'</small>','',!mine||locked)
+  return btn('specialty:'+k,thumbnail(h.id,k)+'<b>'+name+'</b><span>'+(locked?owner.name:'Lv '+rankOf(h,k)+' → '+(rankOf(h,k)+3))+'</span><strong>'+trades[k][0]+'</strong><small>'+specialtyText(k,g.chess)+'</small>','',!mine||locked)
  }).join('')
  view.innerHTML='<section class="draftPanel">'+line(tag('Life skills · '+(d.pick+1)+' / '+g.people),btn('home','Leave','bare'))+
  '<h2>'+(mine?h.name+' · Choose your specialty':'Waiting for '+who(seat)+' · '+h.name)+'</h2><p>+3 levels and a passive for this run. Your earned XP stays separate.</p>'+
  '<div class="draftBody"><aside>'+order+'<p>'+(g.people>1?'Highest roll picks first. Ties reroll. ':'')+(g.chess?'Rival squads can choose the same skill.':'One of each per team.'+(g.people>7?' Pick freely after all seven are taken.':''))+' CPUs pick last.</p></aside><div class="draftSkills">'+choices+'</div></div></section>'
 }
 function training(id,locked){
-let hero=heroes[id],buddy=heroes[hero[5]][0],choice=loadout[id]
+let hero=heroes[id],buddy=heroName(hero[5]),choice=loadout[id]
 const intro=mode==='Auto Chess'
  ?tag(hero[0]+' • Captain')+'<p>Gain 2 energy per strike and 1 when hit. Cast automatically at 4 energy.</p>'
- :tag(hero[0]+' • Passive')+'<p>'+passives[id]+' +1 · +2 with '+buddy+' standing</p>'
-return box(intro+'<h3 id="powers-'+id+'">'+(locked?(choice==null?'Active skills':'Locked · '+skills[id][choice][0]):'Choose '+hero[0]+'’s active skill')+'</h3><small>Pick 1 of 4 · '+(mode==='Auto Chess'?'':'One turn cooldown · ')+'Partner bonus with '+buddy+'</small>'+'<div class="powers">'+skills[id].map(([name,desc],j)=>btn('ability:'+id+'-'+j,heroSkill(id,j)+'<b>'+(j===choice?'✓ ':'')+name+'</b><small>'+desc+'</small>',j===choice?'picked':'',!!locked)).join('')+'</div>')
+ :tag(heroName(id)+' • Passive')+'<p>'+passives[id]+' +1 · +2 with '+buddy+' standing</p>'
+return box(intro+'<h3 id="powers-'+id+'">'+(locked?(choice==null?'Active skills':'Locked · '+skills[id][choice][0]):'Choose '+heroName(id)+'’s active skill')+'</h3><small>Pick 1 of 4 · '+(mode==='Auto Chess'?'':'One turn cooldown · ')+'Partner bonus with '+buddy+'</small>'+'<div class="powers">'+skills[id].map(([name,desc],j)=>btn('ability:'+id+'-'+j,heroSkill(id,j)+'<b>'+(j===choice?'✓ ':'')+name+'</b><small>'+desc.replaceAll('Isaac',heroName(3))+'</small>',j===choice?'picked':'',!!locked)).join('')+'</div>')
 }
 function choose(){
 if(page!=='pick')scrollTo(0,0)
@@ -349,7 +352,7 @@ view.innerHTML=line(tag(mode+(mode==='Campaign'?' • '+(room?.difficulty||diffi
 (online&&size>1?box(line('<div>'+tag(room.open?'Public table':'Invite code')+'<b class="big">'+room.id+'</b></div>',btn('copy','Copy invite'))+guildTable(room,true)+(room.seat===0&&mode!=='Duel'?'<details><summary>Change table size</summary><div class="group">'+[2,3,4,5,6,7,8].map(n=>btn('resize:'+n,n,n===size?'picked':'',n<room.p.length)).join('')+'</div></details>':'')+line(locked?btn('unready','Change hero'):'',room.seat===0?btn('begin','Start game','gold',(room.open?room.p.length<2:room.p.length!==size)||room.p.some(x=>!x.ids.length)):'Waiting for host to start')):'')+
 (sharing()?tag('On this device · '+room.p[room.seat].nickname+' · Profile '+(room.seat+1))+(locked?room.locals.slice(1).map(i=>btn('repick:'+i,'Change Player '+(i+1),'bare')).join(''):''):'')+
 '<h2>'+(locked?'Waiting for the party':need===1?'Choose your hero':ids.length===need?'Your team':'Player '+(ids.length+1)+' · Choose your hero')+'</h2><p>'+(locked?'You’re ready. '+(room.open?'The host can start with two or more ready players.':'The host starts when everyone is ready.')+'':online&&size>1?'Each player chooses one unique hero.':'Tap a card to add or remove it. '+(size>1?'Select in player order.':mode==='Learn'?'Choose partners to activate their bonuses.':mode==='Auto Chess'?'Choose your captain, then a life skill.':'Pick one hero. Three computer heroes will join.'))+'</p>'+
-'<div class="grid heroPick">'+heroes.map((h,i)=>btn('hero:'+i,face(i)+'<strong>'+(groupSkills&&ids.includes(i)?(ids.indexOf(i)+1)+' · ':'')+h[0]+'</strong><small>'+'Partner · '+heroes[h[5]][0]+' · '+h[1]+' HP</small><small>'+(other.includes(i)?'Taken':ids.includes(i)?'✓ '+(ids.indexOf(i)+1)+' • ':'')+h[8]+'</small>','card '+(ids.includes(i)?'picked':''),other.includes(i)||locked)).join('')+'</div>'+ids.map(i=>loadout[i]==null?training(i,locked):btn('reselect:'+i,heroes[i][0]+' · '+skills[i][loadout[i]][0]+(locked?'':' · Change'),'wide',locked)).join('')+'<div class="line gap"><div>'+tag('Selected • '+ids.length+' / '+need)+'<p class="teamNames">'+ids.map((x,j)=>(!online&&size>1?'P'+(j+1)+' · ':'')+heroes[x][0]+(ids.concat(other).includes(heroes[x][5])?' ✦':'')).join(' · ')+'</p></div>'+btn('go',online&&size>1?'Ready':'Start battle','gold',ids.length!==need||locked||mode!=='Learn'&&ids.some(x=>loadout[x]==null))+'</div>'}
+'<div class="grid heroPick">'+heroes.map((h,i)=>btn('hero:'+i,face(i)+'<strong>'+(groupSkills&&ids.includes(i)?(ids.indexOf(i)+1)+' · ':'')+heroName(i)+'</strong><small>'+'Partner · '+heroName(h[5])+' · '+h[1]+' HP</small><small>'+(other.includes(i)?'Taken':ids.includes(i)?'✓ '+(ids.indexOf(i)+1)+' • ':'')+h[8]+'</small>','card '+(ids.includes(i)?'picked':''),other.includes(i)||locked)).join('')+'</div>'+ids.map(i=>loadout[i]==null?training(i,locked):btn('reselect:'+i,heroes[i][0]+' · '+skills[i][loadout[i]][0]+(locked?'':' · Change'),'wide',locked)).join('')+'<div class="line gap"><div>'+tag('Selected • '+ids.length+' / '+need)+'<p class="teamNames">'+ids.map((x,j)=>(!online&&size>1?'P'+(j+1)+' · ':'')+heroes[x][0]+(ids.concat(other).includes(heroes[x][5])?' ✦':'')).join(' · ')+'</p></div>'+btn('go',online&&size>1?'Ready':'Start battle','gold',ids.length!==need||locked||mode!=='Learn'&&ids.some(x=>loadout[x]==null))+'</div>'}
 function tokens(h){return '<div class="tokens">'+Array.from({length:Math.floor(h.hp/5)},()=>'<span class="heart five">♥<i>5</i></span>').join('')+'<span class="heart">♥</span>'.repeat(h.hp%5)+(h.bonus?'<span class="heart green">♥<i>'+h.bonus+'</i></span>':'')+'<b>'+h.hp+'/'+h.max+'</b> <span class="blue">'+(h.shield?'⛨ '+h.shield:'')+'</span></div>'}
 function gem(i){return '<span class="gem" style="--gx:'+i%4*100/3+'%;--gy:'+(i<4?0:100)+'%"></span>'}
 function icon(k){
@@ -419,7 +422,7 @@ if(newGame.draft&&!newGame.end){
  g=newGame;page='draft';index=nextSeat(g);showDraft();return
 }
 if(page==='draft')scrollTo(0,0)
-if(newGame.last?.skill&&newGame.seq>watchedTurn)battleVoice(newGame.last.actor)
+if(!newGame.story&&newGame.last?.skill&&newGame.seq>watchedTurn)battleVoice(newGame.last.actor)
 if(newGame.chess){stopVoice();g=newGame;page='fight';battle();return}
 if(!online&&!newGame.end&&newGame.party[newGame.seat].cpu){
 cpuTimer=setTimeout(function playCPU(){
@@ -506,7 +509,7 @@ function lifeView(t,mine,name,reward){
  const id=[page==='life'?freeTrip.key:g.quizKey||g.seed,t.key,t.step,lifeSlot()].join('/')
  const heroId=page==='life'?lifeHero:g.party[online&&g.chess?room.seat:g.seat].id
  const selector=page==='life'?'<select id="lifeHero" aria-label="Choose hero">'+heroes.map(([hero],k)=>'<option value="'+k+'" '+(k===heroId?'selected':'')+'>'+hero+'</option>').join('')+'</select>':''
- return lifePanel(t,{mine,name,reward,trade:page==='life'?undefined:g.party[g.chess?room?.seat??g.seat:index]?.trade,slot:lifeSlot(),id,fruitView,heroId,heroName:heroes[heroId][0],selector})
+ return lifePanel(t,{mine,name,reward,trade:page==='life'?undefined:g.party[g.chess?room?.seat??g.seat:index]?.trade,slot:lifeSlot(),id,fruitView,heroId,heroName:page==='life'?heroes[heroId][0]:heroName(heroId),selector})
 }
 function mixFruit(_,n){
  const a=Array.from({length:n},(_,i)=>i)
@@ -566,7 +569,7 @@ function quizView(q,name,mine,op){
 const player=g.party.find(p=>p.name===name)
 const heading='<div class="questionHero">'+avatar(player?.id)+tag('Bible bonus · '+name)+'</div>'
 const levels=['Easy','Medium','Hard']
-if(q.levels)return box('<div class="outing wisdom">'+heading+'<h2>Choose a difficulty</h2><p>Get it right to earn a bonus for this game.</p><div class="growth">'+levels.map((label,i)=>btn(op+':'+(i+3),label+'<small>'+(i+2)+' choices</small><strong>+'+(i+1)+'</strong>','tierChoice',!mine)).join('')+'</div>'+btn(op+':-1','Skip','bare',!mine)+'</div>')
+if(q.levels)return box('<div class="outing wisdom">'+heading+'<h2>Choose a difficulty</h2><p>Get it right to earn a bonus for this game.</p><div class="growth">'+levels.map((label,i)=>btn(op+':'+(i+3),label+'<small>'+(i===2?'Bible details · 4':i+2)+' choices</small><strong>+'+(i+1)+'</strong>','tierChoice',!mine)).join('')+'</div>'+btn(op+':-1','Skip','bare',!mine)+'</div>')
 let answered=q.chosen!=null,right=q.chosen===q.correct
 const n=q.level||1
 let labels=answered?['⚔ +'+n+' Attack','🛡 +'+n+' Defense','♥ +'+(q.legacy?3:n)+' Max Health']:q.answers
@@ -689,7 +692,7 @@ function openDrawer(key){
  const title={hand:'Cards & targets',pets:'Pets of the Light',info:'Battle details'}[key]
  show('<section class="pocketSheet">'+line(tag(title),btn('close','Done','gold'))+drawerContent[key]+'</section>')
 }
-panel.addEventListener('close',()=>{if(!panel.open){stopScene();currentScene=null;drawer=''}})
+panel.addEventListener('close',()=>{if(!panel.open){const reading=drawer==='story';stopScene();currentScene=null;drawer='';if(reading&&page==='fight'&&g?.story)battle()}})
 const passSeat=()=>sharing()?room.seat:g.seat
 function passing(){
  if(sharing())return !g.end&&holder!==room.seat&&(g.chess?!g.party[room.seat].ready:g.seat===room.seat)
@@ -705,7 +708,7 @@ function englishVoices(){
 function refreshVoices(){
  const select=document.getElementById('storyNarrator')
  if(!select)return
- select.replaceChildren(new Option('Automatic',''),...englishVoices().map(v=>new Option(v.name,v.name)),new Option('Characters only','off'))
+ select.replaceChildren(new Option('Recorded voices',''),...englishVoices().map(v=>new Option(v.name,v.name)),new Option('Characters only','off'))
  select.value=narratorName
  if(select.selectedIndex<0)select.value=''
 }
@@ -780,12 +783,15 @@ function playScene(scene){
   recorded(file,next,()=>{
    if(file.startsWith('foe-')){speak(text,scene.boss,next);return}
    toast(name+' · recording unavailable')
-   if(scene.closing)later(next,Math.max(2000,text.length*55))
+   if(scene.chapter)later(next,Math.max(2000,text.length*55))
    else {label('Retry audio');duck(false);track.volume=.22}
   })
  }
  const start=()=>part(0)
- if(narratorName==='off'){start();return}
+ if(narratorName==='off'&&scene.lines.length){start();return}
+ if(narratorName==='off'||(!narratorName&&!scene.track)){
+  label('Reading…');later(start,Math.max(2000,scene.words.length*42));return
+ }
  label('Narrating…')
  const local=()=>speak(scene.words,-1,start)
  if(!narratorName&&scene.track)recorded(scene.track,start,local)
@@ -795,29 +801,27 @@ function presentScene(scene){
  stopVoice();stopScene()
  currentScene=scene;drawer='story'
  const {title,words,lines,frame,boss,heading,back,next}=scene
- const art=scene.closing?
+ const art=frame===28||frame===29?
+  '<div class="closingArt"><img alt="" src="firstlight-'+(frame===28?'Hall':'Light')+'.webp"><h2>'+title+'</h2></div>':scene.closing?
   '<div class="closingArt"><img alt="" src="ending-'+frame+'.webp">'+
   (frame===7?'<div class="reunion">'+canon.map((_,i)=>face(i)).join('')+'</div>':'')+
   '<h2>'+title+'</h2></div>':boss!=null?'<div class="bossTale" style="--realm:'+land(boss)+'">'+beast(boss)+'<h2>'+title+'</h2></div>':
  '<div class="storyPlate sceneCard'+(frame<2||frame===27?' stormOrigin':'')+'"><i class="plate" style="--plate:url('+storyArt(frame)+'?v=canon);--col:'+frame%3*50+'%;--row:'+Math.floor(frame%9/3)*50+'%"></i><h2>'+title+'</h2></div>'
- show('<section class="pocketSheet storyReader">'+line(tag(heading),btn('close','Skip'))+art+
- '<p>'+words+'</p>'+lines.map(([speaker,text])=>'<div class="castLine">'+(scene.closing?speakerArt(speaker):frame===0?'<span class="stormFace" role="img" aria-label="Sarko"></span>':frame===1||frame===27?'<span class="morningFace" role="img" aria-label="Sarko"></span>':speakerArt(speaker))+ '<div>'+tag(speaker)+'<br>“'+text+'”</div></div>').join('')+
- '<div class="row">'+btn('listenPage','▶ Listen')+(voiceOn?btn('quiet','Mute'):'')+'<label>Narrator <select id="storyNarrator" aria-label="Narrator"></select></label></div>'+
+ show('<section class="pocketSheet storyReader">'+line(tag(heading),btn('close',scene.chapter?(scene.closing?'Skip to results':'Skip to battle'):'Skip'))+art+
+ '<p>'+words+'</p>'+lines.map(([speaker,text])=>'<div class="castLine">'+(scene.closing||speaker!=='Sarko'?speakerArt(speaker):frame===0?'<span class="stormFace" role="img" aria-label="Sarko"></span>':frame===1?'<span class="morningFace" role="img" aria-label="Sarko"></span>':speakerArt(speaker))+ '<div>'+tag(speaker)+'<br>“'+text+'”</div></div>').join('')+
+ (scene.epilogue?'<p><em>'+scene.epilogue+'</em></p>':'')+'<div class="row">'+btn('listenPage',scene.track||lines.length?'▶ Listen':'▶ Auto-read')+(voiceOn?btn('quiet','Mute'):'')+'<label>Narrator <select id="storyNarrator" aria-label="Narrator"></select></label></div>'+
  '<div class="line">'+(back==null?'':btn('read:'+back,'Back'))+(next!=null?btn('read:'+next,scene.cue==='Listen'?'Hear the calling':scene.cue||'Next','gold'):btn('close',g.end?'Results':'To battle','gold'))+'</div></section>')
  refreshVoices();panel.scrollTop=0
  if(voiceOn)playScene(scene)
 }
+// Freeze the current encounter while another device is still reading it.
 function readPage(n){
- if(g.story&&g.end==='First Light restored'){
-  if(!ending[n])return
-  presentScene({...ending[n],closing:true,heading:'The City of Light · '+(n+1)+' / '+ending.length,
-   back:n?n-1:null,next:n+1<ending.length?n+1:null})
-  return
- }
- const list=pages(g)
- if(!list[n])return
- const [,title,words,name,text,frame,file]=list[n]
- presentScene({heading:'Journey Toward the Light · '+(n+1)+' / '+list.length,title,words,frame,track:narrationKey(frame,g.story.route),lines:[[name,text,file]],back:n?n-1:null,next:n+1<list.length?n+1:null})
+ if(!g?.story)return
+ const list=drawer==='story'&&currentScene?.sequence||campaignPages(g)
+ const p=list[n]
+ if(!p)return
+ presentScene({...p,sequence:list,heading:'Ch. '+p.chapter+' · '+chapters[p.chapter-1]+' · '+(n+1)+'/'+list.length,
+  back:n?n-1:null,next:n+1<list.length?n+1:null})
 }
 function readBoss(id){
  const [title,words,...lines]=encounters[id]
@@ -854,16 +858,10 @@ if(g.story&&!g.trip&&!g.quiz){
   readPage(0)
  }
 
-let storyId=g.end==='First Light restored'?105:g.end==='Party defeated'?31:g.end?-1:99+g.w
-if(storyId>=0){
-if(drawer!=='story'&&(g.end||g.kills===g.count-1))spoken=storyId;else if(spoken>=0)stopVoice()
-if(storyId>=100&&(g.end||g.kills===g.count-1)){
-let lines=bookScenes[storyId-100]
-let dialog='<details class="book"><summary>✦ Book dialogue · '+lines.length+' lines</summary>'+lines.map(([,name,text])=>'<p>'+speakerArt(name)+'<span><b>'+name+'</b> · '+text+'</span></p>').join('')+'</details>'
-recent=dialog+recent
-}
-if(g.end||g.kills===g.count-1)recent='<div class="row">'+btn('voice',voiceOn?'Voice on • Mute':'▶ Listen')+'</div>'+recent
-}else stopVoice()
+if(g.end==='Party defeated'){
+ spoken=31
+ recent='<div class="row">'+btn('voice',voiceOn?'Mute':'Listen')+'</div>'+recent
+}else if(spoken>=0)stopVoice()
 }
 if(!g.end&&g.trip){
 view.innerHTML=top+box(lifeView(g.trip,mine,h.name,g.duel?'shield':'team shield'))+log()
@@ -886,11 +884,11 @@ view.innerHTML=top+turnBanner()+box(options)+recent+log();return
 if(g.story&&!g.end){
 let c=g.story,v=c.vote
 top=line(tag(c.difficulty+' · '+(v?'Camp':(g.total+1)+' / 10')),(!v?btn('read:0','Story'):'')+btn('home','Leave'))+
-fold('chapter','Chapter '+g.w+' · '+c.name)+'<div class="story">'+tag('Chapter '+g.w+' / 5 • '+c.name)+' '+pages(g)[0][1]+' · '+e.name+'<br><small>'+c.boons.join(' • ')+'</small></div></details>'
+fold('chapter',v?'Choose a road':chapterLabel(g))+'<div class="story">'+tag('Stage '+g.w+' / 5 • '+c.name)+' '+(v?'Camp':campaignPages(g).at(-1).title+' · '+e.name)+'<br><small>'+c.boons.join(' • ')+'</small></div></details>'
 if(v){
 view.innerHTML=top+turnBanner()+box(tag('Camp • '+v.votes.length+' / '+size+' votes')+'<h2>Which road will you take?</h2><p>Living heroes recover half health. Only a boss win revives fallen heroes. Majority wins. P'+(v.leader+1)+' breaks a tie with their vote.</p><h3>'+(mine?'Choose your route':'Waiting for '+seat)+'</h3><div class="columns">'+v.options.map(([name,id,text,bonus],i)=>btn('route:'+i,'<div class="routeArt" style="--route:'+land(id)+'">'+beast(id)+'</div>'+'<h3>'+name+'</h3>'+text+'<p>'+bonus+'</p>','',!mine)).join('')+'</div>');return}
 }
-if(g.isBoss&&!g.end&&!g.reward&&e.hp>0&&encounters[e.id]){
+if(!g.story&&g.isBoss&&!g.end&&!g.reward&&e.hp>0&&encounters[e.id]){
  const key=[g.seed,g.mode,g.w,e.id].join('/')
  top+=btn('bossTale:'+e.id,'▶ Boss story · '+e.name,'taleButton')
  if(!g.story&&storyKey!==key&&!panel.open&&mine){
@@ -904,7 +902,7 @@ let won=g.end==='First Light restored'
 let route=g.story.journey
 let decision=won&&!room?btn('continue:yes','Continue into Survival','gold'):won&&room?box('<h2>Continue into Survival?</h2><p>Keep your heroes, pets, equipment and bonuses. Unranked. Everyone must agree.</p>'+room.p.map((p,i)=>'<span>'+who(i)+' · '+(p.choice||'waiting')+'</span>').join(' / ')+'<div class="row">'+btn('continue:yes','Continue','gold')+btn('continue:no','Finish here')+'</div>'):''
 view.innerHTML=line(tag('Journey Toward the Light • '+g.story.difficulty),(won?btn('read:0','Ending'):'')+btn('home','Lobby'))+
-'<section class="finale '+(won?'dawn':'')+'">'+tag(won?'✦ Victory • Rex Draconum defeated ✦':'Campaign results')+'<h1>'+g.end+'</h1><p>'+(won?'The battle is over. Beyond the horizon, the Heavenly City comes into view.':route.at(-1)+' • '+g.cleared+' chapters cleared')+'</p><b>'+g.cleared+'/5 chapters · '+g.total+' encounters · '+g.turn+' turns</b><small>'+route.join(' → ')+'</small></section>'+
+'<section class="finale '+(won?'dawn':'')+'">'+tag(won?'✦ Victory • Rex Draconum defeated ✦':'Campaign results')+'<h1>'+g.end+'</h1><p>'+(won?'Their journey to the City was over. Their purpose had only just begun.':route.at(-1)+' • '+g.cleared+' stages cleared')+'</p><b>'+g.cleared+'/5 stages · '+g.total+' encounters · '+g.turn+' turns</b><small>'+route.join(' → ')+'</small></section>'+
 decision+'<h2>Party results</h2><div class="results">'+g.party.map((x,i)=>'<div class="box">'+avatar(x.id)+tag(who(i))+'<h3>'+x.name+'</h3><b>'+x.damage+' damage</b><div>'+x.help+' aid · '+x.plans+' tactics</div>'+tokens(x)+'</div>').join('')+'</div>'+honors()+recent+log()+btn('home','Return to lobby','gold')
 return}
 if(g.end){
@@ -972,7 +970,7 @@ return '<section class="gap">'+tag('First Light • Honors')+'<div class="grid g
 function log(heading=true){if(heading)return fold('log','Battle log')+log(false)+'</details>';return box((heading?tag('Battle log'):'')+'<div class="history">'+(g.log.map(l=>'<div class="log"><small>'+l+'</small></div>').join('')||'Waiting for the first move.')+'</div>')}
 function receive(r){if(room?.id===r.id&&room.rev>r.rev&&!r.restored)return;let switched=r.seat!==room?.seat;if(switched&&r.locals?.length>1){holder=-1;scrollTo(0,0)}let pending=!switched&&room?.id===r.id&&!room.p[room.seat].ids.length?ids:[];let changed=switched||room?.rev!==r.rev||room?.id!==r.id;room=r;online=true;size=r.size;mode=r.mode;pick=r.pick;saveRoom()
 if(!changed&&r.g)return;if(!changed&&page==='pick')return
-if(r.g){if(page==='pick'||r.g.end&&!g?.end||r.g.quiz||r.g.trip||r.g.ballot||r.g.growth||r.g.release||r.g.bossOffer||r.g.story?.vote)scrollTo(0,0);update(r.g)}else{if(r.p[r.seat].ids.length)loadout[r.p[r.seat].ids[0]]=r.p[r.seat].active??0;ids=r.p[r.seat].ids.length?r.p[r.seat].ids.slice():pending.filter(i=>!r.p.some(p=>p.ids.includes(i)));choose()}}
+if(r.g){if(page==='pick'||r.g.end&&!g?.end||r.g.quiz&&!g?.quiz||r.g.trip&&!g?.trip||r.g.ballot||r.g.growth||r.g.release||r.g.bossOffer||r.g.story?.vote)scrollTo(0,0);update(r.g)}else{if(r.p[r.seat].ids.length)loadout[r.p[r.seat].ids[0]]=r.p[r.seat].active??0;ids=r.p[r.seat].ids.length?r.p[r.seat].ids.slice():pending.filter(i=>!r.p.some(p=>p.ids.includes(i)));choose()}}
 async function transact(op,params={}){if(busy)return;busy=true;serial++
 try{receive(await api(op,params))}
 catch(e){if(op==='create'&&size===1&&mode!=='Campaign'){toast('Playing offline • local score only');online=false;choose()}else if(room&&[403,404].includes(e.status))disconnected();else toast(e.message)}finally{busy=false}}
@@ -1110,7 +1108,7 @@ case 'help':help();break
 case 'library':library();break
 case 'showcase':skillShowcase();break
 case 'demonstrate':$('#castMove').onchange();break
-case 'inspect':drawer='';show(line(tag('Hero • '+heroes[i][8]),btn('close','Close ×'))+'<div class="zoom heroArt">'+face(i)+'</div><h2>'+heroes[i][0]+'</h2><p>'+canon[i].role+' · '+canon[i].look+'</p>'+tag(canon[i].slots+' × '+canon[i].weapon+(canon[i].shield?' · '+canon[i].shield:''))+training(i,true)+'<p>HP '+heroes[i][1]+' · Attack '+heroes[i][2]+' · Defense '+heroes[i][3]+'</p>'+btn('library','Field guide'));break
+case 'inspect':drawer='';show(line(tag('Hero • '+heroes[i][8]),btn('close','Close ×'))+'<div class="zoom heroArt">'+face(i)+'</div><h2>'+heroName(i)+'</h2><p>'+canon[i].role+' · '+canon[i].look+'</p>'+tag(canon[i].slots+' × '+canon[i].weapon+(canon[i].shield?' · '+canon[i].shield:''))+training(i,true)+'<p>HP '+heroes[i][1]+' · Attack '+heroes[i][2]+' · Defense '+heroes[i][3]+'</p>'+btn('library','Field guide'));break
 case 'scores':filter=size;scores();break
 case 'filter':filter=i;scores();break
 case 'theme':{
@@ -1282,6 +1280,7 @@ function animateTurn(x){
   })
  },i*step))
 }
+observeTable({api,view,avatar,who,state:()=>({room,g,page,online})})
 boot();setInterval(()=>{if(room)poll()},2300);setInterval(()=>{if(page==='home'&&!document.hidden)refresh()},5000)
 document.addEventListener('input',e=>{if(e.target.id==='nickname')nickname=e.target.value.replace(/[^a-zA-Z0-9 _-]/g,'').slice(0,14)})
 const music=$('#music'),file=$('#file');music.textContent='♫ Music'

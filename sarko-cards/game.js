@@ -149,17 +149,17 @@ function shield(h,n){h.shield=Math.min(8,h.shield+n)}
 function hurt(h,n,pierce=false){let absorb=pierce?0:Math.min(h.shield,n);h.shield-=absorb;n-=absorb;let t=Math.min(h.bonus||0,n);if(t)h.bonus-=t;n-=t;h.hp=Math.max(0,h.hp-n);return n}
 export const bookScenes=[[["book.ch9.watch-0","Diago","We are not alone."],["book.ch9.watch-1","Sarko","Something is watching between the trees."],["book.ch9.watch-2","Malachar","So... the Kingdom's champions are awakening."]],[["book.ch10.confrontation-0","Malachar","You taught me protection, Levi. You told me sacrifice had meaning. Then I watched people die anyway."],["book.ch10.confrontation-1","Sarko","For a moment, I can hear the grief beneath his anger."],["book.ch10.confrontation-2","Levi","You brought Shepherds into corruption."],["book.ch10.confrontation-3","Malachar","They chose what I chose. Look at them, Sarko. You are not the only ones who can stand together."],["book.ch10.confrontation-4","Sarko","A chained gorilla with a great axe. A shadow pantheress. A pale serpent. And another lion bearing a broken dove."],["book.ch10.confrontation-5","Levi","Stay together. Watch how they cover one another."]],[["book.ch11.counterattack-0","Malachar","You think humility makes you righteous?"],["book.ch11.counterattack-1","Levi","No. Grace does."],["book.ch11.counterattack-2","Sarko","Their formation is giving ground, but Malachar is still standing."]],[["book.ch14.canyon-0","Sarko","I still feel as if I barely understand any of this."],["book.ch14.canyon-1","Levi","The closer you grow to God, the more you realize how infinite He is."],["book.ch14.canyon-2","Naomi","Someone approaches."],["book.ch14.offer-0","Rex","You have grown stronger."],["book.ch14.offer-1","Waiz","That sounded threatening."],["book.ch14.offer-2","Levi","State your purpose."],["book.ch14.offer-3","Rex","To offer truth. You fight, suffer and bleed, yet remain servants."],["book.ch14.offer-4","Naomi","Something is wrong."]],[["book.ch15.dragonfire-0","Rex","Power belongs to those willing to rise above limits."],["book.ch15.dragonfire-1","Levi","Move!"],["book.ch15.dragonfire-2","Sarko","Kingdom Sanctuary!"],["book.ch15.dragonfire-3","Waiz","That was the opening attack?"],["book.ch15.dragonfire-4","Diago","Split formation!"]],[["book.ch15.defeat-0","Sarko","Divine Restoration."],["book.ch15.defeat-1","Rex","So this is what unity looks like."],["book.ch15.defeat-2","Levi","This is what love looks like."],["book.ch15.defeat-3","Sarko","Courage does not mean I never feel afraid. I can love, protect and obey, and trust God with what remains beyond my reach."],["book.ch16.aftermath-0","Waiz","Does this count as a team-building exercise?"],["book.ch16.aftermath-1","Amaya","Yes."],["book.ch16.aftermath-2","Magnar","Best team building!"],["book.ch16.aftermath-3","Hailey","I almost died seven times."],["book.ch16.aftermath-4","Waiz","Only seven? That is improvement."],["book.ch16.horizon-0","Naomi","We are close."],["book.ch16.horizon-1","Sarko","The Heavenly City."],["book.ch16.horizon-2","Waiz","How do you even describe that?"],["book.ch16.horizon-3","Levi","You do not."]]]
 const paths=[
-[['Serpent',32,'Break the serpent’s formation.','Every hero gains 2 shields each chapter.'],['Gorilla',33,'Face the axe of the chained gorilla.','Every hero gains +1 Strike damage.']],
-[['Corrupted Stone',34,'Hold the canyon against the stone sentry.','Every hero gains +1 Guard defense.'],['Corrupted Root',35,'Break the roots blocking the canyon.','Restore 2 extra hearts after battles, including this one.']]]
+[['Serpent',32,'Break the serpent’s formation.','Every hero gains 2 shields each stage.'],['Gorilla',33,'Face the axe of the chained gorilla.','Every hero gains +1 Strike damage.']],
+[['Corrupted Stone',34,'Hold the garden against the stone sentry.','Every hero gains +1 Guard defense.'],['Corrupted Root',35,'Break the roots blocking the canyon.','Restore 2 extra hearts after battles, including this one.']]]
 function chapter(s){
 let c=s.story,i=s.w-1
 let [name,id,text]=i===0?['The Shepherd’s call',16,'From First Light to the Hidden Garden.']:
 i===2?['Grace',12,'Stand with Levi and drive Malachar back.']:
 i===4?['The Dragon King',11,'Face Rex Draconum together.']:paths[(i-1)/2][c.route.at(-1)]
-c.name=name;c.text=text;c.foes=[[27,28,31,16],[id,30],[12],[29,id],[11]][i];(c.journey??=[]).push(name)
+c.name=name;c.text=text;c.foes=[[22,28,31,16],[id,30],[12],[id===34?35:34,id],[11]][i];(c.journey??=[]).push(name)
 s.isBoss=id<13;s.count=c.foes.length;s.seat=i%s.people;while(!s.party[s.seat].hp)s.seat=(s.seat+1)%s.party.length
 for(let h of s.party){h.bonus=0;h.spent=false;if(c.river)shield(h,2)}
-note(s,'Chapter '+s.w+' • '+name);spawn(s)
+note(s,'Stage '+s.w+' • '+name);spawn(s)
 }
 function camp(s){
 let c=s.story
@@ -193,13 +193,14 @@ while(ids.length<4)ids.push([...ids.map(id=>heroes[id][5]),0,1,2,3,4,5,6,7].find
 let s={biomes:!legacy,legacy,gearRules:!legacy,mode,people,seed,pick,w:1,step:0,turn:0,seat:0,kills:0,total:0,cleared:0,duel:mode==='Duel',log:[],party:ids.map((id,slot)=>({id,slot,active:loadout[slot]??0,cpu:slot>=humanSeats,name:heroes[id][0],max:heroes[id][1],hp:heroes[id][1],shield:0,bonus:0,weapon:-1,fruit:-1,deck:[],pack:0,hand:[],damage:0,help:0,plans:0,mark:false,cd:0,block:0}))}
 if(mode==='Auto Chess'){tournament(s);return s}
 for(let h of s.party)h.hand=mode==='Learn'?[h.id,10,18]:[draw(s,h),draw(s,h)]
-if(mode==='Campaign')s.story={difficulty,route:[],boons:[]}
+if(mode==='Campaign'){s.story={difficulty,route:[],boons:[]};for(const h of s.party)if(h.id===3)h.name='Magnar'}
 if(s.duel){s.party[1].shield=2;note(s,'Player 2 starts with 2 shields.')}else wave(s)
 supplyTurn(s)
 return s}
 export function continueRun(s){
 if(!s.story||s.end!=='First Light restored'||s.mode!=='Campaign')return false
 delete s.opened;for(const h of s.party)delete h.practiced
+for(const h of s.party)h.name=heroes[h.id][0]
 s.mode='Survival';s.expedition={smith:s.story.smith,frost:s.story.frost,river:s.story.river,heal:s.story.heal,boons:s.story.boons};s.w=1;s.total=0;s.cleared=0;s.seat=Math.max(0,s.party.findIndex(h=>h.hp));s.turn=0;s.suppliedTurn=null
 s.end=null;s.story=null;s.last=null;s.recent=[];s.bossScale=1;s.chosenBoss=null
 for(let h of s.party){h.spent=false;h.last=null;h.petTurn=-1}
@@ -289,14 +290,15 @@ export const signatures=['Canopy Vine Sweep','Moonshadow Pounce','Thunderstrike'
 export const survivalCycle=[0,1,2,3,4,5,9,10,11]
 function dungeonPack(s){
  const step=s.w-1-Math.floor(s.w/5)
- const index=s.story?[[6,6,8,3][s.kills],0,null,7][s.w-1]:s.biomes?survivalCycle[step%survivalCycle.length]:step%6
+ const index=s.story?[[1,6,8,3][s.kills],8,null,8][s.w-1]:s.biomes?survivalCycle[step%survivalCycle.length]:step%6
  const [name,land,pool]=dungeons[index]
  s.dungeon={name,land}
  const ids=shuffled(s,'pack'+s.w+'-'+s.kills,pool.length).map(i=>pool[i])
  if(s.story){
   const lead=s.story.foes[s.kills]
+  if(s.w===1)ids.splice(0,ids.length,...[[13,25],[27,28],[13,22],[24,18]][s.kills])
   if(s.w===2)ids.splice(0,ids.length,...(lead===30?[31,s.story.foes[0]]:[24,35]))
-  if(s.w===4)ids.splice(0,ids.length,...(lead===29?[15,34]:[17,23]))
+  if(s.w===4)ids.splice(0,ids.length,...(lead===34?[17,23]:[24,18]))
   return [lead,...ids.filter(x=>x!==lead)]
  }
  return ids
@@ -543,6 +545,7 @@ let q=s.questionsBySeat[a.seat]
 if(!q||a.action!=='Bible')return false
 let result=answer(q,s.party[a.seat],a.card,msg=>note(s,msg))
 if(result==='done'){
+if(q.chosen!=null)(s.quizResults??=[])[a.seat]={...q}
 s.questionsBySeat[a.seat]=null
 let pending=s.questionsBySeat.findIndex(Boolean)
 if(pending<0){
@@ -753,7 +756,7 @@ if(!e.hp&&s.flank?.length){
  s.foe=s.flank.shift();intent(s);return true
 }
 if(!e.hp){
-if(s.isBoss&&!e.offered&&e.leader!=null){
+if(!s.story&&s.isBoss&&!e.offered&&e.leader!=null){
 s.bossOffer={next:s.seat,damage:e.damage[e.leader]};s.seat=e.leader
 return true
 }
@@ -761,7 +764,7 @@ if(!e.asked&&['Campaign','Survival','Challenge'].includes(s.mode)){
 e.asked=true
 let n=s.questions||0
 s.questions=n+1;s.afterQuiz=s.seat
-s.questionsBySeat=Array.from({length:s.people},(_,i)=>victoryQuestion(n,i,(key,size)=>shuffled(s,(s.quizKey||'')+key,size),s.people))
+s.quizResults=[];s.questionsBySeat=Array.from({length:s.people},(_,i)=>victoryQuestion(n,i,(key,size)=>shuffled(s,(s.quizKey||'')+key,size),s.people))
 s.seat=0;s.quiz=s.questionsBySeat[0]
 return true
 }
@@ -775,7 +778,7 @@ if(s.kills<s.count){
  }
  spawn(s)
 }
-else {s.cleared=s.w;s.kills=0;note(s,'Wave '+s.w+' cleared')
+else {s.cleared=s.w;s.kills=0;note(s,(s.story?'Stage ':'Wave ')+s.w+' cleared')
 if(s.story){camp(s);return true}
 if(s.mode!=='Survival'){s.end='Victory';return true}
 if(s.isBoss){s.seat=0;prizes(s)}
@@ -817,10 +820,10 @@ const rules=[
 ['Enemy tricks',3,6,'Check warnings for shield piercing, splash damage to others or armor. Bosses hit harder at half health. Dragging out a battle raises incoming damage.'],
 ['Hearts and honors',0,6,'Gold hearts count as five. At zero health a hero falls. A party wipe ends the run. Damage, tactical plays and ally aid earn awards and contribute to MVP.']]
 if(mode!=='Duel'&&mode!=='Learn')rules.push(['Break their guard',3,2,'Guard against a braced enemy or block a whole attack. Your next hit gets three extra damage. A successful Dodge also creates an opening.'])
-if(['Campaign','Survival','Challenge'].includes(mode))rules.push(['Bible bonus',0,1,'Each player draws a different question from a shuffled pool of 120. Easy has two choices, Medium three and Hard four. Choose an extra stat for a correct answer. Skip without penalty.'])
+if(['Campaign','Survival','Challenge'].includes(mode))rules.push(['Bible bonus',0,1,'Easy and Medium draw from 120 questions. Hard draws from 80 separate questions with four closely related choices. Choose an extra stat for a correct answer. Skip without penalty.'])
 rules.push(['Life skills',4,7,'Pick a skill and difficulty for each of three attempts. Each win gives one shield to every standing hero, or just you in Duel. Wisdom needs three fruits in a line. Skip keeps earned shields.'])
 const extra={
-Campaign:[['The Dragon King',16,11,'Follow Sarko from First Light through ten encounters to the Heavenly City. Kill a monster to improve Strike, Guard or maximum health for this run. Only boss victories revive fallen heroes. Gear and cards carry forward.'],['Choose together',3,2,'At two crossroads, vote in turn. Majority wins, with the first voter breaking ties. The road changes your enemy and grants a lasting team bonus. Finish in one sitting.']],
+Campaign:[['The Dragon King',16,11,'Follow the book’s 17 chapters through ten encounters. Malachar and Rex cannot be tamed in the campaign. Kill a monster to improve Strike, Guard or maximum health for this run. Only boss victories revive fallen heroes. Gear and cards carry forward.'],['Choose together',3,2,'At two crossroads, vote in turn. Majority wins, with the first voter breaking ties. The road changes your enemy and grants a lasting team bonus. Finish in one sitting.']],
 Survival:[['Survive the waves',13,15,'Four regular waves, then a boss on every fifth wave. Vote for 1×, 2× or 3× boss health and team rewards. Health carries over. Every two waiting monsters add 1 damage, up to 3.'],['Climb the ladder',12,4,'Boss wins revive and restore half health. Pick a card each. Only a boss win revives fallen heroes. Rank by waves cleared, then extra kills, against the same player count.']],
 Challenge:[['Defeat the guardian',10,12,'Take down your chosen boss before the whole party falls. One guardian, one battle.']],
 Learn:[['Your first fight',1,2,'Follow the hints. Start with Waiz, equip Twin blades and use Radiant Mark. Defeat the wolf together.']],

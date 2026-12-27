@@ -1078,3 +1078,29 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
 .reunion .face{width:11.6%;border-radius:50%}
 .storyReader:has(.closingArt)>.line:last-child{position:sticky;bottom:0;background:#081523;padding:5px;flex-wrap:wrap}
 .storyReader:has(.closingArt) button{white-space:normal;max-width:100%}
+
+/* The same activity atlas is used in the lobby, specialty draft and play. */
+.tradePic{display:block;width:clamp(64px,8vw,108px);aspect-ratio:1.55;float:left;margin:0 10px 4px 0;border-radius:7px;background-size:300% 300%;box-shadow:0 0 0 1px #e3c68080;pointer-events:none}
+.pocketTools .lifeLink{display:flex;align-items:center;justify-content:center;gap:7px}
+.lifeLink .tradePic{width:clamp(44px,14vw,66px);margin:0}
+.draftSkills button{overflow-wrap:anywhere}
+.draftSkills small{clear:both}
+#peerPanel{max-width:680px;margin:10px auto;padding:9px;border-radius:12px;background:#091c30;border:1px solid #ac9259;color:#ffebb8}
+#peerPanel summary{min-height:32px;cursor:pointer;font:bold 17px Georgia}
+#peerPanel article{padding:8px 0;border-top:1px solid #d8ba753d}
+.peerTitle{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.peerAnswers,.watchChoices,.watchFruit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px auto}
+.peerAnswers span{background:#193857;color:white;border:1px solid #63809d;border-radius:7px;padding:7px;font:14px system-ui;overflow-wrap:anywhere}
+.peerAnswers .right,.watchFruit .matched{background:#125140;border-color:#8ce6a5}
+.peerAnswers .wrong{background:#662638;border-color:#ff8c8c}
+.watchChoices{grid-template-columns:repeat(auto-fit,minmax(94px,1fr));font:13px system-ui}
+.watchChoices .tradePic{float:none;width:100%;margin:0 0 6px}
+.watchFruit{grid-template-columns:repeat(4,1fr);max-width:250px}
+.watchFruit span{text-align:center;padding:5px;background:#20384c;border-radius:7px;font-size:26px}
+.watchFruit .swapped{outline:2px solid gold}
+#liveTrip progress,#peerPanel progress{accent-color:#ffcf67;width:75%}
+#peerPanel .lifeArt,#liveTrip .lifeArt{width:100%;max-width:400px;aspect-ratio:1.65}
+.storyReader .castLine{align-items:flex-start}
+.storyReader .castLine .tag{display:inline-block;margin:0;line-height:1.15}
+@media(max-width:720px){.draftSkills .tradePic{width:100%;aspect-ratio:2.15;float:none;background-size:300% 300%;margin:0 0 6px}.draftSkills strong{font-size:13px}.draftSkills button{align-self:stretch}}
+.peerMeter{margin:12px auto;background:#203b50;height:6px;border-radius:6px;position:relative;max-width:380px}.peerMeter i{width:10px;height:14px;position:absolute;top:-4px;border-radius:4px;background:#ffcf67;transform:translateX(-50%)}

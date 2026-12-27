@@ -25,7 +25,7 @@ export function frame(hero,i,a={}){
 function coords([atlas,n]){
  return '--plate:url('+atlas+'.webp?v=canon);--col:'+n%3*50+'%;--row:'+Math.floor(n/3)*50+'%'
 }
-function picture(hero,i,phase){
+export function picture(hero,i,phase){
  return '<i class="plate" aria-hidden="true" style="'+coords(frame(hero,i,{phase}))+'"></i>'
 }
 function renderAction(session,stage,good,text){
@@ -114,7 +114,7 @@ export function lifePanel(t,{slot,id,mine,name,reward,fruitView,heroId=0,heroNam
  if(key!==id){pick=-1;key=id;timer=null}
  const i=t.skill??pick,heading=t.camp?name+' · Team camp':free?'Player '+slot:name+' · '+(t.step+1)+' / 3 · '+t.score+' '+reward
  const skip=free?button('lifeHome','All skills','bare'):button('lifeMove:-1',t.camp?'Back to battle':'Skip stop · keep rewards','bare')
- if(!mine)return '<div class="lifePane"><h2>'+name+' · '+(t.skill==null?'Choosing a life skill':SKILLS[t.skill])+'</h2><p>Waiting for '+name+' to finish.</p></div>'
+ if(!mine)return '<div class="lifePane"><h2>'+name+' · Life skills</h2><div id="liveTrip">'+watchTrip(heroId,t)+'</div></div>'
  const saved=credit(slot,t,id,trade),p=progress(slot),xp=p.xp[i]
  const top='<div class="tag">'+heading+(free?' · '+heroName:'')+'</div>'
  if(i<0){
@@ -182,6 +182,10 @@ function bindTimer(session){
    msg=good?'Tap now to '+text.toLowerCase()+'.':a.skill===4&&a.step===4?'Quench in the green zone before the blade cools.':'Wait for the ring to turn green.'
   }
   if(!session.running&&!fishing)msg='Tap to start. Tap the scene when the ring turns green.'
+  if(session.running&&(!session.sent||performance.now()-session.sent>500||finished(a))){
+   session.sent=performance.now()
+   document.dispatchEvent(new CustomEvent('lifeSample',{detail:{skill:a.skill,stage:a.step,phase:a.phase,progress:100*bar.value,meter:100*position,misses:a.misses,reel:a.reel}}))
+  }
   renderAction(session,stage,good,text)
   if(tap.textContent!==text)tap.textContent=text
   if(hint.textContent!==msg)hint.textContent=msg
@@ -204,4 +208,19 @@ function bindTimer(session){
   trace.push(a.ticks||0);actActivity(a);paint()
  }
  paint();requestAnimationFrame(frame)
+}
+
+export function thumbnail(hero,i){
+ const [sheet,n]=frame(hero,i)
+ return '<i aria-hidden="true" class="tradePic" style="background-image:url('+sheet+'.webp?v=canon);background-position:'+n%3*50+'% '+Math.floor(n/3)*50+'%"></i>'
+}
+export function watchTrip(hero,t,a={}){
+ if(t.skill==null)return '<div class="watchChoices">'+SKILLS.map((name,i)=>'<div>'+thumbnail(hero,i)+name+'</div>').join('')+'</div><p>Choosing an activity…</p>'
+ const i=t.skill
+ const title='<b>'+SKILLS[i]+' · '+tiers[t.difficulty]+'</b>'
+ if(i===5)return title+'<div class="watchFruit">'+t.tiles.map((v,k)=>'<span class="'+(t.win?.includes(k)?'matched':t.last?.includes(k)?'swapped':'')+'">'+['🍎','🍇','🍋','🍓','🥝','🍊'][v]+'</span>').join('')+'</div>'+(t.result||t.moves+' swaps left')
+ const phase=t.result||a.phase
+ const stage={phase,step:a.stage||0,reel:a.reel,time:0,settle:1}
+ const status=phase==='won'?'Success!':phase==='lost'?'Try again':!phase?'Getting ready':i===0?({waiting:'Waiting for a bite',bite:'Bite!',cast:'Casting',reel:a.reel?'Reeling':'Resting'})[phase]:steps[i]?.[stage.step]
+ return title+'<div class="lifeArt sceneCard"><i class="plate" style="'+coords(frame(hero,i,stage))+'"></i><b>'+(status||'Playing')+'</b></div>'+(a.meter!=null&&!t.result?'<div class="peerMeter"><i style="left:'+a.meter+'%"></i></div>':'')+'<progress max="100" value="'+(phase==='won'?100:a.progress||0)+'"></progress> '+(phase==='won'?100:a.progress||0)+'%'+(a.misses?' · Misses '+a.misses+'/3':'')
 }
