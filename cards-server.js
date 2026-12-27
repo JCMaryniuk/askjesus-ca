@@ -25,7 +25,7 @@ const battlePath='/sarko-cards/rigs/'
 app.get(battlePath+'cast.json',(req,res)=>res.json(cast))
 for(const file of publicRigs)app.get(battlePath+file,(req,res)=>res.sendFile(file,{root,maxAge:'1d'}))
 app.get(battlePath+'engine.js',(req,res)=>res.sendFile('rpg3d.bundle.js',{root,maxAge:'1d'}))
-for(const file of ['battle-rigs.js','battle-cast.js','battle-art.js','adventure.js','first-light.js','field-combat.js'])app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root}))
+for(const file of ['battle-rigs.js','battle-cast.js','battle-art.js','adventure.js','first-light.js','field-combat.js','journey.js','landscape.js','tactics.js','journey.css'])app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root}))
 const rooms=new Map(),scores=[],records={},limits=new Map()
 const key=n=>randomBytes(n).toString('hex').toUpperCase()
 const seatKey=t=>createHash('sha256').update(t).digest('hex')
