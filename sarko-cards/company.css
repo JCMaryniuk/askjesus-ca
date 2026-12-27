@@ -76,3 +76,20 @@ body:has(.cp){overflow:hidden}
  .cpSetup .face{width:min(100%,11svh)}
  .cpCover>div{padding:8px}
 }
+
+.cpSignals{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.cpSignals span{position:absolute;transform:translate(-50%,-50%);text-shadow:0 1px 4px #140e06,0 0 5px #160708;color:#ffebb8;font:bold 16px/1 system-ui;white-space:nowrap}
+.cpSignals .alert{color:white;font-size:21px;background:#b62512;border:2px solid #ffe7a1;border-radius:50%;padding:1px 7px 3px;box-shadow:0 3px 6px #27130588}
+.cpSignals .wild{color:#ff6847;font-size:13px;-webkit-text-stroke:1px #621305}
+.cpSignals .loot{font-size:24px;color:#fff5bd;text-shadow:0 0 9px #ffa200,0 2px 6px #452303}
+.cpSignals .destination{background:#0a2031d9;color:#ffe4a3;border:1px solid #f6c56d;border-radius:15px;padding:6px 12px;font-size:13px}
+.cpHint.danger{background:#72190aeb;border-color:#ffdc77}
+.cpCover:has(.cpChart){position:fixed;z-index:8}
+.cpCover:has(.cpChart)>div{width:min(95vw,560px);padding:12px}
+.cpCover:has(.cpChart) p{margin:6px auto}
+.cp button.cpChart{display:block;aspect-ratio:1;width:min(100%,calc(100dvh - 235px));margin:auto;background-position:center;background-size:cover;cursor:crosshair;padding:0;border-color:#f3cb76}
+.cp button.cpChart:enabled:hover{transform:none}
+.cpChart span{position:absolute;transform:translate(-50%,-50%);color:white;border-radius:50%;background:#042c45cc;font-size:19px;line-height:25px;width:26px;box-shadow:0 0 4px #000b;border:1px solid #fff7cc}
+.cpChart .enemy{color:#ff9073;background:#6d0010d9}.cpChart .prize,.cpChart .way{color:#ffeb92;background:#723d07e6}
+.cpChart .you{z-index:1;background:#056576}
+.hallActions [data-do="campaign"]:enabled:hover{color:#361c04}

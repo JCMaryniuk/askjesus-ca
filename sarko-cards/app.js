@@ -305,7 +305,7 @@ view.innerHTML='<div class="guildHome '+(tableType?'configured':'')+'"><section 
  (hosting?setup(false):'<div class="line"><h2>Join a table</h2>'+btn('refresh','Refresh','bare')+'</div><div id="tables" aria-live="polite">Looking for chairs…</div>'+
  '<details id="invite"><summary>Private invite</summary><div class="row"><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code">'+btn('join','Join','gold')+'</div></details>'+
  '')+'<details><summary>Top runs</summary><section id="records"></section></details>':
- btn('explore','Explore First Light <small>Town & live battles</small>','flEnter')+'<div class="hallActions">'+btn('campaign','Play Campaign<small>4 heroes · 3D adventure</small>','gold')+btn('quickSolo','Solo Survival','host')+'</div>')+('<div class="pocketTools">'+btn('lifeHome',thumbnail(0,0)+'Life skills','lifeLink')+btn('library','Field guide','bare')+'</div>')+'</div></div>'
+ btn('explore','Explore First Light <small>Town & live battles</small>','flEnter')+'<div class="hallActions">'+btn('campaign','Play Campaign<small>4 heroes · Free roam</small>','gold')+btn('quickSolo','Solo Survival','host')+'</div>')+('<div class="pocketTools">'+btn('lifeHome',thumbnail(0,0)+'Life skills','lifeLink')+btn('library','Field guide','bare')+'</div>')+'</div></div>'
 refresh()}
 async function refresh(){if(loading||!$('#records'))return;loading=true;try{let {tables,scores,records}=await api('list');if(page!=='home'||!$('#records'))return;
 let leaders=scores.filter(r=>r.size===size).slice(0,3),best=records?.[size]||{}
@@ -783,7 +783,7 @@ async function playCompany(legacy){
  mode='Campaign';size=1;online=false;page='company'
  view.innerHTML='<p role="status">Gathering the company…</p>'
  try{
-  const {company}=await import('./company.js?v=1')
+  const {company}=await import('./company.js?v=fields1')
   if(page!=='company')return
   company(view,{face,toast,legacy,read(step){readingStep=step;readPage(0)},
    cards(){size=1;tableType='local';menu()},

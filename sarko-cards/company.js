@@ -1,14 +1,14 @@
 import {THREE as T,ModelLibrary} from './rigs/engine.js'
 import {resolve} from './battle-cast.js'
 import {gorilla,serpent,ribbon} from './battle-art.js'
-import {pose,dispose,prepareCompanion,effects} from './adventure.js?v=party1'
-import {city} from './first-light.js?v=journey1'
+import {pose,dispose,prepareCompanion,effects} from './adventure.js?v=fields1'
+import {scenery,paint,signals} from './wild-art.js'
 import {roster} from './field-combat.js'
 import {play} from './effects.js?v=town3'
-import {hike,walkable,trigger,finishNode,nextStep,length} from './journey.js?v=party1'
+import {hike,inside as walkable,project,trigger,finishNode,nextStep,distance as length,patrol,stalk} from './wild.js'
 import {styles,lightNames} from './tactics.js'
 import {petName} from './game.js'
-import {title,bookKey,roads,unique,full,newBook,loadBook,fromTable,chapter,trailFor,live,fightFor,cue,plan,contact,aim,settle,recordWin,advanceBook} from './company-rules.js'
+import {title,bookKey,roads,unique,full,newBook,loadBook,fromTable,chapter,trailFor,live,fightFor,cue,plan,contact,aim,settle,recordWin,advanceBook} from './company-rules.js?v=fields1'
 
 const $=(el,sel)=>el.querySelector(sel)
 const button=(id,label,cls='',off=false)=>'<button data-party="'+id+'" class="'+cls+'" '+(off?'disabled':'')+'>'+label+'</button>'
@@ -27,11 +27,12 @@ export function company(host,api){
  let saved=loadBook(),ids=[0,4,5,7],difficulty='Easy',s=null,t,b,phase='setup',version=0,closed=false
  let stage,field,tools,hint,cover,top,rosterEl,actions,strip,sky,scene,camera,renderer,lib,fx,trail,zone,sun,cast,resize,raf,last=0,time=0
  let player,party=[],foes=[],pet=null,path=[],keys=new Set(),line=[],order=null,focusRing,targetRing,notice=0
+ let ground,props,groundId,pins,alarm=false,dash=0,drag=null
  const actors=new Map(),pointer=new T.Raycaster(),floor=new T.Plane(V(0,1,0),0)
  const squad=()=>s.ids.map((id,i)=>({id,i,hero:true,name:title(id),hp:s.hp[i],max:full(s,id)}))
  function save(){
   if(!s)return
-  if(t&&player&&phase==='walk'){t.pos={x:player.x,z:player.z};s.trail={pos:t.pos,done:[...t.done]}}
+  if(t&&player&&phase==='walk'){t.pos={x:player.x,z:player.z};s.trail={open:1,pos:t.pos,done:[...t.done]}}
   try{localStorage.setItem(bookKey,JSON.stringify(s));saved=s}
   catch{api.toast('Device storage is unavailable. Keep this tab open to continue.')}
  }
@@ -42,7 +43,7 @@ export function company(host,api){
   for(const model of actors.values())dispose(model)
   actors.clear();zone?.dispose();lib?.dispose();trail?.dispose();fx?.dispose();sun?.shadow.dispose()
   for(const obj of [focusRing,targetRing])if(obj){obj.geometry.dispose();obj.material.dispose()}
-  renderer?.dispose()
+  ground?.dispose();props?.dispose();renderer?.dispose()
  }
  function setup(){
   const pick=Array.from({length:8},(_,i)=>button('member'+i,api.face(i)+'<span>'+title(i)+'</span><i>'+(ids.includes(i)?'✓':'')+'</i>',ids.includes(i)?'chosen':'',i===0)).join('')
@@ -59,7 +60,7 @@ export function company(host,api){
   if(hint.textContent!==msg)hint.textContent=msg
   notice=seconds
  }
- function stop(){keys.clear();path=[]}
+ function stop(){keys.clear();path=[];drag=null;dash=0}
  function modal(label,body,buttons){
   stop();cover.hidden=false
   cover.innerHTML='<div><h2>'+label+'</h2>'+body+'<footer>'+buttons.map(([a,v],i)=>button(a,v,i===0?'gold':'')).join('')+'</footer></div>'
@@ -84,8 +85,8 @@ export function company(host,api){
   rosterEl=$(root,'.cpParty');tools=$(root,'.cpTools small');actions=$(root,'.cpActions');strip=$(root,'.cpEnemies')
   renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
-  field.prepend(renderer.domElement)
-  scene=new T.Scene();scene.background=new T.Color(0xaedadd)
+  field.prepend(renderer.domElement);pins=signals(field)
+  scene=new T.Scene();scene.background=new T.Color(0x17233a)
   camera=new T.OrthographicCamera(-10,10,8,-8,.1,120)
   lib=new ModelLibrary();trail=ribbon(scene);fx=effects(scene)
   sun=new T.DirectionalLight(0xffefd3,2.36)
@@ -99,7 +100,19 @@ export function company(host,api){
   }
   focusRing=ring(0xffe36e);targetRing=ring(0xff5332)
   resize=new ResizeObserver(layout);resize.observe(field)
-  on(renderer.domElement,'pointerdown',tap)
+  on(renderer.domElement,'pointerdown',e=>{
+   if(!cover.hidden||phase==='loading'||order)return
+   if(b){tap(e);return}
+   renderer.domElement.setPointerCapture(e.pointerId)
+   drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+   tap(e)
+  })
+  on(renderer.domElement,'pointermove',e=>{
+   if(drag?.id!==e.pointerId||phase!=='walk')return
+   const x=e.clientX-drag.x,z=(e.clientY-drag.y)/.75
+   if(drag.joy||Math.hypot(x,z)>12){path=[];drag.joy={x,z}}
+  })
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])on(renderer.domElement,event,e=>{if(e.pointerId===drag?.id)drag=null})
   on(renderer.domElement,'webglcontextlost',()=>error(Error('WebGL lost')))
   const res=await fetch('rigs/cast.json');if(!res.ok)throw Error('Model manifest unavailable')
   cast=await res.json()
@@ -137,7 +150,8 @@ export function company(host,api){
  }
  function decorate(battle){
   if(zone){scene.remove(zone.root);zone.dispose()}
-  zone=city(battle,t);scene.add(zone.root)
+  zone=scenery(t,battle,ground,props);scene.add(zone.root)
+  pins(camera,null);alarm=false;hint.classList.remove('danger')
   for(const m of actors.values())m.visual.visible=false
   trail.update({},0,0,true);targetRing.visible=false
   if(s.partner!=null){
@@ -150,19 +164,33 @@ export function company(host,api){
   const w=field.clientWidth,h=field.clientHeight
   if(!w||!h)return
   const aspect=w/h
-  const v=b?Math.max(10.4,12.5/aspect):Math.max(15,13.5/aspect)
+  const v=b?Math.max(10.4,12.5/aspect):Math.min(35.98,35.98/aspect,Math.max(19.2,16.6/aspect))
+  zone?.size(aspect*v,v)
   Object.assign(camera,{left:-aspect*v/2,right:aspect*v/2,top:v/2,bottom:-v/2});camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,1550/Math.max(w,h)))
+  renderer.setPixelRatio(Math.min(2,devicePixelRatio,1900/Math.max(w,h)))
   renderer.setSize(w,h,false)
  }
+ function prompt(){
+  const n=nextStep(t)
+  if(n.type==='fight')return alarm?'Spotted! Run or turn to fight':'Tap to move · Drag to steer'
+  return 'Explore or head to '+n.name
+ }
  function routeControls(){
-  const n=nextStep(t),found=t.nodes.some(node=>node.type==='chest'&&t.done.has(node.index))
-  top.textContent=t.name
-  strip.replaceChildren()
-  actions.innerHTML=button('story','Story')+button('treasure',found?'Chest ✓':'Find chest','',found)+button('forward',n.type==='fight'?'Follow trail':n.type==='exit'?(s.step===10?'City gates':'Waystone'):n.name,'gold')
+  const n=nextStep(t)
+  top.textContent=t.name;strip.replaceChildren()
+  actions.innerHTML=button('story','Story')+button('map','Map')+
+   (n.type==='fight'?button('dash','Sprint','gold'):button('forward',n.name,'gold'))
   tools.textContent=chapter(s).label+' · '+s.difficulty
-  tell(n.type==='fight'?'Approach '+petName(n.foe)+' to battle':n.type==='exit'?'Walk to the waystone':n.name)
-  drawParty()
+  tell(prompt());drawParty()
+ }
+ function mapPanel(){
+  const n=nextStep(t)
+  const pin=(p,label,cls)=>'<span class="'+cls+'" style="left:'+(50+100*p.x/36)+'%;top:'+(50+100*p.z/48)+'%">'+label+'</span>'
+  const objective=n.type==='fight'?t.objective:'Walk to '+n.name+'.'
+  modal(t.name,'<p>'+objective+'</p><button class="cpChart" aria-label="Choose a destination on the map" style="background-image:url(realm-'+t.art+'.png)">'+
+   pin(player,'✦','you')+foes.map(f=>pin(f,'◆','enemy')).join('')+
+   (!t.done.has(1)?pin(t.chest,'✧','prize'):'')+
+   (n.type!=='fight'?pin(n,'➤','way'):'')+'</button><p>Tap anywhere to walk there.<br>✦ Party · <b style="color:#ff9185">◆ Enemies</b> · ✧ Chest</p>',[['stay','Back']])
  }
  function drawParty(){
   rosterEl.innerHTML=party.map((h,i)=>button('lead'+i,api.face(h.id)+'<span>'+h.name+'</span><small>'+(h.hp?h.hp+'/'+h.max+(h.shield?' +'+h.shield:''):'KO')+'</small><i style="width:'+100*h.hp/h.max+'%"></i>',(b?b.lead:s.lead)===i?'chosen':'',!h.hp||!!order)).join('')
@@ -185,13 +213,13 @@ export function company(host,api){
   decorate(false);party=squad()
   for(const h of party){
    const rank=(h.i-s.lead+4)%4
-   place(h,player.x+[0,-1.27,1.27,0][rank],player.z+[0,1.36,1.36,2.62][rank],Math.PI,2)
+   place(h,player.x+[0,-1.27,1.27,0][rank],player.z+[0,1.36,1.36,2.62][rank],Math.PI,2.36)
   }
   line=[{x:player.x,z:player.z}]
-  const n=t.nodes.find(n=>n.type==='fight'&&!t.done.has(n.index))
+  const n=t.fight&&!t.packGone
   foes=n?chapter(s).pack.map((id,i)=>{
-   const m={id,i,hp:1}
-   place(m,n.x+[0,-1.94,1.94][i],n.z+(i?-1.15:.42),0,i?1.52:2.1);return m
+   const m={id,i,hp:1,...patrol(t,i),height:t.pack.length===1?3.4:i?2.06:2.55}
+   place(m,m.x,m.z,0,m.height);return m
   }):[]
   routeControls();save()
  }
@@ -204,14 +232,18 @@ export function company(host,api){
    modal('Choose a road','<p>Your choice changes the encounter and grants a party bonus.</p>',roads[s.step].map(([name,desc],i)=>['road'+i,name+' · '+desc]))
    return
   }
-  await models(chapter(s).pack)
+  await Promise.all([models(t.packGone?[]:t.pack),...(!props?[paint(11).then(a=>{if(closed)a.dispose();else props=a})]:[]),
+   ...(groundId!==t.art?[paint(t.art).then(a=>{
+    if(closed||version!==serial){a.dispose();return}
+    ground?.dispose();ground=a;groundId=t.art
+   })]:[])])
   if(closed||version!==serial)return
   walk()
   if(s.read!==s.step)showBook()
  }
- function startBattle(){
+ function startBattle(focus=0){
   hide();stop();order=null
-  b=fightFor(s);decorate(true);party=b.team;foes=b.enemies
+  b=fightFor(s);b.focus=focus;decorate(true);party=b.team;foes=b.enemies
   const posts=[[-2,-1.45],[-2,1.65],[-4,-2.7],[-4,.48]]
   for(const h of party)place(h,...posts[h.i],1.53,2.12)
   const spots=foes.length===1?[[2.6,.1]]:foes.length===2?[[2.41,1.48],[3.38,-1.78]]:[[1.96,.28],[3.91,-2.78],[4.03,2.88]]
@@ -225,7 +257,7 @@ export function company(host,api){
   }
   const joined=recordWin(s,b)
   const n=t.nodes.find(n=>n.type==='fight')
-  finishNode(t,n);s.trail={done:[...t.done],pos:{x:n.x,z:n.z}};t.pos=s.trail.pos
+  finishNode(t,n);s.trail={open:1,done:[...t.done],pos:{x:player.x,z:player.z}};t.pos=s.trail.pos
   save()
   modal(s.step===9?'The Dragon King falls':'Victory','<p>'+foes.map(e=>e.name).join(' · ')+'</p>'+
    (joined!=null?'<p>'+lightNames[joined]+' joined as a Pet of the Light.</p>':'')+
@@ -240,32 +272,38 @@ export function company(host,api){
  }
  function visit(n){
   stop()
-  if(n.locked){tell('Defeat the enemies on this trail first.');return}
-  if(n.type==='fight'){save();startBattle();return}
+  if(n.locked){tell(n.locked.type==='fight'?t.objective:'Visit '+n.locked.name+' first.',2.6);return}
   if(n.type==='exit'){
    save()
-   modal(s.step===10?'Heavenly City':t.name+' · Waystone','<p>'+chapter(s).label+'</p>',[['next',s.step===10?'Complete campaign':'Next chapter'],['stay','Stay here']])
+   modal(s.step===10?'Heavenly City':t.end.name,'<p>'+chapter(s).label+'</p>',[['next',s.step===10?'Complete campaign':'Next chapter'],['stay','Stay here']])
    return
   }
   finishNode(t,n)
   if(n.type==='chest'){
    s.chests++;s.hp=s.hp.map(h=>h+5);play('heal')
   }
-  save();walk();tell(n.type==='chest'?'Dove chest · +5 max HP for every hero':n.name,2.3)
+  save()
+  if(n.type==='chest'){
+   for(const h of party){h.hp=s.hp[h.i];h.max=full(s,h.id)}
+   scene.remove(zone.root);zone.dispose();zone=scenery(t,false,ground,props);scene.add(zone.root)
+  }
+  routeControls();tell(n.type==='chest'?'Dove chest · +5 max HP for every hero':n.name,2.3)
  }
  function guide(goal){
   if(!goal||phase!=='walk')return
   path=hike(t,player,goal)
-  tell(goal.name?'Walking to '+goal.name:'Follow the path')
+  if(!alarm)tell(goal.name?'Heading to '+goal.name:'Tap to move · Drag to steer',2.1)
  }
  function march(dt){
-  const dx=+(keys.has('d')||keys.has('arrowright'))-+(keys.has('a')||keys.has('arrowleft'))
-  const dz=+(keys.has('s')||keys.has('arrowdown'))-+(keys.has('w')||keys.has('arrowup'))
+  let dx=+(keys.has('d')||keys.has('arrowright'))-+(keys.has('a')||keys.has('arrowleft'))
+  let dz=+(keys.has('s')||keys.has('arrowdown'))-+(keys.has('w')||keys.has('arrowup'))
+  if(drag?.joy){dx=drag.joy.x;dz=drag.joy.z}
   if(dx||dz)path=[]
+  dash=Math.max(0,dash-dt)
   const goal=path[0]||(dx||dz?{x:player.x+dx,z:player.z+dz}:null)
   player.run=false
   if(goal){
-   const d=length(goal,player),step=Math.min(d,dt*(keys.has('shift')?7.4:4.65))
+   const d=length(goal,player),step=Math.min(d,dt*(keys.has('shift')||dash>0?7.9:4.95))
    if(d>.005){
     const x=player.x+step*(goal.x-player.x)/d,z=player.z+step*(goal.z-player.z)/d
     player.yaw=direction(player,goal)
@@ -287,12 +325,23 @@ export function company(host,api){
    let index=0,gap=0
    while(index+1<line.length&&gap<back){gap+=length(line[index],line[index+1]);index++}
    const point=line[index],yaw=index?direction(point,line[index-1]):Math.PI
-   const dest={x:point.x-side*Math.cos(yaw),z:point.z+side*Math.sin(yaw)+Math.max(0,back-gap)}
+   const dest=project(t,{x:point.x-side*Math.cos(yaw),z:point.z+side*Math.sin(yaw)+Math.max(0,back-gap)})
    const d=length(dest,h),q=Math.min(1,dt*6.25/Math.max(.01,d))
    h.run=d>.08;h.yaw=h.run?direction(h,dest):player.yaw
-   h.x+=(dest.x-h.x)*q;h.z+=(dest.z-h.z)*q
+   Object.assign(h,project(t,{x:h.x+(dest.x-h.x)*q,z:h.z+(dest.z-h.z)*q}))
   }
-  if(notice>0&&(notice-=dt)<=0)tell('Follow the trail to '+nextStep(t).name)
+  let danger=false
+  for(const m of foes){
+   const state=stalk(t,m,party,dt)
+   if(state==='touch'){save();startBattle(m.i);return}
+   if(state!=='patrol')danger=true
+  }
+  if(alarm!==danger){
+   alarm=danger;hint.classList.toggle('danger',alarm)
+   if(alarm)tell(prompt())
+   else tell('You lost them',1.5)
+  }
+  if(notice>0&&(notice-=dt)<=0)tell(prompt())
  }
  function issue(cmd){
   if(phase!=='fight'||order||!cover.hidden)return
@@ -367,10 +416,13 @@ export function company(host,api){
   }
  }
  function frame(dt){
-  const at=b?V(0,1.04,0):V(player.x,0,player.z-1.65)
-  camera.position.set(at.x,b?15:21,at.z+20);camera.lookAt(at);camera.updateMatrixWorld()
+  const boundX=Math.max(0,18-camera.right),boundZ=Math.max(0,24-camera.top/.75)
+  const at=b?V(0,1.04,0):V(clamp(player.x,-boundX,boundX),0,clamp(player.z-Math.min(3.85,camera.top*.29),-boundZ,boundZ))
+  camera.position.set(at.x,b?15:22.678,at.z+20);camera.lookAt(at);camera.updateMatrixWorld()
   sun.target.position.copy(at);sun.target.updateMatrixWorld();sun.position.set(at.x-12,24,at.z+9)
   if(!still.matches)zone.animate(time)
+  zone.update([...party,...foes,...(pet?[pet]:[])])
+  pins(camera,b?null:t,foes)
   for(const h of [...party,...foes,...(pet?[pet]:[])]){
    pose(h.model,h,dt,h.hero)
    if(h.pet)h.model.follow(time*1000,-1,0,still.matches)
@@ -410,15 +462,16 @@ export function company(host,api){
    const h=[...foes,...party].filter(live).map(h=>[h,V(h.x,1,h.z).project(camera)]).map(([h,v])=>[h,Math.hypot((v.x+1)*rect.width/2+rect.left-e.clientX,(1-v.y)*rect.height/2+rect.top-e.clientY)]).sort((a,b)=>a[1]-b[1])[0]
    if(h&&h[1]<Math.max(28,rect.width/(camera.right*2)*1.35))act((h[0].hero?'lead':'target')+h[0].i)
   }else{
-   const goal=t.nodes.find(n=>length(n,point)<2.05&&n.type!=='start'&&!t.done.has(n.index))
-   guide(goal||point)
+   const goal=t.nodes.find(n=>length(n,point)<2.05&&!['start','fight'].includes(n.type)&&!t.done.has(n.index))
+   const target=foes.find(m=>length(m,{x:point.x,z:point.z+1})<1.5)
+   guide(goal||target||point)
   }
  }
  function menu(){
   if(!cover.hidden||phase==='loading'||phase==='result')return
   save()
   const petOptions=!b&&s.pets.length?'<label>Travelling companion<select aria-label="Travelling companion"><option value="">None</option>'+s.pets.map(id=>'<option value="'+id+'" '+(id===s.partner?'selected':'')+'>'+lightNames[id]+' · '+styles[id%3]+'</option>').join('')+'</select></label>':''
-  modal(t.name,'<p>'+chapter(s).label+' · '+s.difficulty+'</p><p>'+(b?'Choose a hero and target. Your other heroes attack with you. Fill four bond points for a united strike.':'Tap a path or use the arrow keys. Follow trail walks to the next objective. Your progress saves on this device.')+'</p>'+petOptions,
+  modal(t.name,'<p>'+chapter(s).label+' · '+s.difficulty+'</p><p>'+(b?'Choose a hero and target. Your other heroes attack with you. Fill four bond points for a united strike.':''+t.objective+' Tap the ground or drag to steer. Sprint for three seconds to escape. Cover breaks line of sight. When a monster touches a hero, the pack joins the fight.')+'</p>'+petOptions,
    [['stay','Resume'],...(!b?[['story','Story']]:[]),['home','Save & leave']])
  }
  function act(key){
@@ -450,6 +503,8 @@ export function company(host,api){
   if(key==='menu'){menu();return}
   if(key==='stay'){hide();return}
   if(!cover.hidden||order||phase==='loading'||phase==='result')return
+  if(!b&&key==='map'){mapPanel();return}
+  if(!b&&key==='dash'){dash=3;tell('Sprinting · 3 seconds',3);return}
   if(key.startsWith('lead')){
    const i=+key.slice(4)
    if(!party[i].hp)return
@@ -460,9 +515,17 @@ export function company(host,api){
    if(key.startsWith('target')){b.focus=+key.slice(6);commands()}
    if(key.startsWith('attack'))issue(+key.slice(6))
   }else if(key==='forward')guide(nextStep(t))
-  else if(key==='treasure')guide(t.nodes.find(n=>n.type==='chest'))
+
  }
- on(root,'click',e=>{const item=e.target.closest('[data-party]');if(item&&!item.disabled)act(item.dataset.party)})
+ on(root,'click',e=>{
+  const chart=e.target.closest('.cpChart')
+  if(chart){
+   const box=chart.getBoundingClientRect()
+   hide()
+   guide({x:((e.clientX-box.left)/box.width-.5)*36,z:((e.clientY-box.top)/box.height-.5)*48})
+   return
+  }
+  const item=e.target.closest('[data-party]');if(item&&!item.disabled)act(item.dataset.party)})
  on(root,'change',e=>{
   if(!e.target.matches('select')||b)return
   s.partner=e.target.value===''?null:Number(e.target.value);save();enter().catch(error)
@@ -478,7 +541,7 @@ export function company(host,api){
   if(phase==='fight'&&!e.repeat&&/^[1-5]$/.test(k))issue(Number(k)-1)
  })
  on(window,'keyup',e=>keys.delete(e.key.toLowerCase()))
- on(window,'blur',()=>{keys.clear();save()});on(window,'pagehide',save)
+ on(window,'blur',()=>{drag=null;keys.clear();save()});on(window,'pagehide',save)
  on(document,'visibilitychange',()=>{keys.clear();last=performance.now();if(document.hidden)save()})
  setup()
 }

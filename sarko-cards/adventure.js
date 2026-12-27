@@ -52,7 +52,7 @@ function pose(a,s,dt,hero){
   key=motion(a.entry,s.attack.name);state=s.attack;duration=.59
  }else if(s.flash>.04&&!s.guard&&s.mode!=='windup'){state=key='hit';duration=.29}
  else if(s.guard){state='guard';key=motion(a.entry,'Guard');duration=.73}
- else if(s.run){key=state=a.entry.actions.run?'run':'walk'}
+ else if(s.run){key=state=s.strolling&&a.entry.actions.walk?'walk':a.entry.actions.run?'run':'walk'}
  animate(a,state,key,duration)
  const turn=s.yaw-a.visual.rotation.y
  a.visual.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*19)

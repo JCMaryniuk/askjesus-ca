@@ -1,6 +1,6 @@
 import {heroes,petName,moves} from './game.js'
 import {roster} from './field-combat.js'
-import {makeTrip} from './journey.js?v=party1'
+import {fieldFor} from './wild.js'
 import {styles} from './tactics.js'
 import {chapterLabel} from './campaign.js'
 
@@ -49,13 +49,8 @@ export function chapter(s){
  return {name,theme,pack,label:chapterLabel({total:s.step,end:s.step===10?'First Light restored':''})}
 }
 export function trailFor(s){
- const {name,theme,pack}=chapter(s)
- const t=makeTrip(s.step,0,s.trail,[name,theme,pack.slice(0,1)])
- if(s.step===10){
-  t.nodes.filter(n=>n.type==='view').forEach((n,i)=>n.name=['City gates','Golden court'][i])
-  t.end.name='Heavenly City'
- }
- return t
+ const {name,pack}=chapter(s)
+ return fieldFor(s,name,pack)
 }
 export const live=a=>a.hp>0
 export function fightFor(s){
