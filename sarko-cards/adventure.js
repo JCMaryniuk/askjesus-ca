@@ -36,6 +36,12 @@ function animate(a,state,key,duration){
  action.setEffectiveTimeScale(duration?c.duration/duration:1).play()
  a.current=action;a.state=state
 }
+// Some native rigs apply their authored scale on the first frame of idle.
+export function prepareCompanion(a){
+ animate(a,'idle','idle',0)
+ a.mixer.update(.12)
+ ornament(a)
+}
 function pose(a,s,dt,hero){
  if(!a)return
  if(a.gripFix)RPGStage.prototype.restoreSwordPose(a)
@@ -437,7 +443,7 @@ export async function explore(host,back,use){
   const clone={...entry}
   for(const k of ['file','motionFile'])if(clone[k])clone[k]='rigs/'+clone[k]
   const a=entry.name==='Serpent'?serpent(clone):entry.name==='Gorilla'?gorilla(clone):await library.actor(clone)
-  if(entry.pet){ornament(a);return a}
+  if(entry.pet){prepareCompanion(a);return a}
   a.hitPoint=V()
   const shadow=new T.Mesh(new T.CircleGeometry(.77,26),new T.MeshBasicMaterial({color:0x170e09,opacity:.31,transparent:true,depthWrite:false}))
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.038;shadow.scale.y=.67

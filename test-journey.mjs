@@ -12,7 +12,8 @@ registerHooks({resolve(path,ctx,next){
  return next(path,ctx)
 }})
 globalThis.matchMedia=()=>({matches:false})
-assert.equal(typeof (await import('./sarko-cards/adventure.js')).explore,'function')
+const {prepareCompanion,explore}=await import('./sarko-cards/adventure.js')
+assert.equal(typeof explore,'function')
 const {city}=await import('./sarko-cards/first-light.js')
 const {encounter,fighter,command,advance,travel}=await import('./sarko-cards/field-combat.js')
 const cast=JSON.parse(readFileSync('assets-3d.json'))
@@ -91,3 +92,32 @@ for(const id of ids)for(let h=0;h<8;h++){
 }
 console.log({turns,live})
 assert.equal(turns,live)
+
+globalThis.self=globalThis
+globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}})
+const {ModelLibrary,THREE:T}=await import('./rpg3d.bundle.js')
+const {gorilla,serpent}=await import('./sarko-cards/battle-art.js')
+const {resolve}=await import('./sarko-cards/battle-cast.js')
+const lib=new ModelLibrary()
+lib.load=async file=>{
+ if(!lib.files.has(file)){
+  const bytes=readFileSync(file)
+  lib.files.set(file,lib.loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),''))
+ }
+ return lib.files.get(file)
+}
+for(let i=0;i<36;i++){
+ const e=resolve(cast,'p'+i)
+ if(e.motionFile)lib.motionFiles.set(e.motionFile,Promise.resolve(JSON.parse(readFileSync(e.motionFile)).map(c=>T.AnimationClip.parse(c))))
+ const a=e.name==='Serpent'?serpent(e):e.name==='Gorilla'?gorilla(e):await lib.actor(e)
+ prepareCompanion(a)
+ a.visual.scale.setScalar(1.28/e.height)
+ a.visual.position.set(-2.8,.095,-1.1);a.visual.rotation.y=1.3
+ for(let j=0;j<12;j++){
+  a.mixer.update(.08);a.visual.updateMatrixWorld(true);a.follow(j*80)
+  assert(a.halo.position.length()<1.65&&a.halo.position.y>.62,'detached halo '+e.name)
+ }
+ assert(!a.wings)
+}
+lib.dispose()
+console.log('Companion pose checks',36)
