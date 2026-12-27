@@ -2,7 +2,7 @@ import {campaignFiles} from './sarko-cards/campaign.js'
 import {startDraft,pickTrade,nextSeat,available} from './sarko-cards/specialties.js'
 import {rand} from './sarko-cards/game.js'
 import {setTraining,trainingXP} from './sarko-cards/camp.js'
-import {existsSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {ending,closingVoices} from './sarko-cards/finale.js'
 import {storyFiles,voiceScript} from './sarko-cards/story.js'
 import {publicQuiz} from './sarko-cards/bonus.js'
@@ -11,6 +11,21 @@ import {randomBytes,createHash} from 'node:crypto'
 import {order,tick} from './sarko-cards/chess.js'
 import {continueRun,start,act,heroes,bosses,wild,computerMove} from './sarko-cards/game.js'
 export function cardRoutes(app,root,express){
+// Expose only the model and motion files used on the Card Arena battlefield.
+const source=JSON.parse(readFileSync(root+'/assets-3d.json','utf8'))
+const cast={heroes:{},enemies:source.enemies}
+for(const [name] of heroes)cast.heroes[name]=source.heroes[name]
+const publicRigs=new Set()
+for(const entry of [...Object.values(cast.heroes),...Object.values(cast.enemies)]){
+ for(const file of [entry?.file,entry?.motionFile]){
+  if(file && /^assets\/(?:heroes|monsters|bosses|motions)\/[\w-]+\.(?:glb|json)$/.test(file))publicRigs.add(file)
+ }
+}
+const battlePath='/sarko-cards/rigs/'
+app.get(battlePath+'cast.json',(req,res)=>res.json(cast))
+for(const file of publicRigs)app.get(battlePath+file,(req,res)=>res.sendFile(file,{root,maxAge:'1d'}))
+app.get(battlePath+'engine.js',(req,res)=>res.sendFile('rpg3d.bundle.js',{root,maxAge:'1d'}))
+for(const file of ['battle-rigs.js','battle-cast.js','battle-art.js'])app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root}))
 const rooms=new Map(),scores=[],records={},limits=new Map()
 const key=n=>randomBytes(n).toString('hex').toUpperCase()
 const seatKey=t=>createHash('sha256').update(t).digest('hex')

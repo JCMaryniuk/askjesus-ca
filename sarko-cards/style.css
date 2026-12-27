@@ -1104,3 +1104,10 @@ button.actionScene{display:block;width:100%;aspect-ratio:1.53;max-height:34svh;m
 .storyReader .castLine .tag{display:inline-block;margin:0;line-height:1.15}
 @media(max-width:720px){.draftSkills .tradePic{width:100%;aspect-ratio:2.15;float:none;background-size:300% 300%;margin:0 0 6px}.draftSkills strong{font-size:13px}.draftSkills button{align-self:stretch}}
 .peerMeter{margin:12px auto;background:#203b50;height:6px;border-radius:6px;position:relative;max-width:380px}.peerMeter i{width:10px;height:14px;position:absolute;top:-4px;border-radius:4px;background:#ffcf67;transform:translateX(-50%)}
+
+.castCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.sprite.rigged,.sprite.rigged *{visibility:hidden!important;animation:none!important}
+.previewStage .filmActor:has(.rigged){animation:none;opacity:1}
+.orbit{display:inline-flex;gap:.5em;align-items:center;color:#ffe4a5;font:600 12px system-ui;margin-inline:.75em;vertical-align:middle}
+.orbit input{width:clamp(72px,11vw,140px);accent-color:#f6c969;height:19px;margin:0;padding:0}
+.field .impactText,.previewStage .filmHit{z-index:9}

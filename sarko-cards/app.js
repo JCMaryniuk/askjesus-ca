@@ -11,7 +11,7 @@ import {skillMove,level,tiers,SKILLS} from './life.js'
 import {newTrip} from './fruit.js'
 import {skillVoices,storyArt,encounters} from './story.js'
 import {showFilm,films} from './trailers.js?v=cast46'
-import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js'
+import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js?v=rig1'
 import {drawBoard,resetBoard,input as formationInput} from './formation.js'
 import {adjacent} from './fruit.js'
 import {continueRun,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
@@ -943,6 +943,7 @@ let items=!mine?'':fold('items',h.name+' · Cards and skills')+btn('inspect:'+h.
  weapons(h).filter(v=>v>=0).map(v=>cards[v][0]+' +'+weaponBonus(h.id,v)+' · ').join('')+(h.fruit>=0?'Fruit · '+cards[h.fruit][0]:'')+
  h.hand.map(id=>cards[id][0]).join(' · ')+'</details>'
 view.innerHTML='<div class="warRoom">'+top+board+hint+'<div id="playDeck">'+(mine?controls:'')+'</div>'+(pocket?'':items+info)+'</div>'
+ stageRigs(view.querySelector('.field'))
  if(pocket){
   drawerContent={hand:choices,pets:petMenu,info:items+info+turnBanner()+tag('Dodge odds')+dodgePreview(b[4]-(h.fruit===16?1:0),selected===22)}
   if(drawerContent[drawer]&&panel.open)openDrawer(drawer)
@@ -975,12 +976,17 @@ try{let {scores}=await api('list');if(!$('#ranks')||filter!==f)return
 let rows=scores.filter(r=>r.size===f)
 $('#ranks').innerHTML='<p>Device best • '+Math.floor(rec/100000)+' waves + '+rec%100000+' enemies</p>'+(rows.map((r,i)=>line('<span><b>#'+(1+rows.findIndex(x=>x.waves===r.waves&&x.kills===r.kills))+' '+r.title+'</b><small>'+r.heroes.join(' · ')+' / '+r.date+'</small></span>',r.waves+' waves + '+r.kills)).join('')||'No scores yet. Defeat one enemy online to place.')}
 catch{if($('#ranks'))$('#ranks').textContent='Offline • device best '+Math.floor(rec/100000)+' waves'}}
+const orbit='<label class="orbit">Angle <input data-angle aria-label="Rotate fighters" type="range" min="-180" max="180" value="0" step="5"></label>'
+async function stageRigs(host){
+ try{if(host)await (await import('./battle-rigs.js')).mount(host)}
+ catch(error){console.warn('Battle art fallback',error.message)}
+}
 function skillShowcase(){
  panel.scrollTop=0
  const cast=[...heroes.map(h=>h[0]),...bosses,...monsters]
  show(line(tag('Skill showcase'),btn('close','Close ×'))+
   '<div class="previewSelectors"><select id="castList" aria-label="Character">'+cast.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+
-  '</select><select id="castMove" aria-label="Move"></select></div><div class="filmStage previewStage"></div><div class="line"><strong id="castName"></strong>'+btn('demonstrate','▶ Show move','gold')+'</div><p id="castInfo"></p>')
+  '</select><select id="castMove" aria-label="Move"></select></div><div class="filmStage previewStage"></div><div class="line"><strong id="castName"></strong>'+orbit+btn('demonstrate','▶ Show move','gold')+'</div><p id="castInfo"></p>')
  const who=$('#castList'),move=$('#castMove'),stage=$('.previewStage')
  function preview(){
   const id=+who.value,j=+move.value,hero=id<8
@@ -1002,7 +1008,9 @@ function skillShowcase(){
     to.append(hit);setTimeout(()=>hit.remove(),700)
    }})
   }
-  setTimeout(demo,700)
+  stage.querySelector('.lead').dataset.rig=hero?'h'+id:pet?'p'+base:'h0'
+  stage.querySelector('.foeSide').dataset.rig=pet?'m13':hero?(ally?'h'+(id===1?0:1):'m13'):'m'+base
+  Promise.race([stageRigs(stage),new Promise(resolve=>setTimeout(resolve,3500))]).then(()=>setTimeout(demo,230))
  }
  function change(){
   const id=+who.value,names=id<8?skills[id].map(s=>s[0]):[...moves[id-8],petPower(id-8,1).name]
@@ -1187,9 +1195,9 @@ function arena(h,e,mine,seat){
   const hero=x.slot!=null,selected=!foe&&x===h
   const art=hero?pic(x.id):regalia(x.id,zone)
   const health=x.hp?'♥ '+x.hp+'/'+x.max+(x.shield?' ⛨'+x.shield:'')+(x.bonus?' +'+x.bonus:''):'KO'
-  const content=art+(hero&&x.pet?'<div class="companion" data-pet="'+x.id+'">'+lightPet(x.pet.id)+'</div>':'')+'<b>'+x.name+'</b><span>'+health+'</span><div class="bar"><div style="width:'+100*x.hp/x.max+'%"></div></div>'
+  const content=art+(hero&&x.pet?'<div class="companion" data-pet="'+x.id+'" data-rig="p'+x.pet.id+'">'+lightPet(x.pet.id)+'</div>':'')+'<b>'+x.name+'</b><span>'+health+'</span><div class="bar"><div style="width:'+100*x.hp/x.max+'%"></div></div>'
   const cls='unit '+(x.hp&&x.hp*4<=x.max?'critical ':'')+(selected?'acting ':'')+(!x.hp?'down ':'')+(foe?'opponent':'')
-  const key=' data-unit="'+(hero?'h':'m')+x.id+'"'
+  const key=' data-unit="'+(hero?'h':'m')+x.id+'" data-rig="'+(hero?'h':'m')+x.id+'"'
   if(g.mode!=='Learn'&&!foe&&mine&&ready.length>1&&ready.includes(x.slot))return '<button class="'+cls+'"'+key+' data-do="seat:'+x.slot+'">'+content+'</button>'
   return '<div class="'+cls+'"'+key+'>'+content+'</div>'
  }
@@ -1199,7 +1207,7 @@ function arena(h,e,mine,seat){
  const risk=!g.duel&&(e.power>=h.hp+(h.bonus||0)+(e.pierce?0:h.shield||0)||e.splash)
  const threat=g.duel?'duel':e.open?'opening':risk?'danger':''
  const status=(e.scale>1?e.scale+'× HP · ':'')+(e.mark?'Marked · ':'')+(e.open?'Opening +3 · ':e.braced?'Braced · ':'')
- return '<section class="arena"><div class="turn" role="status">'+(g.dungeon?g.dungeon.name+' · ':'')+(mine?'Your turn · '+seat:seat+'’s turn')+'</div>'+
+ return '<section class="arena"><div class="turn" role="status">'+(g.dungeon?g.dungeon.name+' · ':'')+(mine?'Your turn · '+seat:seat+'’s turn')+orbit+'</div>'+
  '<div class="field '+(g.duel||g.mode==='Learn'?'Light':g.dungeon?.name==='Hidden Jungle'?'Earth jungle':g.dungeon?.land||realm(e.id))+'">'+scenery(zone)+'<div class="glints" aria-hidden="true">'+Array.from({length:18},(_,k)=>'<i style="left:'+(k*37%99)+'%;top:'+(k*17%94)+'%;animation-duration:'+(3+k%5*.72)+'s;animation-delay:-'+k*.47+'s"></i>').join('')+'</div><div class="team '+(party.length>4?'large':'')+'">'+party.map(x=>unit(x,false)).join('')+'</div>'+
  '<div class="rival">'+unit(e,true)+'<small class="threat '+threat+'">'+(risk?'⚠ ':'')+status+incoming+'</small></div></div>'+
  (g.flank?.length?'<div class="targetRow" aria-label="Choose a target">'+[e,...g.flank].sort((a,b)=>a.place-b.place).map(x=>btn('target:'+x.id,regalia(x.id,zone)+'<span><b>'+x.name+'</b><small>'+(x===e?'✓ ':'')+'♥ '+x.hp+' · Hit '+x.power+'</small></span>',x===e?'aimed':'',!mine||x===e)).join('')+'</div>':'')+
@@ -1245,7 +1253,7 @@ function animateTurn(x){
   const bar=to.querySelector('.bar'),before=100*f.dest.hp/f.dest.max,after=100*f.after/f.dest.max
   if(bar&&!reduced.matches&&before!==after)bar.firstElementChild.style.width=before+'%'
   perform(field,from,to,f.fx==='Strike'&&!x.skill?'Strike':name,{
-   special:!x.supply&&(x.skill&&f.source.hero||f.source.pet||f.fx==='enemy'),light:!!f.source.pet,hero:f.source.hero?f.source.id:null,support:f.fx==='heal',healed,shield:shield||blocked,blockSelf:x.action==='Guard'&&f.source.hero,
+   evade:f.fx==='evade',rigMove:f.source.hero?x.action:f.label,special:!x.supply&&(x.skill&&f.source.hero||f.source.pet||f.fx==='enemy'),light:!!f.source.pet,hero:f.source.hero?f.source.id:null,support:f.fx==='heal',healed,shield:shield||blocked,blockSelf:x.action==='Guard'&&f.source.hero,
    impact(color){
     if(bar&&before!==after){
      bar.firstElementChild.style.width=after+'%'

@@ -469,15 +469,17 @@ export function perform(host,from,to,name,opts={}){
  const dx=(X-x)*reach,dy=(Y-y)*reach
  const duration=fast?460:900,contact=still.matches?0:duration*.54
  const flight=fast?132:kind==='boulder'?365:ranged?265:155
+ host.onbattle?.(from,to,opts.rigMove||name,{duration,reach,color,support:opts.support,evade:opts.evade})
  if(!still.matches&&actor){
   from.classList.add('performing')
-  if(id!=null)cycle(actor,id,reach?(fast?'advance':'both'):'attack',dir,duration)
+  if(id!=null&&!actor.classList.contains("rigged"))cycle(actor,id,reach?(fast?'advance':'both'):'attack',dir,duration)
   const path=(u,v,offset)=>({transform:'translate('+u+'px,'+v+'px)',offset})
   const push=dir*(fast?3:7)
   if(opts.special)castingLight(host,x,y,Math.min(fast?58:144,Math.max(28,actor.offsetHeight*.88)),kind,color,duration,opts.light)
   const arc=opts.special?castArc(kind,opts.light?-dir:dir,opts.light?-dx:dx,dy,Math.min(fast?10:32,actor.offsetHeight*.23)):[path(0,0,0),path(-push,2,.09),path(dx*.8,dy*.8-4,.33),path(dx-push,dy,.44),
    path(dx+push,dy-2,.54),path(dx+push,dy-2,.62),path(dx*.65,dy*.65-4,.78),path(0,0,1)]
-  actor.animate(arc,
+  if(actor.classList.contains("rigged"))setTimeout(()=>from.classList.remove("performing"),duration)
+  else actor.animate(arc,
    {duration,easing:'linear'}).onfinish=()=>{if(!actor.querySelector('.pose'))from.classList.remove('performing')
     else requestAnimationFrame(()=>from.classList.remove('performing'))}
  }
@@ -493,7 +495,7 @@ export function perform(host,from,to,name,opts={}){
  setTimeout(()=>{
   if(!host.isConnected)return
   if(sample!=='bow')play(sample)
-  if(!opts.support&&!still.matches&&target&&from!==to&&kind!=='heal'&&kind!=='shield'){
+  if(!opts.support&&!still.matches&&target&&!target.classList.contains('rigged')&&from!==to&&kind!=='heal'&&kind!=='shield'){
    const force=fast?3:['crack','hammer','boulder'].includes(kind)?10:6
    target.animate([{translate:'0 0'},{translate:dir*force+'px -3px',offset:.22},{translate:'0 0'}],{duration:240})
   }
