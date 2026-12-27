@@ -7,8 +7,8 @@ import {createHash} from 'node:crypto'
 const dir=new URL('./voice/',import.meta.url)
 const tasks=new Map([...voiceScript(),...closingVoices])
 const lesson=Object.values(lessons).flat()
-const roles=['Narrator','Cassiel',...encounters.slice(0,11).map(row=>row[0])]
-const preferred=['Brian','Eric','Liam','Daniel','Arnold','River','Charlotte','Callum','Jessica','Charlie','Patrick','Roger','Aria']
+const roles=['Narrator',...encounters.slice(0,11).map(row=>row[0]),'Cassiel']
+const preferred=['Brian','Liam','Daniel','Arnold','River','Charlotte','Callum','Jessica','Charlie','Patrick','Roger','Aria','George']
 const hash=s=>createHash('sha256').update(s).digest('hex')
 const old=JSON.parse(readFileSync(new URL('../assets/dialogue/voice-cast.json',import.meta.url))).cast
 const key=process.env.ELEVENLABS_API_KEY
@@ -55,7 +55,7 @@ for(const [role,v] of Object.entries(assignments)){
 }
 const castIDs=new Set(Object.values(assignments).map(v=>v.voice_id))
 for(const role of new Set([...lesson,...closingVoices.values()].filter(([role])=>!roles.includes(role)).map(row=>row[0]))){
- const matches=voices.filter(v=>manifest.roles[role]?v.voice_id===manifest.roles[role]:v.name.trim().toLowerCase()===old[role].toLowerCase())
+ const matches=voices.filter(v=>manifest.roles[role]?v.voice_id===manifest.roles[role]:first(v.name)===first(old[role]))
  if(matches.length!==1||castIDs.has(matches[0].voice_id))throw Error("Missing or duplicate campaign voice for "+role)
  manifest.roles[role]=matches[0].voice_id;castIDs.add(matches[0].voice_id)
  console.log(role+" — "+matches[0].name)
