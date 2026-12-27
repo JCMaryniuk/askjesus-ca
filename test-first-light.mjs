@@ -70,3 +70,19 @@ for(let id of foes)for(let i=0;i<8;i++){
 }
 console.log('Winning matchups',victories,'of',foes.length*8)
 assert.equal(victories,foes.length*8)
+
+for(const id of foes){
+ const p=fighter(cast,0),f=encounter(cast,id)
+ p.x=-4;p.z=.55;f.x=4;f.z=-.55
+ p.guard=true
+ let lanes=0
+ for(let i=0;i<600;i++){
+  advance(p,f,1/60,()=>{})
+  if(f.mode==='recover'){
+   if(f.attack.lane)lanes++
+   assert(dist(p,f)>=f.spacing-.001 && dist(p,f)<3.22,'melee clearance '+id)
+  }
+ }
+ assert(lanes>0)
+}
+console.log('Charge spacing',foes.length)

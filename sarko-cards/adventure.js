@@ -242,6 +242,7 @@ export async function explore(host,back,use){
  async function start(foe=null,training=false){
   const n=++session
   hitStop=0
+  for(const label of map.querySelectorAll('.flFloat'))label.remove()
   ui('skill').textContent=roster[+choice.value][1]
   resetInput();ready=false;over=false;suspended=false;result.hidden=true
   choice.disabled=true;ui('pause').hidden=true;bar.hidden=true
@@ -270,7 +271,7 @@ export async function explore(host,back,use){
   layout();follow.set(0,f?1.24:0,f?0:2);trail.update({},0,0,true)
   try{
    if(!actor){const next=await loadActor(p.entry);if(n!==session){dispose(next);return}actor=next;scene.add(actor.visual)}
-   if(f){const next=await loadActor(f.entry);if(n!==session){dispose(next);return}enemy=next;scene.add(enemy.visual)}
+   if(f){const next=await loadActor(f.entry);if(n!==session){dispose(next);return}enemy=next;enemy.visual.scale.setScalar(({0:.82,1:.87,5:.86,6:.86,18:.93})[foe]||1);scene.add(enemy.visual)}
    actor.visual.rotation.y=p.yaw
    choice.disabled=!!f;choice.hidden=!!f;bar.hidden=!f;ui('pause').hidden=!f
    if(f){meters[0].max=p.max;meters[1].max=f.max;enemy.visual.rotation.y=f.yaw}

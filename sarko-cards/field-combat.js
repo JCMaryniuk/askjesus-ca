@@ -62,9 +62,11 @@ export function fighter(cast,id){
  return {entry:e,id,name:heroes[id][0],x:0,z:6,yaw:Math.PI,hp:100,max:100,action:null,guard:false,combo:0,
   skill:0,evade:0,comboLife:0,flash:0,run:false}
 }
+// The long muzzles and crests on quadrupeds need room in front of the rig origin.
+const clearance={0:2.65,1:2.7,5:2.68,6:2.68,7:2.53,9:2.52,10:2.67,11:2.23,18:2.64}
 export function encounter(cast,id,practice=false){
  const e=resolve(cast,'m'+id),max=practice?64:id===0?90:id===18?112:158
- return {entry:e,id,name:bosses[id]||'Thornback Boar',x:0,z:-4,yaw:0,mode:'approach',hp:max,max,practice,
+ return {entry:e,id,spacing:clearance[id]||1.95,name:bosses[id]||'Thornback Boar',x:0,z:-4,yaw:0,mode:'approach',hp:max,max,practice,
   speed:practice?2.1:id===0?3.16:2.64,delay:1.05,turn:0,flash:0,run:false,attack:null}
 }
 const towards=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z)
@@ -104,9 +106,9 @@ function warn(f,p){
  const name=f.id===0?(lane?'Ravenous Lunge':wide?'Shadow Pounce':'Bite'):f.id===18?(lane?'Briar Rush':wide?'Tusk Sweep':'Gore'):moves[f.id][lane?0:wide?2:1]
  f.mode='windup';f.age=0;f.run=false;f.yaw=yaw
  const dx=Math.sin(yaw),dz=Math.cos(yaw)
- let length=Math.min(9,Math.max(.25,dist(f,p)-1.72))
+ let length=Math.min(9,Math.max(.25,dist(f,p)-f.spacing))
  while(length>.25&&Math.hypot(f.x+dx*length,f.z+dz*length)>8.18)length-=.1
- f.attack={name,x:f.x,z:f.z,dx,dz,yaw,lane,travelDistance:length,length:length+1.72,radius:lane?1.22:wide?4.37:2.65,
+ f.attack={name,x:f.x,z:f.z,dx,dz,yaw,lane,travelDistance:length,length:length+f.spacing,radius:lane?1.22:wide?4.37:2.65,
   wind:(lane?1.07:wide?1.24:.78)*(rage?.82:1)*(f.practice?1.45:1),damage:(wide?25:lane?21:15)+(rage?4:0)}
 }
 export function advance(p,f,dt,emit){
@@ -136,9 +138,9 @@ export function advance(p,f,dt,emit){
  f.delay-=dt
  if(f.mode==='approach'){
   const d=dist(p,f);f.yaw=towards(f,p)
-  f.run=d>2.12
-  if(f.run)travel(f,Math.sin(f.yaw)*f.speed*dt,Math.cos(f.yaw)*f.speed*dt,true)
-  if(f.delay<=0&&(d<2.36||f.delay<-.63||f.turn%3===1&&d<7.3))warn(f,p)
+  f.run=d>f.spacing+.04
+  if(f.run){const step=Math.min(d-f.spacing,f.speed*dt);travel(f,Math.sin(f.yaw)*step,Math.cos(f.yaw)*step,true)}
+  if(f.delay<=0&&(d<f.spacing+.22||f.delay<-.63||f.turn%3===1&&d<7.3))warn(f,p)
  }else{
   f.age+=dt
   const z=f.attack
@@ -155,5 +157,13 @@ export function advance(p,f,dt,emit){
    }
    if(f.age>.49){f.mode='recover';f.age=0;f.delay=1.26}
   }else if(f.mode==='recover'&&f.age>.94){f.mode='approach';f.attack=null}
+ }
+ // Keep the enemy planted while their warning is active. Roll-throughs are intentional.
+ const gap=dist(p,f)
+ if(gap<f.spacing&&p.action?.key!=='dodge'&&f.mode!=='strike'){
+  const angle=gap<.001?f.yaw:towards(f,p),dx=Math.sin(angle),dz=Math.cos(angle)
+  travel(p,dx*(f.spacing-gap),dz*(f.spacing-gap),true)
+  const left=f.spacing-dist(p,f)
+  if(left>.001&&f.mode!=='windup')travel(f,-dx*left,-dz*left,true)
  }
 }
