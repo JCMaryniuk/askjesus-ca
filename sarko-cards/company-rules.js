@@ -6,7 +6,7 @@ export const dodgeNeed=id=>heroes[id][4]
 export const blockRate=id=>Math.min(90,45+heroes[id][3]*10)
 import {chapterLabel} from './campaign.js'
 
-export const title=id=>id===3?'Magnar':heroes[id][0]
+export const title=id=>heroes[id][0]
 export const bookKey='sarko:four-hero-campaign:v1'
 export const roads={
  4:[['Serpent','Begin battles with a shield for each hero.'],['Gorilla','Add 2 damage to each hero’s strike.']],

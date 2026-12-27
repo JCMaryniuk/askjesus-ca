@@ -14,12 +14,12 @@ import {showFilm,films} from './trailers.js?v=cast46'
 import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js?v=town3'
 import {drawBoard,resetBoard,input as formationInput} from './formation.js?v=aspect1'
 import {adjacent} from './fruit.js'
-import {continueRun,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
+import {continueRun,restoreHeroNames,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
 const $=q=>document.querySelector(q),view=$('#view'),panel=$('#panel')
 const get=k=>{try{return localStorage.getItem('sarkoCCG.'+k)}catch{}}
 const put=(k,v)=>{try{localStorage.setItem('sarkoCCG.'+k,v)}catch{}}
 let nickname=''
-const heroName=i=>i===3&&(g?.story||(!g&&mode==='Campaign'&&page!=='life'))?'Magnar':heroes[i][0]
+const heroName=i=>heroes[i][0]
 const face=i=>'<span role="img" aria-label="'+heroName(i)+'" class="face" style="--col:'+(i%4*100/3)+'%;--row:'+(i<4?0:100)+'%"></span>'
 const avatar=i=>i==null?'':`<span class="avatar">${face(i)}</span>`
 const who=i=>g?.party[i]?.cpu?'CPU '+g.party[i].name:room?.p[i]?.nickname||(online&&i===0?nickname:'')||'Player '+(i+1)
@@ -120,7 +120,6 @@ const sound=document.createElement('button')
 sound.id='sound';sound.textContent='Sound off';$('header').insertBefore(sound,$('.options'))
 sound.onclick=toggleSound
 function speakerArt(name){
- if(name==='Magnar')name='Isaac'
  const id=heroes.findIndex(h=>h[0]===name)
  if(id>=0)return avatar(id)
  if(name==='Rex'||name==='Malachar')return '<span class="avatar">'+beast(name==='Rex'?11:12)+'</span>'
@@ -341,7 +340,7 @@ let hero=heroes[id],buddy=heroName(hero[5]),choice=loadout[id]
 const intro=mode==='Auto Chess'
  ?tag(hero[0]+' • Captain')+'<p>Gain 2 energy per strike and 1 when hit. Cast automatically at 4 energy.</p>'
  :tag(heroName(id)+' • Passive')+'<p>'+passives[id]+' +1 · +2 with '+buddy+' standing</p>'
-return box(intro+'<h3 id="powers-'+id+'">'+(locked?(choice==null?'Active skills':'Locked · '+skills[id][choice][0]):'Choose '+heroName(id)+'’s active skill')+'</h3><small>Pick 1 of 4 · '+(mode==='Auto Chess'?'':'One turn cooldown · ')+'Partner bonus with '+buddy+'</small>'+'<div class="powers">'+skills[id].map(([name,desc],j)=>btn('ability:'+id+'-'+j,heroSkill(id,j)+'<b>'+(j===choice?'✓ ':'')+name+'</b><small>'+desc.replaceAll('Isaac',heroName(3))+'</small>',j===choice?'picked':'',!!locked)).join('')+'</div>')
+return box(intro+'<h3 id="powers-'+id+'">'+(locked?(choice==null?'Active skills':'Locked · '+skills[id][choice][0]):'Choose '+heroName(id)+'’s active skill')+'</h3><small>Pick 1 of 4 · '+(mode==='Auto Chess'?'':'One turn cooldown · ')+'Partner bonus with '+buddy+'</small>'+'<div class="powers">'+skills[id].map(([name,desc],j)=>btn('ability:'+id+'-'+j,heroSkill(id,j)+'<b>'+(j===choice?'✓ ':'')+name+'</b><small>'+desc+'</small>',j===choice?'picked':'',!!locked)).join('')+'</div>')
 }
 function choose(){
 if(page!=='pick')scrollTo(0,0)
@@ -412,6 +411,7 @@ function showGearChanges(state){
  }
 }
 function update(newGame){
+restoreHeroNames(newGame)
 showGearChanges(newGame)
 if(drawer==='story'&&currentScene?.boss!=null&&(newGame.end||!newGame.isBoss||newGame.foe?.id!==currentScene.boss||newGame.bossOffer||newGame.quiz)){stopScene();drawer='';panel.close()}
 if(drawer&&drawer!=='story'){drawer='';panel.close()}
@@ -743,7 +743,7 @@ function playScene(scene){
   const once=fn=>()=>{if(!done&&valid()){done=true;fn()}}
   dialogue.onended=once(()=>later(next,280))
   dialogue.onerror=once(missing)
-  dialogue.src='voice/'+file
+  dialogue.src='voice/'+file+'?v=isaac1'
   dialogue.play().catch(err=>{
    if(err.name==='NotAllowedError'){
     once(()=>{label('Tap to play');duck(false);track.volume=.22})()

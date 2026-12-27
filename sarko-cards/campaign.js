@@ -233,7 +233,7 @@ const groups=[
    "chapter": 5,
    "frame": 5,
    "title": "A place at the table",
-   "words": "Magnar, the rhino, greeted Sarko as his shield brother. Near the stairs stood Naomi, a white deer. For the first time, the heroes around the table felt like friends.",
+   "words": "Isaac, the rhino, greeted Sarko as his shield brother. Near the stairs stood Naomi, a white deer. For the first time, the heroes around the table felt like friends.",
    "lines": [
     [
      "Naomi",
@@ -289,7 +289,7 @@ const groups=[
    "chapter": 6,
    "frame": 7,
    "title": "Formation seven",
-   "words": "Levi called for Formation Seven. He put Sarko and Magnar in front. The tiger knew how Malachar fought. He had once been his teacher. Together the company forced the panther back.",
+   "words": "Levi called for Formation Seven. He put Sarko and Isaac in front. The tiger knew how Malachar fought. He had once been his teacher. Together the company forced the panther back.",
    "lines": [
     [
      "Malachar",
@@ -481,7 +481,7 @@ const groups=[
    "chapter": 11,
    "frame": 15,
    "title": "Shared burden",
-   "words": "Hailey lowered her bow. Magnar struggled to his feet. As they spoke, the threads between them began to hold.",
+   "words": "Hailey lowered her bow. Isaac struggled to his feet. As they spoke, the threads between them began to hold.",
    "lines": [
     [
      "Hailey",
@@ -489,7 +489,7 @@ const groups=[
      "opening-surrender-2.mp3"
     ],
     [
-     "Magnar",
+     "Isaac",
      "I thought strength meant carrying everything alone. Shield brother shares the burden. So should I.",
      "opening-surrender-3.mp3"
     ],
@@ -596,7 +596,7 @@ const groups=[
    "chapter": 13,
    "frame": 18,
    "title": "Breath of Heaven",
-   "words": "Creatures of stone and root flooded the garden. Levi was trapped. Magnar was down. Hailey steadied her bow and took one breath.",
+   "words": "Creatures of stone and root flooded the garden. Levi was trapped. Isaac was down. Hailey steadied her bow and took one breath.",
    "lines": [
     [
      "Hailey",
