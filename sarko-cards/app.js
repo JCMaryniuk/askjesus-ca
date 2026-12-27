@@ -150,7 +150,7 @@ function syncSound(){
 }
 function toggleSound(){
  voiceOn=!voiceOn;syncSound()
- if(voiceOn&&spoken>=0)readLine()
+ if(voiceOn&&spoken>=0){lineIndex=0;readLine()}
 }
 function stopVoice(){
  voiceEpoch++;spoken=-1;lineIndex=0
@@ -163,7 +163,7 @@ function say(id){
  if(voiceOn)readLine()
 }
 function readLine(){
- const lines=spoken===31?[[31,'Narrator','The lantern dims, but hope remains. Rest, heroes. The road will be here when you return.']]:[]
+ const lines=spoken===31?[['page-rest','Narrator','The lantern dims, but hope remains. Rest, heroes. The road will be here when you return.']]:[]
  if(!voiceOn||!lines?.[lineIndex])return
  const [file,speaker,words]=lines[lineIndex],epoch=++voiceEpoch
  voice.onplaying=()=>{if(voiceEpoch===epoch)caption(speaker,words)}
@@ -699,20 +699,14 @@ function passing(){
  return !online&&size>1&&!g.end&&!g.party[g.seat].cpu&&holder!==g.seat
 }
 const dialogue=new Audio()
-let sceneEpoch=0,sceneTimer,narrating=false,currentScene=null
-let narratorName=get('narratorName')||''
-function englishVoices(){
- const score=v=>/natural|premium|enhanced|neural/i.test(v.name)?4:/google|siri/i.test(v.name)?3:/daniel|samantha|karen|serena/i.test(v.name)?2:Number(v.default)
- return (globalThis.speechSynthesis?.getVoices?.()||[]).filter(v=>/^en\b/i.test(v.lang)).sort((a,b)=>score(b)-score(a))
-}
+let sceneEpoch=0,sceneTimer,currentScene=null
+let narratorName=get('narratorName')==='off'?'off':''
 function refreshVoices(){
  const select=document.getElementById('storyNarrator')
  if(!select)return
- select.replaceChildren(new Option('Recorded voices',''),...englishVoices().map(v=>new Option(v.name,v.name)),new Option('Characters only','off'))
+ select.replaceChildren(new Option('Recorded voices',''),new Option('Characters only','off'))
  select.value=narratorName
- if(select.selectedIndex<0)select.value=''
 }
-globalThis.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoices)
 document.addEventListener('change',e=>{
  if(e.target.id!=='storyNarrator')return
  narratorName=e.target.value;put('narratorName',narratorName)
@@ -722,8 +716,6 @@ function stopScene(){
  sceneEpoch++;clearTimeout(sceneTimer)
  if(drawer==='story'){duck(false);track.volume=.22}
  dialogue.pause();dialogue.onended=dialogue.onerror=null
- if(narrating)globalThis.speechSynthesis?.cancel()
- narrating=false
 }
 function replayScene(){
  if(!currentScene||drawer!=='story')return
@@ -742,20 +734,9 @@ function playScene(scene){
   label('Replay');duck(false);track.volume=.22
   if(scene.next!=null)later(()=>readPage(scene.next),1000)
  }
- function speak(text,role,next){
-  if(!valid())return
-  const voices=englishVoices()
-  const narrator=voices.find(v=>v.name===narratorName)||voices[0]
-  const voice=role<0?narrator:voices.filter(v=>v.name!==narrator?.name)[role]
-  const silent=()=>{narrating=false;later(next,Math.max(1900,text.length*52))}
-  if(!globalThis.SpeechSynthesisUtterance||!globalThis.speechSynthesis||(role>=0&&!voice)){silent();return}
-  const u=new SpeechSynthesisUtterance(text)
-  if(voice)u.voice=voice
-  u.lang=voice?.lang||'en-US';u.rate=.94;u.pitch=1
-  narrating=true
-  u.onend=()=>{if(valid()){narrating=false;later(next,350)}}
-  u.onerror=()=>{if(valid())silent()}
-  try{speechSynthesis.speak(u)}catch{silent()}
+ const unavailable=()=>{
+  label('Retry audio');duck(false);track.volume=.22
+  toast('Recording unavailable. Tap Retry audio to try again.')
  }
  function recorded(file,next,missing){
   if(!valid())return
@@ -772,7 +753,14 @@ function playScene(scene){
  }
  const part=i=>{
   if(!valid())return
-  if(i===scene.lines.length){finish();return}
+  if(i===scene.lines.length){
+   if(scene.epilogue&&narratorName!=='off'){
+    panel.querySelectorAll('.castLine.now').forEach(el=>el.classList.remove('now'))
+    label('Narrating…')
+    recorded('page-epilogue.mp3',finish,unavailable)
+   }else finish()
+   return
+  }
   const [name,text,file]=scene.lines[i]
   label('Speaking…')
   panel.querySelectorAll('.castLine').forEach((el,k)=>{
@@ -780,22 +768,16 @@ function playScene(scene){
    if(i===k)el.scrollIntoView({block:'nearest'})
   })
   const next=()=>part(i+1)
-  recorded(file,next,()=>{
-   if(file.startsWith('foe-')){speak(text,scene.boss,next);return}
-   toast(name+' · recording unavailable')
-   if(scene.chapter)later(next,Math.max(2000,text.length*55))
-   else {label('Retry audio');duck(false);track.volume=.22}
-  })
+  recorded(file,next,unavailable)
  }
  const start=()=>part(0)
- if(narratorName==='off'&&scene.lines.length){start();return}
- if(narratorName==='off'||(!narratorName&&!scene.track)){
-  label('Reading…');later(start,Math.max(2000,scene.words.length*42));return
+ if(narratorName==='off'){
+  if(scene.lines.length)start()
+  else {label('Reading…');later(start,Math.max(2000,scene.words.length*42))}
+  return
  }
  label('Narrating…')
- const local=()=>speak(scene.words,-1,start)
- if(!narratorName&&scene.track)recorded(scene.track,start,local)
- else local()
+ recorded(scene.track,start,unavailable)
 }
 function presentScene(scene){
  stopVoice();stopScene()
@@ -817,7 +799,8 @@ function presentScene(scene){
 // Freeze the current encounter while another device is still reading it.
 function readPage(n){
  if(!g?.story)return
- const list=drawer==='story'&&currentScene?.sequence||campaignPages(g)
+ const total=g.end==='First Light restored'?10:Math.max(0,Math.min(9,g.total))
+ const list=drawer==='story'&&currentScene?.sequence||campaignPages(g).map((p,i)=>({...p,track:p.track||'page-book-'+total+'-'+i+'.mp3'}))
  const p=list[n]
  if(!p)return
  presentScene({...p,sequence:list,heading:'Ch. '+p.chapter+' · '+chapters[p.chapter-1]+' · '+(n+1)+'/'+list.length,
@@ -859,7 +842,7 @@ if(g.story&&!g.trip&&!g.quiz){
  }
 
 if(g.end==='Party defeated'){
- spoken=31
+ say(31)
  recent='<div class="row">'+btn('voice',voiceOn?'Mute':'Listen')+'</div>'+recent
 }else if(spoken>=0)stopVoice()
 }
