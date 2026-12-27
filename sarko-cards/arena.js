@@ -104,6 +104,12 @@ let allies=living(side),friend=allies.sort((a,b)=>(b.max-b.hp)-(a.max-a.hp))[0],
 let has=u.has,t=u.type,cast=u.mana>=4
 let near=foes.sort((a,b)=>dist(u,a)-dist(u,b)||a.hp-b.hp),v=near[0]
 if(dist(u,v)>u.range){move(u,v);continue}
+// Each fighter keeps their own orders. Never abandon a target in range to cross the field.
+if(u.priority){
+ const reachable=near.filter(z=>dist(u,z)<=u.range)
+ const score=z=>u.priority===1?z.hp/z.max:(u.side?-z.y:z.y)
+ v=reachable.reduce((best,z)=>score(z)<score(best)?z:best,v)
+}
 let hit=u.atk+(bond?1:0),name='Attack',pierce=false,r=u.rank-1
 u.action=cast?'Skill':'Attack'
 if(cast){

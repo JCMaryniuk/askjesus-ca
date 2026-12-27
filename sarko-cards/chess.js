@@ -157,6 +157,12 @@ if(result==='done')h.trip=null
 return true
 }
 if(cmd==='buy')return purchase(s,h,i)
+if(cmd==='priority'&&h.board[i]&&[0,1,2].includes(j)){h.board[i].priority=j;return true}
+if(cmd==='tribute'&&h.blessing>0&&[0,1].includes(i)){
+ if(i===0)h.gold+=4
+ else h.bag.push(8)
+ h.blessing--;return true
+}
 if(cmd==='claim'&&h.blessing&&h.board[i]?.rank<3&&stock(s,h.board[i].id)){
  combine(h.board[i]);h.blessing--;return true
 }

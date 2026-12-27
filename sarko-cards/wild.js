@@ -48,7 +48,7 @@ export function fieldFor(s,name,pack){
  t.chest=Object.assign(t.chest,project(t,t.chest))
  return t
 }
-export function nextStep(t){return t.nodes.find(n=>!['start','chest'].includes(n.type)&&!t.done.has(n.index))}
+export function nextStep(t){return t.nodes.find(n=>(n.required||!['start','chest'].includes(n.type))&&!t.done.has(n.index))}
 export function finishNode(t,n){
  if(!n||n.type==='exit'||t.done.has(n.index))return false
  t.done.add(n.index)

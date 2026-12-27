@@ -1,6 +1,7 @@
-import {heroes,petName,moves} from './game.js'
-import {roster} from './field-combat.js'
-import {fieldFor} from './wild.js'
+import {heroes,petName,moves,fruit} from './game.js'
+import {roster} from './hero-skills.js'
+import {SKILLS} from './life.js'
+import {fieldFor,project} from './wild.js'
 export const actions=['Attack','Block','Dodge','Skill']
 export const dodgeNeed=id=>heroes[id][4]
 export const blockRate=id=>Math.min(90,45+heroes[id][3]*10)
@@ -13,7 +14,42 @@ export const roads={
  7:[['Corrupted Stone','Reduce incoming damage by 3.'],['Corrupted Root','Recover 12 extra HP after every battle.']]
 }
 export const readyHP=id=>[115,92,120,130,110,96,90,94][id]
-export const full=(s,id)=>readyHP(id)+s.chests*5
+export const full=(s,id)=>readyHP(id)+s.chests*5+boon(s,0)*4
+// A side trip keeps the main trail intact, including its optional chest.
+const havens=[
+ ['Rootbound Grove',2,1,4,0],['Smith’s Vault',3,1,7],['Bellflower Isle',0,1,2,1],
+ ['Ember Hollow',1,2,9,9],['Silver Archive',5,2,10],['Lionheart Forge',4,2,7,2],
+ ['Stillwater Den',6,2,3,3],['Crystal Deep',3,3,7,8],['Summit Nest',2,3,10,5],
+ ['Hidden Caldera',4,4,9,7],['Garden of Peace',5,4,4,10]
+]
+export function haven(s){
+ const [name,skill,need,art,elite]=havens[s.step]
+ return {name,skill,need,art,elite,requirement:SKILLS[skill]+' '+need}
+}
+export const boon=(s,n)=>s.fruits?.[n]||0
+export const gifts=['+4 max HP','+1 attack','+3 starting shield','+2% block','+4 healing','+2 skill damage','+2 pet damage','+3 recovery','+1 counter damage']
+export function blessings(s){
+ return fruit.flatMap((name,i)=>boon(s,i)?[name+' ×'+boon(s,i)+' · '+gifts[i]]:[])
+}
+export function openChest(s){
+ const old=full(s,0)
+ s.fruits??=Array(9).fill(0)
+ const items=s.den?[(s.step+4)%9,(s.step+7)%9]:[s.step%9]
+ for(const i of items)s.fruits[i]++
+ s.chests++
+ const gain=full(s,0)-old
+ s.hp=s.hp.map(h=>h+gain)
+ return items.map(i=>fruit[i]+' · '+gifts[i]).join(' / ')+' · +5 party HP'
+}
+export function switchTrail(s,enter){
+ if(enter){
+  s.mainTrail=s.trail;s.den=true;s.trail=s.sideTrail||{}
+ }else{
+  s.sideTrail=s.trail;s.trail=s.mainTrail||{};delete s.mainTrail;delete s.den
+ }
+}
+export const defense=(s,id)=>Math.min(90,blockRate(id)+2*boon(s,3))
+export const petHit=s=>(s.elites?.includes(s.partner)?25:12)+2*boon(s,6)
 export const unique=ids=>Array.isArray(ids)&&ids.length===4&&new Set(ids).size===4&&ids.includes(0)&&ids.every(i=>Number.isInteger(i)&&!!heroes[i])
 export function newBook(ids,difficulty='Easy'){
  if(!unique(ids))throw Error('Pick Sarko and three companions.')
@@ -34,6 +70,7 @@ export function loadBook(){
  }catch{}
 }
 export function chapter(s){
+ if(s.den){const h=haven(s);return {name:h.name,theme:'haven',pack:h.elite==null?[]:[h.elite],label:'Hidden area · '+h.requirement}}
  const side=s.choices[4]?33:32,stone=s.choices[7]?35:34
  const [name,theme,pack]=[
   ['Wolf Hollow','forest',[22,13,25]],
@@ -52,16 +89,26 @@ export function chapter(s){
 }
 export function trailFor(s){
  const {name,pack}=chapter(s)
- return fieldFor(s,name,pack)
+ const t=fieldFor(s,name,pack)
+ const h=haven(s)
+ if(s.den){
+  t.art=h.art;t.end.name='Return to trail'
+  t.nodes=t.nodes.filter(n=>n.type!=='view')
+  if(!t.fight)t.chest.required=true
+  t.objective=t.fight?'Defeat the elite to tame it.':'Open the hidden chest.'
+ }else{
+  t.gate={...project(t,{x:s.step%2?-10:10,z:5}),...h,type:'gate'}
+ }
+ return t
 }
 export const live=a=>a.hp>0
 export function fightFor(s){
  const {pack}=chapter(s),hard=['Easy','Medium','Hard'].indexOf(s.difficulty)
- const team=s.ids.map((id,i)=>({id,i,name:title(id),hero:true,hp:s.hp[i],max:full(s,id),cd:0,shield:s.choices[4]===0?10:0}))
+ const team=s.ids.map((id,i)=>({id,i,name:title(id),hero:true,hp:s.hp[i],max:full(s,id),cd:0,shield:(s.choices[4]===0?10:0)+boon(s,2)*3}))
  const enemies=pack.map((id,i)=>{
-  const base=pack.length===1?(id===11?425:330):i===0?103:61
+  const base=s.den?260+12*s.step:pack.length===1?(id===11?425:330):i===0?103:61
   const max=Math.round((base+3*s.step)*[.88,1.12,1.35][hard])
-  return {id,i,name:petName(id),hp:max,max,hero:false}
+  return {id,i,name:(s.den?'Elite ':'')+petName(id),hp:max,max,hero:false}
  })
  return {s,team,enemies,turn:0,hard,focus:0,lead:team[s.lead].hp?s.lead:team.findIndex(live),bond:s.bond,pet:s.partner}
 }
@@ -89,7 +136,7 @@ export function plan(b,cmd,random=Math.random){
   const targets=b.team.filter(live)
   for(const [i,e] of [c.e,...b.enemies.filter(x=>x!==c.e&&live(x))].entries()){
    const victim=i===0?c.target:targets[(b.turn+i)%targets.length]
-   const factor=evade?0:block?1-blockRate(captain.id)/100:1
+   const factor=evade?0:block?1-defense(b.s,captain.id)/100:1
    const value=Math.round(harm*(i ? .42 : 1)*factor)
    push(e,victim,i?moves[e.id][0]:c.name,value,!i&&c.wave?'wave':'hurt')
    events.at(-1).defense=evade?'dodge':block?'block':null
@@ -101,15 +148,16 @@ export function plan(b,cmd,random=Math.random){
   const power=special&&j===0
   const key=power||united?roster[h.id][0]:'attack-'+((j+cmd+b.turn)%3)
   if((power||united)&&h.id===0){
-   push(h,h,key,united?26:35,'heal')
+   push(h,h,key,(united?26:35)+boon(b.s,4)*4,'heal')
   }else{
    let value=power?43:j===0?8*heroes[h.id][2]:[11,14,16,13,15,13,12,14][h.id]
    if(block||dodge)value=j===0?(evade?24:8):Math.ceil(value*(evade?1:.55))
+   value+=boon(b.s,1)+(power?2*boon(b.s,5):0)+(block||dodge?boon(b.s,8):0)
    if(b.s.choices[4]===1)value+=2
    push(h,b.enemies[b.focus],key,Math.round(value*(united?1.75:1)),'hit')
   }
  }
- if(petHelp)push(null,b.enemies[b.focus],moves[b.pet][0],united?24:12,'assist')
+ if(petHelp)push(null,b.enemies[b.focus],moves[b.pet][0],(united?2:1)*petHit(b.s),'assist')
  if(!block&&!dodge&&!united)incoming()
  b.turn++
  b.bond=united?0:Math.min(4,b.bond+(block||evade?2:1))
@@ -152,11 +200,18 @@ export function settle(b){
 export function recordWin(s,b){
  if(b.enemies.some(live)||!b.team.some(live))return
  s.bond=b.bond
- s.hp=b.team.map(h=>Math.min(h.max,Math.max(h.hp,10)+[40,30,23][b.hard]+(s.choices[7]===1?12:0)))
+ s.hp=b.team.map(h=>Math.min(h.max,Math.max(h.hp,10)+[40,30,23][b.hard]+(s.choices[7]===1?12:0)+3*boon(s,7)))
  const id=b.enemies[0].id
+ if(s.den){
+  s.elites??=[]
+  if(!s.elites.includes(id))s.elites.push(id)
+  if(!s.pets.includes(id))s.pets.push(id)
+  s.partner=id
+  return id
+ }
  if(id!==12&&id!==11&&!s.pets.includes(id)){s.pets.push(id);s.partner??=id;return id}
 }
 export function advanceBook(s){
  if(s.step>=10){s.finished=true;return}
- s.step++;s.trail={}
+ s.step++;s.trail={};delete s.sideTrail
 }

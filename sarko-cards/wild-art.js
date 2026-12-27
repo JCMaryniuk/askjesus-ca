@@ -95,6 +95,7 @@ export function signals(field){
   cam=camera
   const active=nextStep(t)
   pin(0,active.type!=='fight'?active:null,1.3,'◆ '+active.name,'destination')
+  pin(5,t.gate,1.35,t.gate?'✦ '+t.gate.requirement:'','gate')
   pin(1,t.done.has(1)?null:t.chest,2.7,'✦','loot')
   for(let i=0;i<3;i++){
    const m=foes[i],danger=m&&m.modeAI!=='patrol'

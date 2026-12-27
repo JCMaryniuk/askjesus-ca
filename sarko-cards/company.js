@@ -10,6 +10,8 @@ import {lightNames} from './tactics.js'
 import {petName} from './game.js'
 import {actions as moveset,blockRate,dodgeNeed,title,bookKey,roads,unique,full,newBook,loadBook,fromTable,chapter,trailFor,live,fightFor,cue,plan,contact,aim,settle,recordWin,advanceBook} from './company-rules.js?v=actions1'
 
+import {connect,sharedBook,readSaved} from './company-link.js'
+import {haven,blessings,openChest,switchTrail,defense} from './company-rules.js?v=actions1'
 const $=(el,sel)=>el.querySelector(sel)
 const button=(id,label,cls='',off=false)=>'<button data-party="'+id+'" class="'+cls+'" '+(off?'disabled':'')+'>'+label+'</button>'
 const V=(...v)=>new T.Vector3(...v)
@@ -30,15 +32,177 @@ export function company(host,api){
  let ground,props,groundId,pins,alarm=false,dash=0,drag=null
  const actors=new Map(),pointer=new T.Raycaster(),floor=new T.Plane(V(0,1,0),0)
  const squad=()=>s.ids.map((id,i)=>({id,i,hero:true,name:title(id),hp:s.hp[i],max:full(s,id)}))
+ let link=null,net=null,localSeat=0,netSeq=-1,netArea=-1,netView='',booting=false,loadingField=false,playing=false
+ let steering='',sentAt=0,gateNotice=false
+ const mine=()=>link?.local?localSeat:net?.me??0
+ const send=(op,data)=>link?.send(op,data,mine())
+ const info=()=>blessings(s).length?'<p>Fruit of the Spirit<br>'+blessings(s).join('<br>')+'</p>':''
+ function together(){
+  const prev=readSaved(),book=readSaved(sharedBook)
+  root.innerHTML='<section class="cpSetup cpSocial"><header>'+button('back','‹ Party')+'<strong>Explore together</strong></header>'+
+    '<h2>One company, four heroes</h2><p>Roam on your own. When one hero meets an enemy or reaches a main quest, everyone joins in.</p>'+
+    '<div class="cpPick">'+ids.map(id=>button('back',api.face(id)+title(id))).join('')+'</div>'+
+    '<p>'+difficulty+' · Change your four heroes on the party screen.</p>'+
+    (prev?.id?button('reconnect','Rejoin '+prev.id,'cpStart gold'):'')+
+    button('host','Host online','cpStart gold')+
+    '<div class="cpJoin"><input aria-label="Company code" maxlength="8" placeholder="Company code" autocomplete="off" autocapitalize="characters">'+button('join','Join')+'</div>'+
+    '<p>Share one device by tapping a portrait to switch explorers. Each hero keeps their own position. Pass controls for battle orders.</p>'+
+    button('local','Play on one device','cpStart')+
+    (book&&!book.finished?button('restore','Continue together here · '+chapter(book).name,'cpStart'):'')+
+    '<small>Separate from your solo save. Online rooms stay open for one hour of inactivity.</small></section>'
+ }
+ function connectParty(options){
+  root.innerHTML='<section class="cpSetup"><p>Finding the company…</p>'+button('home','Back to lobby')+'</section>'
+  link=connect(options,api,syncParty,message=>{
+   if(closed)return
+   if(!booting){link=null;together();api.toast(message)}
+   else modal('Connection closed','<p>'+message+'</p>',[['home','Leave']])
+  })
+ }
+ function lobby(data){
+  const mark=JSON.stringify([data.members,data.me,data.host])
+  if(mark===netView)return
+  netView=mark
+  root.innerHTML='<section class="cpSetup cpSocial"><header>'+button('leave','‹ Leave')+'<strong>Online company</strong></header>'+
+   '<small>Share this company code</small><h2 class="cpCode">'+data.id+'</h2>'+button('copy','Copy code')+
+   '<p>Friends can join from Play Campaign → Explore together. Choose an open hero below.</p>'+
+   '<div class="cpPick">'+s.ids.map((id,i)=>button('swap'+i,api.face(id)+title(id)+'<small>'+(i===data.me?'You':data.members.includes(i)?'Joined':'Open')+'</small>',i===data.me?'chosen':'',data.members.includes(i))).join('')+'</div>'+
+   '<p>'+data.members.length+' / 4 online · '+s.difficulty+'<br>Heroes without a player will follow and fight automatically.</p>'+
+   (data.host?button('startRoom','Start exploring','cpStart gold'):'<small>Waiting for the host to begin</small>')+'</section>'
+ }
+ function syncParty(data){
+  if(closed)return
+  net=data
+  if(data.mode==='lobby'){s=data.s;lobby(data);return}
+  if(!booting){booting=true;launch(data.s).catch(error);return}
+  if(!cast||loadingField||playing)return
+  applyParty()
+ }
+ async function changeField(){
+  loadingField=true;netArea=net.area;netSeq=-1
+  try{await enter()}catch(e){error(e);return}
+  loadingField=false
+  if(!closed)applyParty()
+ }
+ function applyParty(){
+  const d=net,mode=d.mode
+  if(mode!=='road'&&mode!=='end'&&netArea!==d.area){s=d.s;changeField();return}
+  const fresh=netSeq!==d.seq
+  s=d.s;s.lead=mine()
+  if(fresh){
+   api.closeReader();stop();hide();netSeq=d.seq;netView='';steering='';gateNotice=false
+   if(mode==='road'){
+    phase='result'
+    modal('Choose a road','<p>The first choice takes the whole party down that road.</p>',roads[s.step].map(([name,desc],i)=>['road'+i,name+' · '+desc]));return
+   }
+   if(mode==='end'){phase='result';modal('First Light restored','<p>17 chapters complete · '+names(s.ids)+'</p>',[['ending','Read the ending'],['home','Lobby']]);return}
+   if(mode==='fight'||mode==='replay'){
+    const state=structuredClone(mode==='fight'?d.b:d.round.before)
+    startBattle(state.focus,state)
+    if(mode==='replay'){
+     const unit=i=>i==null?null:i<4?party[i]:foes[i-4]
+     playing=true
+     order={active:[],delay:0,events:d.round.queue.map(e=>({...e,source:unit(e.source),target:unit(e.target)})),united:d.round.united,label:'Company defense'}
+     for(const el of actions.querySelectorAll('button'))el.disabled=true
+     tell(order.united?'United strike':'The company acts together')
+     return
+    }
+   }
+   if(mode==='walk'){t=trailFor(s);walk();snapPositions();gateNotice=!!t.gate&&length(player,t.gate)<1.8;routeControls()}
+   if(mode==='story'){phase='waiting';api.read(s.step);return}
+  }
+  if(mode==='walk'){
+   if(d.members.join()!==netView){netView=d.members.join();drawParty()}
+   return
+  }
+  if(['road','end','replay'].includes(mode))return
+  if(mode==='story'&&document.querySelector('dialog[open]'))return
+  const mark=JSON.stringify([d.ready,d.picked,d.members,d.seconds])
+  if(mark===netView)return
+  netView=mark
+  if(mode==='fight'){
+   if(link.local){
+    const j=party.findIndex(h=>h.hp&&!d.picked[h.i])
+    if(j>=0)localSeat=j
+   }
+   b.lead=mine()
+   if(cover.hidden)commands()
+   return
+  }
+  phase='waiting'
+  const ready=d.ready.includes(mine())
+  const [heading,body,action]={
+   story:['Ready to explore?',chapter(s).label,'Ready'],
+   gather:['Regroup',t.name,'Explore'],
+   gate:[haven(s).name,d.message,'Enter together'],
+   exit:[s.den?'Back to the trail':t.end.name,d.message,s.den?'Return together':s.step===10?'Finish together':'Next chapter'],
+   view:['Main quest',d.message,'Continue'],
+   chest:['Fruit of the Spirit',d.message+'<br>'+d.chest,'Collect together'],
+   won:[s.den?'Elite tamed':'Victory',d.message+(s.den?' · '+lightNames[s.partner]:''),'Continue together'],
+   lost:['Regroup','The party can try again from the trail.','Regroup']
+  }[mode]||[]
+  if(!heading)return
+  const count=d.members.filter(i=>d.ready.includes(i)).length
+  modal(heading,'<p>'+body+'</p>'+(link.local?'':'<small>'+count+' / '+d.members.length+' ready'+(ready?' · Waiting for friends':'')+'</small>'),
+   [...(ready?[]:[['ready',action]]),['home','Leave']])
+ }
+ function snapPositions(){
+  if(!net||!player)return
+  for(const [i,h] of party.entries())Object.assign(h,net.actors[i])
+  for(const [i,m] of foes.entries())Object.assign(m,net.mobs[i])
+  Object.assign(player,net.actors[mine()])
+ }
+ function sharedWalk(dt){
+  if(net.mode!=='walk')return
+  let x=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))
+  let z=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))
+  if(drag?.joy){x=drag.joy.x;z=drag.joy.z}
+  if(x||z){
+   const d=Math.hypot(x,z),now=performance.now()
+   if(!steering||now-sentAt>155){send('steer',{x:x/d*5,z:z/d*5});steering='yes';sentAt=now}
+  }else if(steering){send('stop');steering=''}
+  function follow(h,p){
+   if(!p)return
+   const d=length(h,p),f=d>5?1:1-Math.exp(-dt*(link.local?26:13))
+   h.x+=(p.x-h.x)*f;h.z+=(p.z-h.z)*f
+   h.yaw=p.yaw;h.run=d>.08||p.run;h.modeAI=p.modeAI;h.strolling=p.strolling
+  }
+  party.forEach((h,i)=>follow(h,net.actors[i]))
+  foes.forEach((m,i)=>follow(m,net.mobs[i]))
+  const me=party[mine()]
+  Object.assign(player,{x:me.x,z:me.z,yaw:me.yaw})
+  if(pet)follow(pet,{x:me.x+.88,z:me.z+1.5,yaw:me.yaw,run:me.run})
+  if(path.length&&length(player,path[0])<.45)path=[]
+  const danger=foes.some(m=>m.modeAI!=='patrol')
+  if(alarm!==danger){alarm=danger;hint.classList.toggle('danger',alarm);tell(prompt())}
+  if(notice>0&&(notice-=dt)<=0)tell(prompt())
+  gateCheck()
+ }
+ function gateCheck(){
+  if(!t.gate)return
+  const near=length(player,t.gate)<1.8
+  if(!near){gateNotice=false;return}
+  if(gateNotice)return
+  gateNotice=true
+  if(link)send('stop')
+  const h=haven(s),ok=link?net.keeper!=null:api.levels()[h.skill]>=h.need
+  const detail=ok?(link?title(s.ids[net.keeper])+' can open this path.':'The way is open.'):'Train in Life skills from the lobby. Any party member can unlock the path.'
+  modal(h.name,'<p>'+h.requirement+' · '+detail+'</p><p>Two Fruits of the Spirit'+(h.elite!=null?' · Defeat the elite '+petName(h.elite)+' to tame it.':'')+'</p>',[...(ok?[['unlock','Enter hidden area']]:[]),['stay','Back']])
+ }
+ function secrets(){
+  const h=haven(s)
+  modal(s.den?h.name:'Hidden path · '+h.name,'<p>'+h.requirement+' · '+(h.elite==null?'Fruit chest':'Fruit chest and elite '+petName(h.elite))+'</p>'+info(),
+    s.den?[['return','Return to trail'],['stay','Keep exploring']]:[['seek','Walk to the entrance'],['stay','Back']])
+ }
  function save(){
-  if(!s)return
+  if(!s||link)return
   if(t&&player&&phase==='walk'){t.pos={x:player.x,z:player.z};s.trail={open:1,pos:t.pos,done:[...t.done]}}
   try{localStorage.setItem(bookKey,JSON.stringify(s));saved=s}
   catch{api.toast('Device storage is unavailable. Keep this tab open to continue.')}
  }
  function shutdown(){
   if(closed)return
-  save();closed=true;version++;ctrl.abort();observer.disconnect();cancelAnimationFrame(raf)
+  save();link?.close();closed=true;version++;ctrl.abort();observer.disconnect();cancelAnimationFrame(raf)
   resize?.disconnect()
   for(const model of actors.values())dispose(model)
   actors.clear();zone?.dispose();lib?.dispose();trail?.dispose();fx?.dispose();sun?.shadow.dispose()
@@ -49,6 +213,7 @@ export function company(host,api){
   const pick=Array.from({length:8},(_,i)=>button('member'+i,api.face(i)+'<span>'+title(i)+'</span><i>'+(ids.includes(i)?'✓':'')+'</i>',ids.includes(i)?'chosen':'',i===0)).join('')
   const old=api.legacy?'<div class="cpOld"><b>Saved card battle · '+chapter(fromTable(api.legacy.state)).name+'</b><small>Bring your party to the start of this encounter. Cards and equipment stay at the table.</small>'+button('import','Continue in 3D','gold')+button('legacy','Resume card table')+'</div>':''
   root.innerHTML='<section class="cpSetup"><header>'+button('home','‹ Lobby')+'<b>Journey Toward the Light</b></header>'+
+   button('together','Explore together · Local or online','cpStart cpTogether',!unique(ids))+
    (saved?button('resume','<strong>'+(saved.finished?'Revisit the City of Light':'Continue · '+chapter(saved).name)+'</strong><small>'+names(saved.ids)+'</small>','cpContinue gold'):'')+old+
    '<div class="cpPickHeading"><h2>'+(saved?'New campaign':'Choose your company')+'</h2><b>'+ids.length+' / 4</b></div>'+
    '<p>Sarko leads the journey. Tap a companion to swap them out.</p><div class="cpPick">'+pick+'</div>'+
@@ -76,7 +241,7 @@ export function company(host,api){
   modal('The company could not load','<p>Check your connection and WebGL support. Your checkpoint is saved.</p>',[['home','Back to lobby']])
  }
  async function launch(state){
-  if(saved&&state!==saved&&!confirm('Replace the current four-hero campaign on this device?'))return
+  if(!link&&saved&&state!==saved&&!confirm('Replace the current four-hero campaign on this device?'))return
   s=state;phase='loading';save()
   root.innerHTML='<header>'+button('home','‹ Lobby')+'<strong></strong>'+button('menu','Menu')+'</header>'+
    '<section class="cpView"><div class="cpEnemies"></div><div class="cpHint" role="status">Gathering four heroes…</div><div class="cpCover" hidden></div></section>'+
@@ -117,7 +282,8 @@ export function company(host,api){
   const res=await fetch('rigs/cast.json');if(!res.ok)throw Error('Model manifest unavailable')
   cast=await res.json()
   if(closed)return
-  await enter()
+  if(link)applyParty()
+  else await enter()
   if(!closed)raf=requestAnimationFrame(tick)
  }
  async function actor(key){
@@ -171,6 +337,7 @@ export function company(host,api){
   renderer.setSize(w,h,false)
  }
  function prompt(){
+  if(link&&!alarm)return title(s.ids[mine()])+' · '+(link.local?'Tap a portrait to switch':net.members.length+' online · '+net.id)
   const n=nextStep(t)
   if(n.type==='fight')return alarm?'Spotted! Run or turn to fight':'Tap to move · Drag to steer'
   return 'Explore or head to '+n.name
@@ -178,7 +345,7 @@ export function company(host,api){
  function routeControls(){
   const n=nextStep(t)
   top.textContent=t.name;strip.replaceChildren()
-  actions.innerHTML=button('story','Story')+button('map','Map')+
+  actions.innerHTML=button('story','Story')+button('map','Map')+button('secrets',s.den?'Return':'Hidden path')+
    (n.type==='fight'?button('dash','Sprint','gold'):button('forward',n.name,'gold'))
   tools.textContent=chapter(s).label+' · '+s.difficulty
   tell(prompt());drawParty()
@@ -188,12 +355,12 @@ export function company(host,api){
   const pin=(p,label,cls)=>'<span class="'+cls+'" style="left:'+(50+100*p.x/36)+'%;top:'+(50+100*p.z/48)+'%">'+label+'</span>'
   const objective=n.type==='fight'?t.objective:'Walk to '+n.name+'.'
   modal(t.name,'<p>'+objective+'</p><button class="cpChart" aria-label="Choose a destination on the map" style="background-image:url(realm-'+t.art+'.png)">'+
-   pin(player,'✦','you')+foes.map(f=>pin(f,'◆','enemy')).join('')+
+   (t.gate?pin(t.gate,'✦','prize'):'')+(link?party.map(h=>pin(h,h.name[0],h.i===mine()?'you':'friend')).join(''):pin(player,'✦','you'))+foes.map(f=>pin(f,'◆','enemy')).join('')+
    (!t.done.has(1)?pin(t.chest,'✧','prize'):'')+
-   (n.type!=='fight'?pin(n,'➤','way'):'')+'</button><p>Tap anywhere to walk there.<br>✦ Party · <b style="color:#ff9185">◆ Enemies</b> · ✧ Chest</p>',[['stay','Back']])
+   (n.type!=='fight'?pin(n,'➤','way'):'')+'</button><p>Tap anywhere to walk there.<br>'+(link?'Initials · Heroes':'✦ Party')+' · <b style="color:#ff9185">◆ Enemies</b> · ✧ Chest</p>',[['stay','Back']])
  }
  function drawParty(){
-  rosterEl.innerHTML=party.map((h,i)=>button('lead'+i,api.face(h.id)+'<span>'+h.name+'</span><small>'+(h.hp?h.hp+'/'+h.max+(h.shield?' +'+h.shield:''):'KO')+'</small><i style="width:'+100*h.hp/h.max+'%"></i>',(b?b.lead:s.lead)===i?'chosen':'',!h.hp||!!order)).join('')
+  rosterEl.innerHTML=party.map((h,i)=>button('lead'+i,api.face(h.id)+'<span>'+h.name+'</span><small>'+(link&&net.mode==='fight'&&net.picked[i]?'✓ ':'')+(h.hp?h.hp+'/'+h.max+(h.shield?' +'+h.shield:''):'KO')+'</small><i style="width:'+100*h.hp/h.max+'%"></i>',(b?b.lead:s.lead)===i?'chosen':'',!h.hp||!!order)).join('')
  }
  function drawFoes(){
   strip.innerHTML=foes.map((e,i)=>button('target'+i,'<span>'+e.name+'</span><small>'+e.hp+' / '+e.max+'</small><i style="width:'+e.hp/e.max*100+'%"></i>',i===b.focus?'chosen':'',!!order||!e.hp)).join('')
@@ -203,9 +370,17 @@ export function company(host,api){
   const lead=b.team[b.lead],c=cue(b)
   top.textContent='Round '+(b.turn+1)+' · '+lead.name
   const special=roster[lead.id][1]
-  const details=[b.bond===4?'United strike':'Bond '+b.bond+'/4',blockRate(lead.id)+'% less',dodgeNeed(lead.id)+'+ on d6',lead.cd?'Ready in '+lead.cd:special]
+  const details=[b.bond===4?'United strike':'Bond '+b.bond+'/4',defense(s,lead.id)+'% less',dodgeNeed(lead.id)+'+ on d6',lead.cd?'Ready in '+lead.cd:special]
   actions.innerHTML=moveset.map((name,i)=>button('attack'+i,name+'<small>'+details[i]+'</small>',i===3?'cpSkill':i===0&&b.bond===4?'gold':'style'+i,i===3&&!!lead.cd)).join('')
   tools.textContent=b.bond===4?'Attack unleashes a United strike':'Block reduces damage · Dodge risks a hit to evade'
+  if(link){
+   const waiting=net.mode!=='fight'||!lead.hp||net.picked[mine()]
+   for(const el of actions.querySelectorAll('button'))if(waiting)el.disabled=true
+   const required=net.members.filter(i=>party[i].hp)
+   const count=required.filter(i=>net.picked[i]).length
+   tools.textContent=link.local?'Pass to '+lead.name+' · choose an action':(waiting?'Orders sent':'Choose your action')+' · '+count+'/'+required.length+(net.seconds?' · '+net.seconds+'s':'')
+   if(!lead.hp)tools.textContent='Knocked out · your allies are fighting'
+  }
   tell(c.e.name+' · '+c.name+' → '+(c.wave?'All heroes':c.target.name))
  }
  function walk(){
@@ -228,7 +403,7 @@ export function company(host,api){
   const serial=++version
   t=trailFor(s);top.textContent=t.name;tell('Gathering the company…')
   strip.replaceChildren();actions.replaceChildren();rosterEl.replaceChildren();tools.textContent=''
-  if(roads[s.step]&&s.choices[s.step]==null){
+  if(!link&&roads[s.step]&&s.choices[s.step]==null){
    modal('Choose a road','<p>Your choice changes the encounter and grants a party bonus.</p>',roads[s.step].map(([name,desc],i)=>['road'+i,name+' · '+desc]))
    return
   }
@@ -238,12 +413,13 @@ export function company(host,api){
     ground?.dispose();ground=a;groundId=t.art
    })]:[])])
   if(closed||version!==serial)return
-  walk()
-  if(s.read!==s.step)showBook()
+  walk();gateNotice=!!t.gate&&length(player,t.gate)<1.8
+  if(link){snapPositions();frame(.01)}
+  if(!link&&s.read!==s.step&&!s.den)showBook()
  }
- function startBattle(focus=0){
+ function startBattle(focus=0,state=null){
   hide();stop();order=null
-  b=fightFor(s);b.focus=focus;decorate(true);party=b.team;foes=b.enemies
+  b=state||fightFor(s);b.focus=focus;decorate(true);party=b.team;foes=b.enemies
   const posts=[[-2,-1.45],[-2,1.65],[-4,-2.7],[-4,.48]]
   for(const h of party)place(h,...posts[h.i],1.53,2.12)
   const spots=foes.length===1?[[2.6,.1]]:foes.length===2?[[2.41,1.48],[3.38,-1.78]]:[[1.96,.28],[3.91,-2.78],[4.03,2.88]]
@@ -253,13 +429,13 @@ export function company(host,api){
  function finishBattle(won){
   phase='result';order=null
   if(!won){
-   modal('Regroup','<p>The company can retry from the last checkpoint.</p>',[['retry','Try again'],['home','Save & leave']]);return
+   modal('Regroup','<p>The company can retry from the last checkpoint.</p>',[['retry','Try again'],...(s.den?[['return','Return to trail']]:[]),['home','Save & leave']]);return
   }
   const joined=recordWin(s,b)
   const n=t.nodes.find(n=>n.type==='fight')
   finishNode(t,n);s.trail={open:1,done:[...t.done],pos:{x:player.x,z:player.z}};t.pos=s.trail.pos
   save()
-  modal(s.step===9?'The Dragon King falls':'Victory','<p>'+foes.map(e=>e.name).join(' · ')+'</p>'+
+  modal(s.den?'Elite tamed':s.step===9?'The Dragon King falls':'Victory','<p>'+foes.map(e=>e.name).join(' · ')+'</p>'+
    (joined!=null?'<p>'+lightNames[joined]+' joined as a Pet of the Light.</p>':'')+
    '<p>The company rests and recovers health.</p>',[['continue','Continue together'],['home','Save & leave']])
  }
@@ -275,26 +451,32 @@ export function company(host,api){
   if(n.locked){tell(n.locked.type==='fight'?t.objective:'Visit '+n.locked.name+' first.',2.6);return}
   if(n.type==='exit'){
    save()
+   if(s.den){modal('Journey back','<p>Your rewards travel with the company.</p>',[['return','Return to trail'],['stay','Stay here']]);return}
    modal(s.step===10?'Heavenly City':t.end.name,'<p>'+chapter(s).label+'</p>',[['next',s.step===10?'Complete campaign':'Next chapter'],['stay','Stay here']])
    return
   }
   finishNode(t,n)
+  let loot
   if(n.type==='chest'){
-   s.chests++;s.hp=s.hp.map(h=>h+5);play('heal')
+   loot=openChest(s);play('heal')
   }
   save()
   if(n.type==='chest'){
    for(const h of party){h.hp=s.hp[h.i];h.max=full(s,h.id)}
    scene.remove(zone.root);zone.dispose();zone=scenery(t,false,ground,props);scene.add(zone.root)
   }
-  routeControls();tell(n.type==='chest'?'Dove chest · +5 max HP for every hero':n.name,2.3)
+  routeControls()
+  if(loot)modal('Fruit of the Spirit','<p>'+loot+'</p>',[['stay','Collect for the party']])
+  else tell(n.name,2.3)
  }
  function guide(goal){
   if(!goal||phase!=='walk')return
-  path=hike(t,player,goal)
+  if(link){steering='';send('go',{x:goal.x,z:goal.z});path=[goal]}
+  else path=hike(t,player,goal)
   if(!alarm)tell(goal.name?'Heading to '+goal.name:'Tap to move · Drag to steer',2.1)
  }
  function march(dt){
+  if(link){sharedWalk(dt);return}
   let dx=+(keys.has('d')||keys.has('arrowright'))-+(keys.has('a')||keys.has('arrowleft'))
   let dz=+(keys.has('s')||keys.has('arrowdown'))-+(keys.has('w')||keys.has('arrowup'))
   if(drag?.joy){dx=drag.joy.x;dz=drag.joy.z}
@@ -314,6 +496,8 @@ export function company(host,api){
    }
    if(path.length&&length(goal,player)<.09)path.shift()
    if(length(line[0],player)>.1){line.unshift({x:player.x,z:player.z});line.length=Math.min(60,line.length)}
+   gateCheck()
+   if(!cover.hidden)return
    const n=trigger(t,player)
    if(n){visit(n);return}
   }
@@ -345,6 +529,7 @@ export function company(host,api){
  }
  function issue(cmd){
   if(phase!=='fight'||order||!cover.hidden)return
+  if(link){send('move',{cmd,target:b.focus});return}
   const q=plan(b,cmd)
   if(!q)return
   order={...q,active:[],delay:0}
@@ -425,6 +610,12 @@ export function company(host,api){
   order.active=order.active.filter(q=>q.age<q.duration)
   if(!order.active.length&&!order.events.length){
    order=null
+   if(link){
+    playing=false;phase='waiting';tell('Regrouping…')
+    if(net.mode==='replay'&&net.seq===netSeq)send('ready')
+    else applyParty()
+    return
+   }
    const state=settle(b)
    if(state!=='next'){finishBattle(state==='won');return}
    commands()
@@ -479,19 +670,30 @@ export function company(host,api){
   }else{
    const goal=t.nodes.find(n=>length(n,point)<2.05&&!['start','fight'].includes(n.type)&&!t.done.has(n.index))
    const target=foes.find(m=>length(m,{x:point.x,z:point.z+1})<1.5)
-   guide(goal||target||point)
+   guide(t.gate&&length(t.gate,point)<2?t.gate:goal||target||point)
   }
  }
  function menu(){
-  if(!cover.hidden||phase==='loading'||phase==='result')return
+  if(!cover.hidden||!['walk','fight'].includes(phase))return
   save()
   const petOptions=!b&&s.pets.length?'<label>Travelling companion<select aria-label="Travelling companion"><option value="">None</option>'+s.pets.map(id=>'<option value="'+id+'" '+(id===s.partner?'selected':'')+'>'+lightNames[id]+' · '+moveset[id%3]+'</option>').join('')+'</select></label>':''
-  modal(t.name,'<p>'+chapter(s).label+' · '+s.difficulty+'</p><p>'+(b?'Choose a hero and target. Your other heroes attack with you. Block reduces hits to the party and counters. Dodge rolls one die for the team against the leader’s target number. A miss takes full damage. At full bond, Attack unleashes a United strike. Skill uses the selected hero’s ability.':''+t.objective+' Tap the ground or drag to steer. Sprint for three seconds to escape. Cover breaks line of sight. When a monster touches a hero, the pack joins the fight.')+'</p>'+petOptions,
-   [['stay','Resume'],...(!b?[['story','Story']]:[]),['home','Save & leave']])
+  modal(t.name,info()+'<p>'+chapter(s).label+' · '+s.difficulty+'</p><p>'+(b&&link?'Choose your target, then Attack, Block, Dodge or use your skill. The whole round plays once your team has chosen.':b?'Choose a hero and target. Your other heroes attack with you. Block reduces hits to the party and counters. Dodge rolls one die for the team against the leader’s target number. A miss takes full damage. At full bond, Attack unleashes a United strike. Skill uses the selected hero’s ability.':''+t.objective+' Tap the ground or drag to steer. Sprint for three seconds to escape. Cover breaks line of sight. When a monster touches a hero, the pack joins the fight.')+'</p>'+petOptions,
+   [['stay','Resume'],...(!b?[['story','Story']]:[]),...(link&&!link.local?[['copy','Copy '+net.id],['leave','Release my hero']]:[]),['home',link?'Save & leave':'Save & leave']])
  }
  function act(key){
+  if(key==='leave'){link?.close(true);shutdown();api.exit();return}
+  if(key==='copy'){navigator.clipboard.writeText(net.id).then(()=>api.toast('Code copied'),()=>api.toast(net.id));return}
   if(key==='home'){shutdown();api.exit();return}
-  if(phase==='setup'){
+  if(phase==='setup'&&!link){
+   if(key==='back'){setup();return}
+   if(key==='together'){together();return}
+   if(key==='local'||key==='restore'){connectParty({op:'local',s:key==='local'?newBook(ids,difficulty):readSaved(sharedBook)});return}
+   if(key==='host'){connectParty({op:'create',ids,difficulty});return}
+   if(key==='join'||key==='reconnect'){
+    const id=key==='join'?$(root,'input').value.trim().toUpperCase():readSaved()?.id
+    if(!/^[A-F0-9]{8}$/.test(id)){api.toast('Enter the 8-character company code.');return}
+    connectParty({op:key==='join'?'join':'poll',id});return
+   }
    if(['Easy','Medium','Hard'].includes(key)){difficulty=key;setup()}
    if(key.startsWith('member')){
     const id=+key.slice(6)
@@ -507,6 +709,25 @@ export function company(host,api){
    if(key==='legacy'){shutdown();api.resumeTable()}
    return
   }
+  if(link){
+   if(key==='startRoom'){send('start');return}
+   if(key.startsWith('swap')){send('swap',{n:+key.slice(4)});return}
+   if(key==='ready'){send('ready');return}
+   if(key.startsWith('road')){send('road',{n:+key.slice(4)});return}
+   if(key==='dash'){send('dash');tell('Sprinting',2);return}
+   if(key.startsWith('lead')){
+    if(link.local&&phase==='walk'){
+     send('stop');stop();localSeat=+key.slice(4);s.lead=localSeat;snapPositions();routeControls()
+    }else if(phase==='walk')api.toast('You control '+title(s.ids[mine()]))
+    return
+   }
+  }
+  if(key==='secrets'&&phase==='walk'){secrets();return}
+  if(key==='seek'){hide();gateNotice=false;guide(t.gate);gateCheck();return}
+  if(key==='unlock'||key==='return'){
+   if(link){send(key==='unlock'?'gate':'return');return}
+   save();switchTrail(s,key==='unlock');phase='loading';save();enter().catch(error);return
+  }
   if(key.startsWith('road')){
    s.choices[s.step]=+key.slice(4);save();enter().catch(error);return
   }
@@ -516,7 +737,7 @@ export function company(host,api){
   if(key==='story'&&phase==='walk'){showBook();return}
   if(key==='ending'){api.read(10);return}
   if(key==='menu'){menu();return}
-  if(key==='stay'){hide();return}
+  if(key==='stay'){hide();if(link&&b)commands();return}
   if(!cover.hidden||order||phase==='loading'||phase==='result')return
   if(!b&&key==='map'){mapPanel();return}
   if(!b&&key==='dash'){dash=3;tell('Sprinting · 3 seconds',3);return}
@@ -543,10 +764,14 @@ export function company(host,api){
   const item=e.target.closest('[data-party]');if(item&&!item.disabled)act(item.dataset.party)})
  on(root,'change',e=>{
   if(!e.target.matches('select')||b)return
+  if(link){send('pet',{n:e.target.value===''?null:Number(e.target.value)});return}
   s.partner=e.target.value===''?null:Number(e.target.value);save();enter().catch(error)
  })
+ on(document.querySelector('#panel'),'close',()=>{
+  if(link&&net?.mode==='story'&&!document.querySelector('dialog[open]'))send('ready')
+ })
  on(window,'keydown',e=>{
-  if(!s||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT')return
+  if(!s||!cover||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT')return
   const k=e.key.toLowerCase()
   if(k==='escape'&&cover.hidden){menu();return}
   if(!cover.hidden)return

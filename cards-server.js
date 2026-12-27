@@ -1,3 +1,4 @@
+import {companyRooms} from './company-server.js'
 import {campaignFiles} from './sarko-cards/campaign.js'
 import {startDraft,pickTrade,nextSeat,available} from './sarko-cards/specialties.js'
 import {rand} from './sarko-cards/game.js'
@@ -11,6 +12,7 @@ import {randomBytes,createHash} from 'node:crypto'
 import {order,tick} from './sarko-cards/chess.js'
 import {continueRun,start,act,heroes,bosses,wild,computerMove} from './sarko-cards/game.js'
 export function cardRoutes(app,root,express){
+companyRooms(app,express)
 // Expose only the model and motion files used on the Card Arena battlefield.
 const source=JSON.parse(readFileSync(root+'/assets-3d.json','utf8'))
 const cast={heroes:{},enemies:source.enemies}
@@ -26,7 +28,7 @@ app.get(battlePath+'cast.json',(req,res)=>res.json(cast))
 for(const file of publicRigs)app.get(battlePath+file,(req,res)=>res.sendFile(file,{root,maxAge:'1d'}))
 app.get(battlePath+'engine.js',(req,res)=>res.sendFile('rpg3d.bundle.js',{root,maxAge:'1d'}))
 for(const id of [0,1,2,3,4,7,9,10,11])app.get('/sarko-cards/realm-'+id+'.png',(req,res)=>res.sendFile('sarko-cards/realm-'+id+'.png',{root,headers:{'Cache-Control':'public, max-age=604800'}}))
-for(const file of ['battle-rigs.js','battle-cast.js','battle-art.js','adventure.js','first-light.js','field-combat.js','journey.js','landscape.js','tactics.js','journey.css','company.js','company-rules.js','company.css','wild.js','wild-art.js'])app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root}))
+for(const file of ['chess-stage.js','hero-skills.js','expedition.js','company-link.js','battle-rigs.js','battle-cast.js','battle-art.js','adventure.js','first-light.js','field-combat.js','journey.js','landscape.js','tactics.js','journey.css','company.js','company-rules.js','company.css','wild.js','wild-art.js'])app.get('/sarko-cards/'+file,(req,res)=>res.sendFile('sarko-cards/'+file,{root}))
 const rooms=new Map(),scores=[],records={},limits=new Map()
 const key=n=>randomBytes(n).toString('hex').toUpperCase()
 const seatKey=t=>createHash('sha256').update(t).digest('hex')
