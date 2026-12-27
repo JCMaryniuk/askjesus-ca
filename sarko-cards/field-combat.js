@@ -104,9 +104,9 @@ function warn(f,p){
  const name=f.id===0?(lane?'Ravenous Lunge':wide?'Shadow Pounce':'Bite'):f.id===18?(lane?'Briar Rush':wide?'Tusk Sweep':'Gore'):moves[f.id][lane?0:wide?2:1]
  f.mode='windup';f.age=0;f.run=false;f.yaw=yaw
  const dx=Math.sin(yaw),dz=Math.cos(yaw)
- let length=Math.min(9,dist(f,p)+1)
+ let length=Math.min(9,Math.max(.25,dist(f,p)-1.72))
  while(length>.25&&Math.hypot(f.x+dx*length,f.z+dz*length)>8.18)length-=.1
- f.attack={name,x:f.x,z:f.z,dx,dz,yaw,lane,length,radius:lane?1.22:wide?4.37:2.65,
+ f.attack={name,x:f.x,z:f.z,dx,dz,yaw,lane,travelDistance:length,length:length+1.72,radius:lane?1.22:wide?4.37:2.65,
   wind:(lane?1.07:wide?1.24:.78)*(rage?.82:1)*(f.practice?1.45:1),damage:(wide?25:lane?21:15)+(rage?4:0)}
 }
 export function advance(p,f,dt,emit){
@@ -144,7 +144,7 @@ export function advance(p,f,dt,emit){
   const z=f.attack
   if(f.mode==='windup'&&f.age>=z.wind){f.mode='strike';f.age=0}
   if(f.mode==='strike'){
-   if(z.lane){const d=Math.min(1,f.age/.31)*z.length;f.x=z.x+d*z.dx;f.z=z.z+d*z.dz}
+   if(z.lane){const d=Math.min(1,f.age/.31)*z.travelDistance;f.x=z.x+d*z.dx;f.z=z.z+d*z.dz}
    if(!z.landed&&f.age>=(z.lane?.23:.19)){
     z.landed=true
     if(p.action?.key==='dodge'||!danger(z,p))emit('evade',p,0)

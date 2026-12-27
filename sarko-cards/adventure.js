@@ -146,11 +146,13 @@ export async function explore(host,back,use){
  function finish(to){clean();back(to)}
  function resetInput(){keys.clear();auto=false;pressGuard=false;if(p)p.guard=false;route=[];destination=null}
  function dialog(title,body,buttons){
+  showStatus('');hint.hidden=true
   resetInput();suspended=true;result.hidden=false;ui('pause').hidden=true
   result.innerHTML='<h2>'+title+'</h2>'+body+'<div>'+buttons.map(([key,label],i)=>'<button data-c="'+key+'" class="'+(i?'':'gold')+'">'+label+'</button>').join('')+'</div>'
  }
  function resume(){
-  suspended=false;result.hidden=true;ui('pause').hidden=!f;prev=performance.now()
+  if(!f)showStatus('Explore First Light')
+  suspended=false;result.hidden=true;hint.hidden=!hint.textContent;ui('pause').hidden=!f;prev=performance.now()
  }
  function problem(){
   ready=false
@@ -163,11 +165,11 @@ export async function explore(host,back,use){
  function chooseFight(){
   dialog('Lion Gate','<p>Choose your opponent. Wins are saved on this device.</p><select aria-label="Choose opponent">'+foes.map(i=>'<option '+(i===selected?'selected':'')+' value="'+i+'">'+(wins.has(i)?'✓ ':'')+petName(i)+'</option>').join('')+'</select>',[['start','Enter battle'],['resume','Stay in town']])
  }
- function showStatus(s){text(hint,s)}
+ function showStatus(s){hint.hidden=!s;text(hint,s)}
  function visit(id){
   if(id==='fight')return chooseFight()
   if(id==='practice'){start(0,true);return}
-  if(id==='guide'){use('guide');return}
+  if(id==='guide'){showStatus('Explore First Light');use('guide');return}
   finish(id)
  }
  function go(id){
@@ -231,7 +233,7 @@ export async function explore(host,back,use){
   if(!renderer)return
   const w=map.clientWidth,h=map.clientHeight,aspect=w/Math.max(1,h)
   if(!w||!h)return
-  const v=f?Math.max(14.5,18.8/aspect):Math.max(15,15.7/aspect)
+  const v=f?Math.max(9,14/aspect):Math.max(15,15.7/aspect)
   Object.assign(camera,{left:-aspect*v/2,right:aspect*v/2,top:v/2,bottom:-v/2});camera.updateProjectionMatrix()
   renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,1700/Math.max(w,h)));renderer.setSize(w,h,false)
  }
@@ -239,12 +241,17 @@ export async function explore(host,back,use){
  input.signal.addEventListener('abort',()=>resize.disconnect())
  async function start(foe=null,training=false){
   const n=++session
+  hitStop=0
+  ui('skill').textContent=roster[+choice.value][1]
   resetInput();ready=false;over=false;suspended=false;result.hidden=true
   choice.disabled=true;ui('pause').hidden=true;bar.hidden=true
   showStatus(foe==null?'Opening First Light…':'Preparing '+petName(foe)+'…')
   const hero=+choice.value
   p=fighter(cast,hero);f=foe==null?null:encounter(cast,foe,training)
-  if(f){p.z=4;p.yaw=Math.PI;selected=foe}
+  if(f){
+   p.x=-4;p.z=.55;f.x=4;f.z=-.55
+   p.yaw=Math.atan2(8,-1.1);f.yaw=p.yaw-Math.PI;selected=foe
+  }
   data.hero=hero;save(data)
   const wanted=f?'arena':'town'
   if(activeName!==wanted){
@@ -260,7 +267,7 @@ export async function explore(host,back,use){
   $(pane,'.flTown').hidden=!!f;$(pane,'.flBattle').hidden=!f
   text($(pane,'.flTop strong'),f?training?'Training yard':'First Light • Wilds':'First Light')
   text($(pane,'.flTools small'),f?'Tap the ground to move  ·  J attack  ·  K guard  ·  Space dodge  ·  L skill':'Tap a path or landmark to walk  ·  WASD or arrow keys  ·  Shift to run')
-  layout();follow.set(0,0,f?0:2);trail.update({},0,0,true)
+  layout();follow.set(0,f?1.24:0,f?0:2);trail.update({},0,0,true)
   try{
    if(!actor){const next=await loadActor(p.entry);if(n!==session){dispose(next);return}actor=next;scene.add(actor.visual)}
    if(f){const next=await loadActor(f.entry);if(n!==session){dispose(next);return}enemy=next;scene.add(enemy.visual)}
@@ -376,8 +383,15 @@ export async function explore(host,back,use){
    trail.update(actor,p.action?.color,line?Math.sin(Math.PI*u)*.81:0,false)
    fx.tick(dt,p,f,route.at(-1))
   }
-  if(!f)follow.lerp(V(p.x*.73,0,p.z*.73-1.85),1-Math.exp(-dt*5))
-  camera.position.set(follow.x,18,follow.z+20);camera.lookAt(follow)
+  if(f){
+   // Preserve screen-relative movement. Fit both fighters, including windups and lunges.
+   const aspect=camera.right/camera.top
+   const goal=Math.max(8.35,(Math.abs(p.x-f.x)+6)/aspect,10/aspect,Math.abs(p.z-f.z)*.78+5.35)
+   const v=2*camera.top+(goal-2*camera.top)*(1-Math.exp(-dt*(goal>2*camera.top?13:3.8)))
+   Object.assign(camera,{left:-aspect*v/2,right:aspect*v/2,top:v/2,bottom:-v/2});camera.updateProjectionMatrix()
+   follow.lerp(V((p.x+f.x)/2,1.24,(p.z+f.z)/2),1-Math.exp(-dt*10))
+  }else follow.lerp(V(p.x*.73,0,p.z*.73-1.85),1-Math.exp(-dt*5))
+  camera.position.set(follow.x,f?14.3:18,follow.z+20);camera.lookAt(follow)
   camera.updateMatrixWorld()
   if(!f)for(let i=0;i<stops.length;i++){
    const pos=stops[i],pin=pins.children[i]

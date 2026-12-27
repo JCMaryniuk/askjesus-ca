@@ -132,7 +132,7 @@ export function city(battle=false){
  }
  for(let j=0;j<60;j++){
   const a=j*2.4,r=19+rand()*5
-  tree(Math.sin(a)*r,Math.cos(a)*r,1+rand()*.8,j%4)
+  if(!battle||Math.cos(a)<0||Math.abs(Math.sin(a)*r)>14)tree(Math.sin(a)*r,Math.cos(a)*r,1+rand()*.8,j%4)
  }
  if(!battle){
   for(let j=-15;j<15;j++)for(let k=-2;k<2;k++){
@@ -156,11 +156,24 @@ export function city(battle=false){
   }
  }else{
   cyl(0xab936b,0,.035,0,9.6,.06,9.6);ring(0,.076,0,8.75,0x806844);ring(0,.08,0,8.29,0xd6b57b)
+  // Sunburst paving, flush with the sand so warning areas stay visible.
+  for(let j=0;j<24;j++){
+   const a=j*Math.PI/12,x=Math.sin(a),z=Math.cos(a)
+   const light=j%2?0xc7a876:0xd1b27a
+   box(light,x*6.78,.069,z*6.78,.08,.007,j%2?1.26:2.26,0,a)
+   box(light,x*5.39,.069,z*5.39,.27,.007,.27,0,a+.7854)
+  }
+  cyl(0xc7a876,0,.068,0,3.91,.005,3.91);cyl(0xb69a71,0,.073,0,3.8,.004,3.8)
+  for(let j=0;j<16;j++){
+   const a=j*Math.PI/8,x=Math.sin(a),z=Math.cos(a)
+   box(0xceb181,x*2.25,.078,z*2.25,.11,.004,j%2?1.12:2.35,0,a)
+  }
+  cyl(0xd8bd86,0,.079,0,1.26,.006,1.26);cyl(0xb59a70,0,.086,0,1.12,.004,1.12)
   for(let j=0;j<32;j++){
    const a=j*Math.PI/16,x=Math.sin(a),z=Math.cos(a)
-   put('leaf',j%2?0x7f8274:0x92978e,x*10.7,.12,z*10.7,1.32,.74+rand(),1.15)
-   if(j%2===0)tree(x*13,z*13,1.3+rand(),j%3)
-   if(j%4===0)lamp(x*9.75,z*9.75)
+   put('leaf',j%2?0x7f8274:0x92978e,x*10.7,.12,z*10.7,1.32,z>.1?.36:.74+rand(),1.15)
+   if(j%2===0&&z<.1)tree(x*13,z*13,1.3+rand(),j%3)
+   if(j%4===0&&z<.1)lamp(x*9.75,z*9.75)
    flowers(x*10,z*10,8)
   }
  }
