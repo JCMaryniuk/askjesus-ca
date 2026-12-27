@@ -112,3 +112,32 @@ body:has(.cp){overflow:hidden}
 .ac .offer button.gold:last-child{background:linear-gradient(#fce6a3,#d99441);color:#281702}
 .ac .acGift{background:#1a4945;color:#bbffdf}
 .acEnter{margin-block:3px}
+
+/* The activity sheets are 1536 x 1024 with nine equal frames.
+   Size the scene and its target together, even in a short landscape grid. */
+.tradePic,.draftSkills .tradePic,.lifeLink .tradePic,.watchChoices .tradePic{
+ aspect-ratio:3/2;height:auto;flex:none;align-self:center;background-size:300% auto;background-repeat:no-repeat
+}
+.lifeGrid button .plate,.lifeArt.sceneCard .plate,.actionScene .plate{
+ aspect-ratio:3/2;height:auto;min-height:0;background-size:300% auto
+}
+.lifeArt.sceneCard,#peerPanel .lifeArt.sceneCard,#liveTrip .lifeArt.sceneCard{
+ width:min(100%,46.5svh);min-height:0;max-height:none;aspect-ratio:3/2
+}
+.wisdomArt .lifeArt.sceneCard{width:min(100%,32svh)}
+.actionScene#actionScene{
+ width:min(100%,51svh);height:auto;max-height:none;max-width:none;min-height:0;aspect-ratio:3/2;align-self:center
+}
+.actionScene .plate,.lifeArt.sceneCard .plate{width:100%;left:0;top:0;transform:none}
+@media(orientation:landscape) and (max-height:540px){
+ .actionScene#actionScene{width:min(100%,82.5svh)}
+}
+.ac.tactics .sky summary{padding:3px 0;min-height:0}
+@media(max-width:540px) and (orientation:portrait){
+ .ac.tactics .ac-shop{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .ac.tactics .offer button:first-child{display:grid;grid-template-columns:30% minmax(0,1fr);grid-template-rows:1fr auto;align-items:center;gap:0 2px;min-height:43px}
+ .ac.tactics .offer button:first-child>:first-child{grid-row:1/3;align-self:center;width:100%;height:auto;aspect-ratio:1;margin:0}
+ .ac.tactics .offer button b{display:block;font-size:clamp(10px,2.7vw,12px);line-height:1.08;overflow-wrap:normal;text-wrap:balance}
+ .ac.tactics .offer small{font-size:10px;line-height:1.2}
+ .ac.tactics .offer button:last-child{min-height:36px}
+}

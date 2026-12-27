@@ -12,7 +12,7 @@ import {newTrip} from './fruit.js'
 import {skillVoices,storyArt,encounters} from './story.js'
 import {showFilm,films} from './trailers.js?v=cast46'
 import {itemMotion,perform,prepareMotion,soundEnabled,duck} from './effects.js?v=town3'
-import {drawBoard,resetBoard,input as formationInput} from './formation.js?v=actions1'
+import {drawBoard,resetBoard,input as formationInput} from './formation.js?v=aspect1'
 import {adjacent} from './fruit.js'
 import {continueRun,upgradeTrip,skills,passives,blessing,computerMove,wild,weaponBonus,petPower,petName,odds,offering,combo,power,requiredAction,lessons,awards,heroes,bosses,monsters,fruit,cards,moves,start,act,legal,canLink,boss} from './game.js'
 const $=q=>document.querySelector(q),view=$('#view'),panel=$('#panel')

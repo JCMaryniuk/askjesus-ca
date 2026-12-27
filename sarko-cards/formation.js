@@ -101,7 +101,7 @@ let next=boss==null?'Rival · '+who(opponent(g,seat)):'Boss · '+bosses[boss]
 let rival=g.party[opponent(g,seat)]
 const sky=forecast(h,boss==null?rival:null,boss)
 const fits=x=>traits(x).some(t=>sky.group.includes(t))
-const weather='<details class="sky"><summary>'+sky.name+' · '+sky.bonus+' · '+group.filter(fits).length+' allies</summary><p>Both teams shape the field. The most common affinity wins with at least two units. Ties give clear skies. The forecast changes as squads deploy.</p>'+(sky.group.length?'<p>'+sky.group.map(t=>classes[t][0]).join(' · ')+'</p>':'')+'<p>Boosted allies · '+(group.filter(fits).map(u=>roster[u.id].name).join(', ')||'None')+'</p></details>'
+const weather='<details class="sky"><summary>'+sky.name+' · '+sky.bonus+' · '+group.filter(fits).length+' boosted</summary><p>Both teams shape the field. The most common affinity wins with at least two units. Ties give clear skies. The forecast changes as squads deploy.</p>'+(sky.group.length?'<p>'+sky.group.map(t=>classes[t][0]).join(' · ')+'</p>':'')+'<p>Boosted allies · '+(group.filter(fits).map(u=>roster[u.id].name).join(', ')||'None')+'</p></details>'
 const gift=h.blessing?'<div class="acGift">✦ Free copies · '+h.blessing+' · Select a unit</div>':''
 const tactics=['Bulwark','Focus','Volley']
 const boosts=['Front +3 shield','Middle +1 energy','Back +1 attack']
@@ -126,7 +126,7 @@ let own=h.board.find(x=>x?.id===v.id),p=roster[v.id]
 const matches=p.traits.filter(t=>[1,3,5,8].includes(totals[t])).map(t=>classes[t][0])
 const full=group.length>=h.level
 const available=stock(g,v.id),upgrade=own&&own.rank<3&&copies(own)+1===threshold(own)
-const hint=own?own.rank===3?'★★★':copies(own)+'/'+threshold(own)+' · '+(upgrade?'Evolve':'Merge'):matches.length?'✦ '+matches[0]:p.reach>1?'Back':'Front'
+const hint=own?own.rank===3?'★★★':copies(own)+'/'+threshold(own)+' ★':matches.length?'✦ '+matches[0]:p.reach>1?'Back':'Front'
 const label=upgrade?'Evolve':own?'Merge':full?'Bench':'Hire'
 const preview=(v.id<8?ui.face(v.id):art(v.id,(own?.rank||1)+Number(!!upgrade)))+'<b>'+p.name+'</b><small>'+hint+'</small>'
 return '<div class="offer t'+p.tier+(own||matches.length?' match':'')+'">'+btn('study:'+v.id,preview,study===v.id?'picked':'')+btn('buy:'+i,!available?'Sold out':label+' · '+v.cost,upgrade?'gold':'',!available||h.gold<v.cost||own?.rank===3||!own&&full&&h.board.slice(18).every(Boolean)||h.ready)+'</div>'
